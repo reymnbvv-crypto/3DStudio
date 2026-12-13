@@ -2,7 +2,7 @@ import * as T from 'three'
 import { batch, box, cyl, group, mat, mesh, paint, random, shadow, shadowMap, vec } from '../../engine/art'
 import type { Build, View } from '../../engine/artwork'
 import { softbox } from './lighting'
-import { makeWatch } from './watch'
+import { makeWatch } from '../../models/watch/watch'
 
 function plinth(parent: T.Object3D) {
   const brass = mat('#d9a463', 0.31, 0.92),

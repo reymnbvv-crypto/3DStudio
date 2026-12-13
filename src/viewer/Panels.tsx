@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type PointerEvent } from 'react'
 import {
   Activity,
+  BookOpen,
   ArrowRight,
   Check,
   Copy,
   Crosshair,
   Eye,
+  Footprints,
   Hand,
   MapPin,
   Orbit,
@@ -15,12 +17,14 @@ import {
 } from 'lucide-react'
 import type { Studio, Display } from '../engine/studio'
 import { Dialog, IconButton, Range, Toggle } from '../components'
+import { Journal, Places } from './ExploreUI'
 import { Preferences } from '../Settings'
 import { notify } from '../store'
 
 export const panelNames = {
   views: '預設鏡位',
   actions: '作品互動',
+  journal: '探索手記',
   settings: '偏好設定',
   debug: '開發工具',
 }
@@ -29,8 +33,19 @@ interface Props {
   studio: Studio
   close: () => void
 }
-export function Help({ onClose }: { onClose: () => void }) {
+export function Help({ onClose, studio }: { onClose: () => void; studio: Studio }) {
   const rows = [
+    ...(studio.explorer
+      ? [
+          ['3', '步行探索'],
+          ['拖曳 / 方向鍵', '步行時轉向'],
+          ['按 L / 雙擊空白處', '鎖定滑鼠，Esc 釋放'],
+          ['W A S D / Shift', '步行移動 / 加速跑步'],
+          ['空白鍵 / C', '步行時跳躍 / 按住蹲下'],
+          ['E / 點選提示', '互動或放回物件'],
+          ['J / R', '探索手記 / 回到起點'],
+        ]
+      : []),
     ['拖曳左鍵', '旋轉視角'],
     ['滾輪 / 兩指縮放', '調整距離'],
     ['右鍵拖曳 / 雙指平移', '移動觀察中心'],
@@ -42,7 +57,7 @@ export function Help({ onClose }: { onClose: () => void }) {
     ['1 / 2', '觀賞 / 飛行'],
     ['P', '進入或退出攝影模式'],
     ['R', '重設鏡位'],
-    ['空白鍵', '暫停或播放'],
+    ['空白鍵', '觀賞與飛行時暫停 / 播放'],
     ['H', '隱藏或顯示介面'],
     ['F', '全螢幕'],
     ['F3', '開發工具'],
@@ -71,12 +86,17 @@ function Debug({ studio }: { studio: Studio }) {
     cam = studio.stage.camera
   const view = studio.rig.snapshot()
   const modes: Record<Display, string> = { normal: '原始', wire: '線框', normals: '法線' }
-  const copy = async () => {
+  const tour = studio.explorer
+  const copy = async (walk = false) => {
     try {
       await navigator.clipboard.writeText(
-        JSON.stringify(view, (_, v) => (typeof v === 'number' ? Number(v.toFixed(4)) : v), 2),
+        JSON.stringify(
+          walk ? tour?.pose : view,
+          (_, v) => (typeof v === 'number' ? Number(v.toFixed(4)) : v),
+          2,
+        ),
       )
-      notify('已複製鏡位參數')
+      notify(walk ? '已複製步行位置' : '已複製鏡位參數')
     } catch {
       notify('這個瀏覽器無法寫入剪貼簿。')
     }
@@ -88,9 +108,9 @@ function Debug({ studio }: { studio: Studio }) {
       </h3>
       <dl>
         <dt>幀率</dt>
-        <dd>{studio.paused ? '已暫停' : stats ? stats.fps.toFixed(1) + ' FPS' : '計算中'}</dd>
+        <dd>{studio.paused ? '已暫停' : stats?.fps ? stats.fps.toFixed(1) + ' FPS' : '計算中'}</dd>
         <dt>每幀時間</dt>
-        <dd>{stats?.ms.toFixed(1)} ms</dd>
+        <dd>{stats?.ms ? stats.ms.toFixed(1) + ' ms' : '—'}</dd>
         <dt>畫面尺寸</dt>
         <dd>
           {studio.canvas.width} × {studio.canvas.height}
@@ -115,10 +135,46 @@ function Debug({ studio }: { studio: Studio }) {
         <dt>視野</dt>
         <dd>{cam.fov.toFixed(1)}°</dd>
       </dl>
-      <button className="secondary" onClick={copy}>
+      <button className="secondary" onClick={() => copy()}>
         <Copy size={14} />
         複製鏡位
       </button>
+      {tour && (
+        <>
+          <h3>
+            <Footprints size={16} />
+            探索場地
+          </h3>
+          <dl>
+            <dt>碰撞體 / 互動點</dt>
+            <dd>
+              {tour.world.colliders.length} / {tour.world.encounters?.length ?? 0}
+            </dd>
+            {studio.mode === 'walk' && (
+              <>
+                <dt>區域 / 材質</dt>
+                <dd>
+                  {tour.zone ?? '—'} / {tour.player.floor.material}
+                </dd>
+                <dt>地面高度</dt>
+                <dd>{tour.player.floor.y.toFixed(3)} m</dd>
+              </>
+            )}
+          </dl>
+          {studio.mode === 'walk' && (
+            <button className="secondary" onClick={() => copy(true)}>
+              <Copy size={14} />
+              複製步行位置
+            </button>
+          )}
+          <Toggle
+            label="顯示碰撞範圍"
+            checked={studio.showCollisions}
+            onChange={() => studio.toggleCollisions()}
+          />
+          {studio.showCollisions && <p className="debug-key">綠色為碰撞體，橙色為互動目標。</p>}
+        </>
+      )}
       <h3>
         <Eye size={16} /> 顯示模式
       </h3>
@@ -140,7 +196,13 @@ export function SidePanel({
 }: Props & { panel: Panel; openDebug: () => void }) {
   const { art } = studio.stage
   const [speed, setSpeed] = useState(studio.rig.speedFactor)
-  const Icon = { views: MapPin, actions: Hand, settings: SlidersHorizontal, debug: Activity }[panel]
+  const Icon = {
+    journal: BookOpen,
+    views: MapPin,
+    actions: Hand,
+    settings: SlidersHorizontal,
+    debug: Activity,
+  }[panel]
   return (
     <aside className="side-panel panel" aria-label={panelNames[panel]}>
       <div className="panel-head">
@@ -149,6 +211,10 @@ export function SidePanel({
         <IconButton title="關閉面板" icon={X} size={18} onClick={close} />
       </div>
       <div className="panel-body">
+        {panel === 'journal' && studio.explorer && <Journal tour={studio.explorer} close={close} />}
+        {panel === 'views' && studio.mode === 'walk' && studio.explorer && (
+          <Places tour={studio.explorer} close={close} />
+        )}
         {panel === 'views' && (
           <>
             <div className="options">
@@ -240,21 +306,29 @@ export function SidePanel({
 }
 export function TouchFly({ studio }: { studio: Studio }) {
   const stick = studio.controls.stick
+  const tour = studio.mode === 'walk' ? studio.explorer : undefined
+  useEffect(() => () => studio.controls.reset(), [studio, tour])
   const [cursor, set] = useState({ x: 0, y: 0 })
+  const steer = (e: PointerEvent<HTMLDivElement>) => {
+    const bounds = e.currentTarget.getBoundingClientRect()
+    const dx = e.clientX - bounds.left - bounds.width / 2,
+      dy = e.clientY - bounds.top - bounds.height / 2
+    const length = Math.hypot(dx, dy)
+    const scale = length < 4 ? 0 : 1 / Math.max(33, length)
+    stick.x = dx * scale
+    stick.y = -dy * scale
+    set({ x: stick.x * 33, y: -stick.y * 33 })
+  }
   return (
     <div className="touch-fly">
       <div
         className="stick"
-        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          steer(e)
+        }}
         onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-          const bounds = e.currentTarget.getBoundingClientRect()
-          const dx = e.clientX - bounds.left - bounds.width / 2,
-            dy = e.clientY - bounds.top - bounds.height / 2
-          const len = Math.max(33, Math.hypot(dx, dy))
-          stick.x = dx / len
-          stick.y = -dy / len
-          set({ x: stick.x * 33, y: -stick.y * 33 })
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) steer(e)
         }}
         onLostPointerCapture={() => {
           stick.x = 0
@@ -264,21 +338,35 @@ export function TouchFly({ studio }: { studio: Studio }) {
       >
         <div style={{ transform: 'translate(' + cursor.x + 'px,' + cursor.y + 'px)' }} />
       </div>
-      <div className="elevator">
-        {['KeyE', 'KeyQ'].map((key, i) => (
-          <button
-            key={key}
-            className="glass"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId)
-              studio.controls.down.add(key)
-            }}
-            onLostPointerCapture={() => studio.controls.down.delete(key)}
-          >
-            {i ? '下降' : '上升'}
+      {tour ? (
+        <div className="elevator walk-buttons">
+          <button className="glass" onClick={() => tour.player.jump()}>
+            跳躍
           </button>
-        ))}
-      </div>
+          <button className="glass" aria-pressed={tour.running} onClick={() => tour.toggleRun()}>
+            跑步
+          </button>
+          <button className="glass" aria-pressed={tour.crouch} onClick={() => tour.toggleCrouch()}>
+            蹲下
+          </button>
+        </div>
+      ) : (
+        <div className="elevator">
+          {['KeyE', 'KeyQ'].map((key, i) => (
+            <button
+              key={key}
+              className="glass"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                studio.controls.down.add(key)
+              }}
+              onLostPointerCapture={() => studio.controls.down.delete(key)}
+            >
+              {i ? '下降' : '上升'}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

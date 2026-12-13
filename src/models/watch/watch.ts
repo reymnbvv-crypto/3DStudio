@@ -88,6 +88,8 @@ export function makeWatch(parent: T.Object3D, detail = true) {
     ruby = mat('#8e1231', 0.15, 0.24)
   const glow = mat('#f9edca', 0.34, 0.2, { emissive: 0xa48038, emissiveIntensity: 0.3 })
   const body = group(parent)
+  const resolution = detail ? 2048 : 512
+  const outer = lidMap(true, resolution)
   const shell = group(body)
   // 外殼、滾花與錶圈
   disc(shell, bronze, 0.994, 0, 0.253)
@@ -124,7 +126,7 @@ export function makeWatch(parent: T.Object3D, detail = true) {
   const dial = mesh(
     shell,
     new T.CircleGeometry(0.856, 160),
-    mat('white', 0.53, 0.18, { map: dialMap() }),
+    mat('white', 0.53, 0.18, { map: dialMap(resolution) }),
     0,
     0,
     0.145,
@@ -195,7 +197,7 @@ export function makeWatch(parent: T.Object3D, detail = true) {
     const inset = mesh(
       lid,
       new T.CircleGeometry(0.873, 128),
-      mat('white', 0.39, 0.46, { map: lidMap(facing === 1) }),
+      mat('white', 0.39, 0.46, { map: facing === 1 ? outer : lidMap(false, resolution) }),
       0,
       0,
       z + facing * 0.002,
@@ -262,7 +264,7 @@ export function makeWatch(parent: T.Object3D, detail = true) {
   const outside = mesh(
     rear,
     new T.CircleGeometry(0.911, 128),
-    mat('white', 0.37, 0.69, { map: lidMap(true) }),
+    mat('white', 0.37, 0.69, { map: outer }),
     0,
     0,
     -0.166,

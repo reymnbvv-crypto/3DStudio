@@ -4,6 +4,7 @@ import { libraryId } from './library'
 import type { Studio } from '../engine/studio'
 import type { Mode } from '../catalog'
 import type { Rig } from '../engine/rig'
+import { solidHit } from '../engine/renderer'
 import { Darkroom } from './darkroom'
 import { expose, type CaptureProgress } from './expose'
 import { baseOptions, focalFromFov, lensFov, ratios, type Photo, type Options, type Shot } from './options'
@@ -78,11 +79,7 @@ export class CameraSession {
   }
   focusAt(x: number, y: number) {
     const ray = this.studio.ray(x, y)
-    const hit = ray.intersectObjects(this.studio.stage.scene.children, true).find(({ object }) => {
-      if (!(object instanceof T.Mesh) || object.material?.depthWrite === false) return false
-      for (let p: T.Object3D | null = object; p; p = p.parent) if (!p.visible) return false
-      return true
-    })
+    const hit = ray.intersectObjects(this.studio.stage.scene.children, true).find(solidHit)
     if (!hit) return false
     const distance = -this.rig.camera.worldToLocal(hit.point.clone()).z
     this.update({ focus: Math.max(0.01, Number(distance.toFixed(2))) })

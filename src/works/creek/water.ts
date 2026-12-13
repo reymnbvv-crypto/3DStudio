@@ -72,7 +72,7 @@ export function water(ctx: Context) {
   let dirty = true
   // 鏡頭靜止時只更新漣漪。分塊輸出時用完整視錐，避免各塊的水面斷開。
   water.onBeforeRender = function (renderer, scene, camera, ...args) {
-    if (!(camera instanceof T.PerspectiveCamera)) return
+    if (scene.overrideMaterial || !(camera instanceof T.PerspectiveCamera)) return
     const enabled = camera.view?.enabled
     if (enabled) camera.clearViewOffset()
     if (dirty || !matrix.equals(camera.matrixWorld) || !projection.equals(camera.projectionMatrix)) {
@@ -92,7 +92,8 @@ export function water(ctx: Context) {
       dirty = true
     },
     invalidate: () => (dirty = true),
-    animate: (time: number) => {
+    animate: (time: number, visible = true) => {
+      water.visible = visible
       ;(water.material as T.ShaderMaterial).uniforms.seconds.value = time
     },
   }

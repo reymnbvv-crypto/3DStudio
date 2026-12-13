@@ -449,13 +449,13 @@ button[aria-checked='true'] .switch::after {
   *,
   *::before,
   *::after {
-    animation-duration: 0.001s !important;
-    transition-duration: 0.001s !important;
+    animation-duration: 0s !important;
+    transition: none !important;
   }
 }
 [data-motion='off'] *,
 [data-motion='off'] *::before,
 [data-motion='off'] *::after {
-  animation-duration: 0.001s !important;
-  transition-duration: 0.001s !important;
+  animation-duration: 0s !important;
+  transition: none !important;
 }

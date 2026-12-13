@@ -1,0 +1,62 @@
+import * as T from 'three'
+import { box, cyl, mat, mesh, studioLighting, sunlight } from '../../engine/art'
+import type { Build } from '../../engine/artwork'
+import { circle, type World } from '../../explore/world'
+
+const build: Build = (ctx) => {
+  const { scene } = ctx
+  scene.background = new T.Color('#233741')
+  studioLighting(ctx, 0.75)
+  const sun = sunlight(scene, [4, 8, 5], '#ffeec7', 2.5, 9)
+  box(scene, mat('#263843'), 14, 0.2, 14, 0, -0.1, 0)
+  cyl(scene, mat('#807168'), 1.5, 0.36, 0, 0.18, 0, 64)
+  const model = mesh(scene, new T.TorusKnotGeometry(0.78, 0.23, 160, 24), mat('#77dfcd', 0.25, 0.7))
+  model.position.y = 1.65
+  let spin = true
+  const start = { x: 0, y: 0, z: 5.2, yaw: 0 }
+
+  const world: World = {
+    start,
+    limits: { minX: -7, maxX: 7, minZ: -7, maxZ: 7 },
+    floor: () => ({ y: 0, material: 'stone' }),
+    colliders: [circle(0, 0, 1.5, 0, 3.2)],
+    places: [
+      { name: '入口', pose: start },
+      { name: '展台旁', pose: { ...start, z: 2.65 } },
+    ],
+    encounters: [{
+      id: 'spin',
+      label: () => spin ? '停止旋轉' : '開始旋轉',
+      at: [0, 1.65, 0],
+      reach: 3.5,
+      width: 1,
+      cue: 'switch',
+    }],
+    discoveries: [{
+      id: 'first',
+      action: 'spin',
+      title: '展台上的秘密',
+      description: '靠近展台，試著讓作品停下來。',
+    }],
+    sounds: [{ type: 'room', at: [0, 3, 0], range: 4, volume: 0.28 }],
+  }
+  return {
+    world,
+    views: [{ name: '正面', eye: [1.3, 2.5, 4.4], at: [0, 1.6, 0], fov: 44 }],
+    hero: { name: '橫幅', eye: [1.3, 2.5, 4.4], at: [-1.76, 1.6, 0], fov: 38 },
+    actions: [{ id: 'spin', label: '旋轉', object: model, active: () => spin, run: () => { spin = !spin } }],
+    tick: ({ dt }) => {
+      if (spin && dt) {
+        model.rotation.y += 0.25 * dt
+        sun.shadow.needsUpdate = true
+      }
+    },
+    state: () => ({ spin, angle: model.rotation.y }),
+    restore: (state) => {
+      spin = state.spin !== false
+      model.rotation.y = typeof state.angle === 'number' ? state.angle : 0
+      sun.shadow.needsUpdate = true
+    },
+  }
+}
+export default build

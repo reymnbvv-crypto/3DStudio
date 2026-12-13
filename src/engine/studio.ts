@@ -4,8 +4,10 @@ import { notify, store, subscribe, type Settings } from '../store'
 import { CameraSession } from '../photo/session'
 import type { Shot } from '../photo/options'
 import { Rig } from './rig'
+import { Explorer } from '../explore/explorer'
+import { CollisionOverlay } from '../explore/overlay'
 import { Controls } from './controls'
-import { createRenderer, prepare, type Prepared } from './renderer'
+import { createRenderer, prepare, solidHit, type Prepared } from './renderer'
 import type { Action, View } from './artwork'
 
 export interface Monitor {
@@ -30,8 +32,9 @@ export class Studio {
   readonly canvas: HTMLCanvasElement
   readonly #redraw: () => void
   readonly #raycaster = new T.Raycaster()
+  readonly #debugBackdrop = new T.Color('#091117')
   readonly #debugMaterials = {
-    wire: new T.MeshBasicMaterial({ color: 0x9cf6dc, wireframe: true }),
+    wire: new T.MeshBasicMaterial({ color: 0x89e6cd, wireframe: true, toneMapped: false, fog: false }),
     normals: new T.MeshNormalMaterial(),
   }
   readonly #observer: ResizeObserver
@@ -39,6 +42,7 @@ export class Studio {
   readonly #signal: AbortSignal
   #animation = 0
   #last = 0
+  #inputTime = 0
   #meterStart = 0
   #frames = 0
   #dirty = true
@@ -58,6 +62,9 @@ export class Studio {
   stats?: Monitor
   selected?: Action
   photo?: CameraSession
+  readonly explorer?: Explorer
+  #overlay?: CollisionOverlay
+  showCollisions = false
 
   static async open(
     work: Work,
@@ -110,10 +117,23 @@ export class Studio {
       () => this.moved(),
     )
     this.#settings = store().settings
+    if (work.modes.includes('walk')) {
+      if (!stage.art.world) throw Error('這件作品尚未提供探索場地。')
+      this.explorer = new Explorer(this, stage.art.world, signal, redraw)
+    }
     this.#unsubscribe = subscribe(() => {
       const next = store().settings
       if (next !== this.#settings) {
+        const old = this.#settings
         this.#settings = next
+        this.explorer?.updateSound()
+        if (
+          old.quality === next.quality &&
+          old.shadow === next.shadow &&
+          old.density === next.density &&
+          old.filter === next.filter
+        )
+          return
         this.#autoDpr = Infinity
         this.#limited = false
         this.applyQuality()
@@ -160,22 +180,29 @@ export class Studio {
   }
   set suspended(value: boolean) {
     this.#still = value
-    this.#last = 0
+    this.#last = this.#inputTime = 0
   }
   resize() {
     if (this.#disposed || this.#still) return
     const { clientWidth: w, clientHeight: h } = this.canvas
     if (!w || !h) return
     const cam = this.stage.camera
-    const ratio = Math.min(
-      this.#settings.density,
-      window.devicePixelRatio || 1,
-      this.photo ? 1.5 : this.#autoDpr,
-      Math.sqrt((this.photo ? 2_000_000 : 8_600_000) / (w * h)),
-    )
+    // 拿起時只重繪單件展品。即使場景降低了解析度，仍能辨識錶盤和地圖上的細節。
+    const item = this.explorer?.inspection
+    const ratio = item
+      ? Math.min(this.#settings.quality === 'low' ? 1.25 : 1.75, Math.sqrt(2_400_000 / (w * h)))
+      : Math.min(
+          this.#settings.density,
+          window.devicePixelRatio || 1,
+          this.photo ? 1.5 : this.#autoDpr,
+          Math.sqrt((this.photo ? 2_000_000 : 8_600_000) / (w * h)),
+        )
     this.#ratio = ratio
     this.renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     cam.aspect = this.photo?.aspect ?? w / h
+    if (this.mode === 'walk') cam.fov = cam.aspect < 0.76 ? 84 : 66
+    else if (this.mode === 'orbit' && this.viewIndex >= 0 && !this.rig.moving)
+      cam.fov = this.rig.frameFov(this.viewIndex)
     cam.updateProjectionMatrix()
     this.invalidate()
   }
@@ -212,7 +239,15 @@ export class Studio {
   private loop = (now: number) => {
     if (this.#signal.aborted || this.#disposed) return
     this.#animation = requestAnimationFrame(this.loop)
-    if (this.#still || this.#contextLost || document.hidden) return
+    if (this.#still || this.#contextLost || document.hidden) {
+      this.#last = this.#inputTime = this.#frames = this.#meterStart = 0
+      return
+    }
+    // 輸入與物理持續按時間前進，等待上一張圖時不會減慢腳步。
+    const dt = this.#inputTime ? Math.min(0.18, (now - this.#inputTime) / 1000) : 0
+    this.#inputTime = now
+    this.controls.step(dt)
+    if (this.mode === 'walk') this.explorer?.step(dt, this.#dirty)
     const gl = this.renderer.getContext() as WebGL2RenderingContext
     // GPU 尚未完成上一幀時，先讓瀏覽器處理輸入，避免在低速裝置累積畫面。
     if (this.#fence) {
@@ -221,44 +256,65 @@ export class Studio {
       this.#fence = null
     }
     const elapsed = this.#last ? Math.max(0.001, (now - this.#last) / 1000) : 0
-    const dt = Math.min(elapsed, 0.18)
     this.#last = now
-    this.controls.step(dt)
     const moving = this.rig.auto || this.rig.moving
     this.rig.animate(elapsed)
     const refine = !this.#dirty && this.photo?.readyToRefine(now)
-    if (this.paused && !this.#dirty && !moving && !refine) return
-    this.draw(this.paused ? 0 : Math.min(elapsed, 1), refine)
+    const still = this.paused || !!this.explorer?.inspection
+    if (still && !this.#dirty && !moving && !refine) return
+    this.draw(still ? 0 : Math.min(elapsed, 1), refine)
     this.measure(now)
   }
   private draw(dt: number, refine = false) {
     this.#dirty = false
     const { scene, art, camera } = this.stage
     this.#clock += dt
-    art.tick?.({ dt, time: this.photo?.time ?? this.#clock, camera })
+    const item = this.explorer?.inspection
+    if (!item) art.tick?.({ dt, time: this.photo?.time ?? this.#clock, camera })
     this.renderer.info.reset()
-    if (this.photo) this.photo.preview(refine)
-    else this.renderer.render(scene, camera)
+    if (item) item.draw(this.renderer)
+    else if (this.photo) this.photo.preview(refine)
+    else {
+      const backdrop = scene.background
+      try {
+        if (this.display === 'wire') scene.background = this.#debugBackdrop
+        this.renderer.render(scene, camera)
+      } finally {
+        scene.background = backdrop
+      }
+      if (this.showCollisions && art.world) {
+        this.#overlay ??= new CollisionOverlay(art.world)
+        this.#overlay.draw(this.renderer, camera, art.world)
+      }
+    }
+    if (this.paused || !this.stats) this.recordStats(0, 0)
     const gl = this.renderer.getContext() as WebGL2RenderingContext
     this.#fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
   }
-  private measure(now: number) {
-    if (!this.#meterStart) this.#meterStart = now
-    const elapsed = now - this.#meterStart
-    this.#frames++
-    if (elapsed < 950) return
+  private recordStats(fps: number, ms: number) {
     const info = this.renderer.info
-    const fps = (this.#frames * 1000) / elapsed
     this.stats = {
       fps,
-      ms: elapsed / this.#frames,
+      ms,
       calls: info.render.calls,
       triangles: info.render.triangles,
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       size: this.canvas.width + ' × ' + this.canvas.height,
     }
-    if (!this.paused && this.#settings.quality !== 'custom' && fps < 23 && this.#ratio > 0.6) {
+  }
+  private measure(now: number) {
+    if (this.paused || this.explorer?.inspection) {
+      this.#frames = this.#meterStart = 0
+      return
+    }
+    if (!this.#meterStart) this.#meterStart = now
+    const elapsed = now - this.#meterStart
+    this.#frames++
+    if (elapsed < 950) return
+    const fps = (this.#frames * 1000) / elapsed
+    this.recordStats(fps, elapsed / this.#frames)
+    if (this.#settings.quality !== 'custom' && fps < 23 && this.#ratio > 0.6) {
       this.#autoDpr = Math.max(0.6, this.#ratio * (fps < 10 ? 0.6 : 0.8))
       if (fps < 9 && !this.#limited) {
         this.#limited = true
@@ -280,9 +336,14 @@ export class Studio {
     }
   }
   setMode(mode: Mode) {
+    if (!this.work.modes.includes(mode) || (mode === 'walk' && !this.explorer) || this.explorer?.inspection)
+      return
+    const previous = this.mode
+    if (previous === 'walk' && mode !== 'walk') this.explorer?.leave(mode === 'photo')
     this.rig.cancel()
     this.controls.reset()
     this.rig.mode = mode
+    if (mode === 'walk' && previous !== 'walk') this.explorer?.enter(previous === 'photo')
     this.selected = undefined
     this.invalidate()
     this.#redraw()
@@ -301,7 +362,7 @@ export class Studio {
     this.#redraw()
   }
   beginPhoto(shot?: Shot) {
-    if (this.photo) return
+    if (this.photo || this.explorer?.inspection || !this.work.modes.includes('photo')) return
     this.#meterStart = 0
     this.#frames = 0
     this.photo = new CameraSession(this)
@@ -321,6 +382,11 @@ export class Studio {
     this.paused = !this.paused
     this.#meterStart = 0
     this.#frames = 0
+    this.invalidate()
+    this.#redraw()
+  }
+  toggleCollisions() {
+    this.showCollisions = !this.showCollisions
     this.invalidate()
     this.#redraw()
   }
@@ -346,11 +412,15 @@ export class Studio {
       }
       return
     }
+    if (this.mode === 'walk') {
+      if (this.explorer?.focused) this.explorer.activate()
+      else if (focus && !this.controls.locked && matchMedia('(pointer:fine)').matches)
+        void this.controls.toggleLock()
+      return
+    }
     const ray = this.ray(x, y)
     if (focus && this.mode === 'orbit') {
-      const hit = ray
-        .intersectObjects(this.stage.scene.children, true)
-        .find((i) => !(i.object instanceof T.Sprite) && !(i.object instanceof T.Points))
+      const hit = ray.intersectObjects(this.stage.scene.children, true).find(solidHit)
       if (hit) {
         this.rig.focus(hit.point, hit.distance, !this.#settings.motion)
         this.moved()
@@ -361,7 +431,7 @@ export class Studio {
         closest = Infinity
       for (const action of actions) {
         if (!action.object.visible) continue
-        const hit = ray.intersectObject(action.object, true)[0]
+        const hit = ray.intersectObject(action.object, true).find(solidHit)
         if (hit && hit.distance < closest) {
           closest = hit.distance
           next = action
@@ -372,6 +442,7 @@ export class Studio {
     }
   }
   act(action: Action) {
+    this.explorer?.markAction()
     action.run()
     this.selected = undefined
     if (this.paused) this.stage.art.restore?.(this.stage.art.state?.() ?? {})
@@ -392,6 +463,8 @@ export class Studio {
     this.#unsubscribe()
     for (const m of Object.values(this.#debugMaterials)) m.dispose()
     this.photo?.dispose()
+    this.explorer?.dispose()
+    this.#overlay?.dispose()
     this.stage.dispose()
     this.renderer.dispose()
   }

@@ -21,6 +21,16 @@ export function placeCamera(camera: T.PerspectiveCamera, view: View, aspect: num
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }
+/** 過濾隱藏群組和不寫入深度的光暈，讓雙擊、動作和攝影對焦落在同一個表面。 */
+export function solidHit({ object, face }: T.Intersection) {
+  if (!(object instanceof T.Mesh)) return false
+  const material = Array.isArray(object.material)
+    ? object.material[face?.materialIndex ?? 0]
+    : object.material
+  if (!material?.visible || !material.depthWrite) return false
+  for (let p: T.Object3D | null = object; p; p = p.parent) if (!p.visible) return false
+  return true
+}
 export function disposeTree(scene: T.Object3D) {
   const assets = new Set<{ dispose: () => void }>()
   scene.traverse((obj) => {

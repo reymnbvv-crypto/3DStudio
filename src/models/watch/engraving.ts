@@ -62,8 +62,9 @@ function enamel(c: Brush, indigo: boolean) {
   c.textAlign = 'center'
   c.textBaseline = 'middle'
 }
-export function dialMap() {
-  return paint(2048, 2048, (c) => {
+export function dialMap(size = 2048) {
+  return paint(size, size, (c) => {
+    c.scale(size / 2048, size / 2048)
     enamel(c, true)
     const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
     for (const r of [995, 958, 922, 895, 660, 650, 586, 578]) ring(c, r, r === 895 || r === 650 ? 5 : 2)
@@ -103,8 +104,9 @@ export function dialMap() {
     })
   })
 }
-export function lidMap(front: boolean) {
-  return paint(2048, 2048, (c) => {
+export function lidMap(front: boolean, size = 2048) {
+  return paint(size, size, (c) => {
+    c.scale(size / 2048, size / 2048)
     enamel(c, !front)
     const rng = random(664)
     guilloche(c, 824, 48, 55)

@@ -2,34 +2,8 @@ import * as T from 'three'
 import { sin, cos, mesh, random, instances } from '../../engine/art'
 import { noiseTexture } from '../../engine/surfaces'
 
-export const mix = T.MathUtils.lerp
-export const ease = T.MathUtils.smoothstep
-export const bend = (z: number) => 0.88 * sin(z * 0.33 - 0.4) - 0.82 + 1.54 * sin(z * 0.097)
-export const width = (z: number) =>
-  2.42 + 0.33 * cos(z * 0.55) + 1.26 * ease(z, 3, 9) - 0.75 * ease(-z, 5, 11)
-export const bank = (x: number, z: number) => Math.abs(x - bend(z)) - width(z)
-export const path = (x: number, z: number) =>
-  Math.min(
-    Math.abs(z - 2.8 - 0.18 * cos(1.1 * x)) + Math.max(x - 6, -x - 11, 0),
-    Math.abs(x - 5.7 + 0.35 * sin(z * 0.68)) + Math.max(-z - 1, z - 10, 0),
-    Math.abs(x + 7 + sin(0.56 * z)) + Math.max(-z - 8, z - 13, 0),
-  )
-export const dwelling = (x: number, z: number) =>
-  Math.max(Math.abs(x - 5.8) - 3.42, Math.abs(z + 2.5) - 3.71)
-export function height(x: number, z: number) {
-  const d = bank(x, z)
-  const bumps =
-    sin(x * 1.7 + cos(z * 2)) * 0.15 + sin(z * 1.06 + 0.6 * x) * 0.12 + cos(4 * x - z * 1.4) * 0.06
-  const hills = cos(0.23 * x + 0.17 * z) + sin(x * 0.45 - z * 0.35) * 0.85
-  const ground = 0.77 + bumps + 0.125 * hills
-  const hill = ease(Math.abs(x), 8, 26) * (5 + 2 * hills) + ease(-z, 11, 31) * 4 + ease(z, 18, 32) * 3
-  const land = mix(
-    0.72,
-    ground + hill,
-    ease(dwelling(x, z), 0, 3) * (0.18 + 0.82 * ease(path(x, z), 0.45, 1.3)),
-  )
-  return mix(-0.55, land, ease(d, -0.92, 1.18))
-}
+import { ease, bend, width, height, dwelling, path } from './land'
+import { circle, type Collider } from '../../explore/world'
 export function terrain(scene: T.Scene) {
   const rng = random(163)
   const g = new T.PlaneGeometry(100, 100, 188, 188).rotateX(-Math.PI / 2)
@@ -52,6 +26,7 @@ export function terrain(scene: T.Scene) {
   map.repeat.set(24, 24)
   const ground = mesh(scene, g, new T.MeshLambertMaterial({ map, vertexColors: true }))
   ground.castShadow = false
+  const boulders: Collider[] = []
   const rock = new T.IcosahedronGeometry(1, 1)
   const rockColors = new Float32Array(rock.attributes.position.count * 3)
   const rpos = rock.attributes.position
@@ -83,7 +58,15 @@ export function terrain(scene: T.Scene) {
     }
     obj.position.set(x, height(x, z) - r * 0.11, z)
     obj.scale.set(r, r * (0.49 + rng() * 0.45), r * (0.78 + 0.34 * rng()))
+    if (
+      obj.scale.y > 0.36 &&
+      path(x, z) > 1.28 &&
+      dwelling(x, z) > 0.32 &&
+      (Math.abs(z - 2.8) > 1.4 || Math.abs(x) > 4.6)
+    )
+      boulders.push(circle(x, z, r * 0.8, obj.position.y - r, obj.position.y + obj.scale.y))
     obj.rotation.set(0.2 * rng(), rng() * 6.28, 0.22 * rng())
     c.setRGB(0.33, 0.37, 0.39).multiplyScalar(0.51 + rng() * 1.3)
   })
+  return boulders
 }

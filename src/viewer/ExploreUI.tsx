@@ -1,0 +1,228 @@
+import { useEffect, useRef } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  Focus,
+  FlipHorizontal2,
+  Footprints,
+  Hand,
+  MapPin,
+  Minus,
+  Plus,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import type { Explorer } from '../explore/explorer'
+import { IconButton } from '../components'
+import { configure, useLocal } from '../store'
+import './explore.css'
+
+export function WalkTools({ tour }: { tour: Explorer }) {
+  const { settings } = useLocal()
+  const locked = tour.studio.controls.locked
+  return (
+    <>
+      <IconButton
+        title={settings.sound ? '關閉環境音效' : '開啟環境音效'}
+        icon={settings.sound ? Volume2 : VolumeX}
+        onClick={() => configure({ sound: !settings.sound })}
+        active={settings.sound}
+      />
+      {document.pointerLockElement !== undefined && (
+        <IconButton
+          className="pointer-toggle"
+          title={locked ? '釋放滑鼠' : '鎖定滑鼠'}
+          icon={Focus}
+          onClick={() => void tour.studio.controls.toggleLock()}
+          active={locked}
+        />
+      )}
+    </>
+  )
+}
+
+export function Reticle({ tour }: { tour: Explorer }) {
+  const text = tour.label
+  return (
+    <div className={'reticle' + (text ? ' available' : '')}>
+      <i />
+      {text && (
+        <button className="interact panel" aria-label={text} onClick={() => tour.activate()}>
+          <kbd>E</kbd>
+          <Hand size={16} />
+          {text}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function Journal({ tour, close }: { tour: Explorer; close: () => void }) {
+  const entries = tour.world.discoveries ?? []
+  return (
+    <div className="journal">
+      {entries.length > 0 && (
+        <>
+          <div className="row">
+            <h3>探索足跡</h3>
+            <span>
+              {tour.found.size} / {entries.length}
+            </span>
+          </div>
+          {entries.map((item) => {
+            const done = tour.found.has(item.id)
+            return (
+              <section key={item.id} className={done ? 'visited' : ''}>
+                {done ? <Check size={18} /> : <Circle size={15} />}
+                <div>
+                  <h4>{item.title}</h4>
+                  <p>{item.description}</p>
+                </div>
+              </section>
+            )
+          })}
+        </>
+      )}
+      <p>靠近目標，將準心對準物件。按 E 或點選提示互動。離開時會在這台裝置記住位置與足跡。</p>
+      <button
+        className="setting-row"
+        onClick={() => {
+          tour.travel()
+          close()
+        }}
+      >
+        <Footprints size={17} />
+        返回探索起點
+      </button>
+    </div>
+  )
+}
+
+export function Places({ tour, close }: { tour: Explorer; close: () => void }) {
+  return (
+    <>
+      <h3 className="view-section">步行地點</h3>
+      <div className="options">
+        {tour.world.places?.map((p) => (
+          <button
+            key={p.name}
+            className="view"
+            onClick={() => {
+              tour.travel(p)
+              close()
+            }}
+          >
+            <MapPin size={16} />
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <h3 className="view-section">切換至觀賞鏡位</h3>
+    </>
+  )
+}
+
+export function Examine({ tour }: { tour: Explorer }) {
+  const item = tour.inspection!
+  const last = useRef(new Map<number, { x: number; y: number }>())
+  const update = () => tour.studio.invalidate()
+  const returnItem = () => tour.putBack()
+  const flip = () => {
+    item.rotate(Math.PI, 0)
+    update()
+  }
+  const zoom = (multiplier: number) => {
+    item.magnify(multiplier)
+    update()
+  }
+  const reset = () => {
+    item.reset()
+    update()
+  }
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => {
+      if (e.metaKey || e.altKey || e.ctrlKey) return
+      switch (e.code) {
+        case 'Escape':
+        case 'KeyE':
+          if (!e.repeat) returnItem()
+          break
+        case 'KeyR':
+          reset()
+          break
+        case 'ArrowLeft':
+          item.rotate(-0.12, 0)
+          break
+        case 'ArrowRight':
+          item.rotate(0.12, 0)
+          break
+        case 'ArrowUp':
+          item.rotate(0, -0.12)
+          break
+        case 'ArrowDown':
+          item.rotate(0, 0.12)
+          break
+        case 'Equal':
+          zoom(1.1)
+          break
+        case 'Minus':
+          zoom(1 / 1.1)
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+      update()
+    }
+    window.addEventListener('keydown', handle)
+    return () => window.removeEventListener('keydown', handle)
+  })
+  return (
+    <section className="examine" aria-label="拿起觀察">
+      <div
+        className="handling"
+        onPointerDown={(e) => {
+          last.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const p = last.current.get(e.pointerId)
+          if (!p) return
+          const other = [...last.current.values()].find((a) => a !== p)
+          if (other) {
+            const a = Math.hypot(other.x - p.x, other.y - p.y)
+            const b = Math.hypot(other.x - e.clientX, other.y - e.clientY)
+            if (a > 0 && b > 0) zoom(b / a)
+          } else item.rotate((e.clientX - p.x) * 0.009, (e.clientY - p.y) * 0.009)
+          p.x = e.clientX
+          p.y = e.clientY
+          update()
+        }}
+        onLostPointerCapture={(e) => last.current.delete(e.pointerId)}
+        onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.0015))}
+      />
+      <header>
+        <button className="secondary" onClick={returnItem}>
+          <ArrowLeft size={17} />
+          放回原處
+        </button>
+        <div className="panel">
+          <IconButton icon={Minus} title="拉遠" onClick={() => zoom(1 / 1.18)} />
+          <IconButton icon={Plus} title="拉近" onClick={() => zoom(1.18)} />
+          <IconButton icon={RotateCcw} title="重設物件角度" onClick={reset} />
+          <button className="turn" onClick={flip}>
+            <FlipHorizontal2 size={16} />
+            翻面
+          </button>
+        </div>
+      </header>
+      <footer>
+        <h2>{item.item.title}</h2>
+        <p>{item.item.description}</p>
+        <small>拖曳旋轉 · 滾輪或雙指縮放 · 按 Esc 放回</small>
+      </footer>
+    </section>
+  )
+}

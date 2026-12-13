@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { cos, mesh, paint, random, sin, tau, vec } from '../../engine/art'
 import { glow, glowTexture } from '../../engine/surfaces'
-import { ease } from './terrain'
+import { ease } from './land'
 
 const direction = vec(-0.27, 0.168, -1).normalize()
 export function horizon(scene: T.Scene) {

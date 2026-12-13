@@ -1,0 +1,106 @@
+import type { Object3D } from 'three'
+import type { XYZ } from '../engine/artwork'
+
+export type Surface = 'stone' | 'wood' | 'soil' | 'carpet' | 'water'
+export interface Floor {
+  y: number
+  material: Surface
+  /** 不平滑的橋面、階梯或平台可讓角色跨越短落差。 */
+  stepped?: boolean
+  ceiling?: number
+  blocked?: boolean
+  zone?: string
+}
+export interface Position {
+  x: number
+  y: number
+  z: number
+}
+/** 腳底位置，yaw 與 pitch 為 Three.js 的 YXZ 弧度。預設朝向 -Z。 */
+export interface Pose extends Position {
+  yaw: number
+  pitch?: number
+}
+interface Volume {
+  x: number
+  z: number
+  bottom: number
+  top: number
+  enabled?: () => boolean
+}
+export interface Wall extends Volume {
+  kind: 'box'
+  halfX: number
+  halfZ: number
+  rotation: number
+}
+export interface Trunk extends Volume {
+  kind: 'circle'
+  radius: number
+}
+export type Collider = Wall | Trunk
+export const wall = (x1: number, z1: number, x2: number, z2: number, bottom = -100, top = 100): Wall => ({
+  kind: 'box',
+  x: (x1 + x2) / 2,
+  z: (z1 + z2) / 2,
+  halfX: Math.abs(x2 - x1) / 2,
+  halfZ: Math.abs(z2 - z1) / 2,
+  rotation: 0,
+  bottom,
+  top,
+})
+export const circle = (x: number, z: number, radius: number, bottom = -100, top = 100): Trunk => ({
+  kind: 'circle',
+  x,
+  z,
+  radius,
+  bottom,
+  top,
+})
+export interface Place {
+  name: string
+  pose: Pose
+}
+export interface Discovery {
+  id: string
+  title: string
+  description: string
+  /** 到達地點或完成動作時留下手記。 */
+  zone?: string
+  action?: string
+}
+export interface Sound {
+  type: 'stream' | 'leaves' | 'room' | 'clock' | 'birds'
+  at: XYZ
+  volume: number
+  range: number
+}
+export interface Artifact {
+  object: Object3D
+  title: string
+  description: string
+}
+export interface Encounter {
+  /** id 與 actions 對應，或用 item 提供可拿起的展示品。 */
+  id: string
+  label: string | (() => string)
+  at: XYZ | (() => XYZ)
+  reach: number
+  width: number
+  cue?: 'door' | 'switch' | 'pick'
+  item?: Artifact
+  zones?: string[]
+  guard?: (p: Position) => string | undefined
+}
+export interface World {
+  start: Pose
+  limits: { minX: number; maxX: number; minZ: number; maxZ: number }
+  colliders: Collider[]
+  /** 同一區域存在多層地板時，用腳底高度決定當前樓層。 */
+  floor: (x: number, z: number, feetY: number) => Floor
+  encounters?: Encounter[]
+  fallLimit?: number
+  places?: Place[]
+  sounds?: Sound[]
+  discoveries?: Discovery[]
+}

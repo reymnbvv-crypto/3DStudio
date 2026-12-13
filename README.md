@@ -2,13 +2,13 @@
 
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
-[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
+[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
 
 | 作品 | 特色 |
 | --- | --- |
-| [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | 暮色杉林、木橋、倒影、木屋和燈火 |
+| [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，打開木門、尋找地圖和懷錶 |
 | [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 程式生成的懷錶、星軌雕花、可開啟的錶蓋及機芯 |
-| [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | 兩層展間、天井、版畫與 Blender 製作的《回聲》GLB 雕塑 |
+| [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | [走上二樓](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium/walk)，近看版畫與 Blender 製作的《回聲》GLB 雕塑 |
 
 ## 使用
 
@@ -20,11 +20,14 @@
 | 聚焦、互動 | 點兩下聚焦，使用「互動」面板操作物件 |
 | 觀賞、飛行 | 1、2。飛行時拖曳轉向，WASD 移動、Q / E 升降、Shift 加速 |
 | 預設鏡位、自動環繞 | 打開「鏡位」面板。R 回到初始鏡位 |
-| 暫停、隱藏介面、全螢幕 | 空白鍵、H、F |
+| 步行探索 | 3 進入，WASD 移動、Shift 跑步、空白鍵跳躍、C 蹲下、E 互動、J 手記、R 返回起點 |
+| 暫停、隱藏介面、全螢幕 | 觀賞或飛行時按空白鍵、H、F |
 | 攝影模式 | P 進入，點選對焦，選擇輸出尺寸與 1× 到 64× 超採樣，按 P 或 Esc 返回 |
-| 開發工具 | F3 或偏好設定底部。可查看資源統計、複製鏡位、切換線框和法線 |
+| 開發工具 | F3 或偏好設定底部。可查看資源統計、複製鏡位或步行位置、顯示碰撞範圍、切換線框和法線 |
 
 [攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援查看照片、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
+
+[步行探索](docs/EXPLORING.md)支援轉向、跑跳、近距離互動、空間音效和本機續走。點右上角喇叭可開啟音效，手機可同時用搖桿移動與另一指轉向。
 
 若畫面不順，請降低陰影解析度與渲染倍率上限。預設畫質會在每秒幀數太低時降低即時解析度與細節。選擇「自訂」可固定手動參數。
 

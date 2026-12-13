@@ -748,12 +748,6 @@
     aspect-ratio: 1.02;
     max-height: 415px;
   }
-  .hero-pager {
-    position: absolute;
-    bottom: auto;
-    right: 0;
-    top: calc(-1 * min(98vw - 114px, 327px));
-  }
   .hero-pager span {
     display: none;
   }
@@ -872,5 +866,64 @@
 @media (max-width: 427px) {
   .topbar nav a svg {
     display: none;
+  }
+}
+.detail-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.detail-actions > a {
+  flex: 1;
+  padding-inline: 13px;
+}
+.hero-actions .walk-link {
+  height: 48px;
+  border-radius: 12px;
+  border-color: #ffffff54;
+  color: #f6f8f9;
+  font-size: 15px;
+  background: #0c1419a3;
+  backdrop-filter: blur(12px);
+}
+.hero-actions .walk-link:hover {
+  background: #2b393ee0;
+}
+@media (max-width: 720px) {
+  .hero-actions .walk-link {
+    min-height: 40px;
+    height: 42px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .carousel {
+    top: 16px;
+    bottom: auto;
+    right: 16px;
+  }
+  .hero-actions {
+    gap: 10px;
+  }
+  .hero-actions .walk-link,
+  .hero-actions .primary {
+    padding-inline: 13px;
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions .primary,
+  .hero-actions .walk-link {
+    font-size: 13px;
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .hero-actions .icon {
+    width: 38px;
+    height: 38px;
   }
 }

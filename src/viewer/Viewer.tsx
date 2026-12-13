@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  BookOpen,
   Camera,
+  Footprints,
   ChevronRight,
   CircleHelp,
   Eye,
@@ -26,6 +28,7 @@ import { Studio } from '../engine/studio'
 import { editing } from '../engine/controls'
 import { Help, SidePanel, TouchFly, type Panel } from './Panels'
 import './viewer.css'
+import { Examine, Reticle, WalkTools } from './ExploreUI'
 import CameraUI from '../photo/CameraUI'
 import { getRecord } from '../photo/library'
 
@@ -52,9 +55,21 @@ function Overlay({ studio: s }: { studio: Studio }) {
   const { settings } = useLocal()
   const { work, stage } = s
   const orbit = s.mode === 'orbit'
+  const tour = s.mode === 'walk' ? s.explorer : undefined
+  const change = (mode: 'walk' | 'orbit' | 'fly') => {
+    s.setMode(mode)
+    setPanel(undefined)
+    s.canvas.focus({ preventScroll: true })
+  }
+  const [, pointerChanged] = useReducer((n) => n + 1, 0)
+  useEffect(() => {
+    document.addEventListener('pointerlockchange', pointerChanged)
+    return () => document.removeEventListener('pointerlockchange', pointerChanged)
+  }, [])
   const toggle = (name: Panel) => setPanel((p) => (p === name ? undefined : name))
   const reset = () => {
-    s.preset(0)
+    if (tour) tour.travel()
+    else s.preset(0)
     setPanel(undefined)
   }
   useEffect(() => {
@@ -71,13 +86,32 @@ function Overlay({ studio: s }: { studio: Studio }) {
         case 'Escape':
           setPanel(undefined)
           hide(false)
-          s.selected = undefined
+          if (s.selected) {
+            s.selected = undefined
+            s.setMode(s.mode)
+          }
           break
         case 'Digit1':
-          s.setMode('orbit')
+          change('orbit')
           break
         case 'Digit2':
-          s.setMode('fly')
+          change('fly')
+          break
+        case 'Digit3':
+          if (s.explorer) change('walk')
+          break
+        case 'KeyE':
+          if (tour) tour.activate()
+          break
+        case 'KeyL':
+          if (tour) void s.controls.toggleLock()
+          break
+        case 'KeyJ':
+          if (tour) {
+            s.controls.unlock()
+            hide(false)
+            toggle('journal')
+          }
           break
         case 'KeyP':
           if (s.work.modes.includes('photo')) s.beginPhoto()
@@ -95,24 +129,27 @@ function Overlay({ studio: s }: { studio: Studio }) {
         case 'F3':
           e.preventDefault()
           hide(false)
+          s.controls.unlock()
           toggle('debug')
           break
         case 'Space':
           if (e.target instanceof HTMLButtonElement) return
           e.preventDefault()
-          s.togglePaused()
+          if (tour) tour.player.jump()
+          else s.togglePaused()
           break
       }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [s, help])
+  }, [s, help, tour])
   if (hidden)
     return (
       <IconButton className="reveal-ui glass" icon={Eye} title="顯示介面" onClick={() => hide(false)} />
     )
   return (
-    <div className="viewer-ui">
+    <div className={tour ? 'viewer-ui walking' : 'viewer-ui'}>
+      {tour && !panel && <Reticle tour={tour} />}
       <div className="viewer-top">
         <div className="work-id">
           <Back />
@@ -122,7 +159,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
           </div>
         </div>
         <div className="top-controls panel">
-          <Favorite id={work.id} />
+          {tour ? <WalkTools tour={tour} /> : <Favorite id={work.id} />}
           <IconButton
             title={s.paused ? '播放動畫' : '暫停動畫'}
             icon={s.paused ? Play : Pause}
@@ -161,8 +198,8 @@ function Overlay({ studio: s }: { studio: Studio }) {
           openDebug={() => setPanel('debug')}
         />
       )}
-      {help && <Help onClose={() => showHelp(false)} />}
-      {s.mode === 'fly' && !panel && <TouchFly studio={s} />}
+      {help && <Help studio={s} onClose={() => showHelp(false)} />}
+      {(s.mode === 'fly' || tour) && !panel && <TouchFly studio={s} />}
       <div className="viewer-bottom">
         {!panel && s.selected ? (
           <div className="item-prompt panel">
@@ -186,35 +223,60 @@ function Overlay({ studio: s }: { studio: Studio }) {
             <div className="hints">
               <Mouse size={15} />
               <span className="mouse-text">
-                {orbit ? '左鍵旋轉 · 滾輪縮放 · 右鍵平移' : '拖曳轉向 · WASD 移動 · Q / E 升降'}
+                {tour
+                  ? s.controls.locked
+                    ? '移動滑鼠轉向 · WASD 移動 · E 互動 · Esc 釋放滑鼠'
+                    : '拖曳轉向 · WASD 移動 · Shift 跑步 · 空白鍵跳躍 · C 蹲下 · E 互動 · L 鎖定滑鼠'
+                  : orbit
+                    ? '左鍵旋轉 · 滾輪縮放 · 右鍵平移'
+                    : '拖曳轉向 · WASD 移動 · Q / E 升降'}
               </span>
               <span className="touch-text">
-                {orbit ? '拖曳旋轉 · 雙指縮放及平移' : '拖曳轉向 · 搖桿移動'}
+                {tour
+                  ? '左側搖桿移動 · 拖曳轉向 · 點選提示互動'
+                  : orbit
+                    ? '拖曳旋轉 · 雙指縮放及平移'
+                    : '拖曳轉向 · 搖桿移動'}
               </span>
             </div>
           )
         )}
         <div className="dock panel" role="group" aria-label="觀賞工具">
-          <button className="mode" aria-pressed={orbit} onClick={() => s.setMode('orbit')}>
+          <button className="mode" aria-pressed={orbit} onClick={() => change('orbit')}>
             <Orbit />
             觀賞
           </button>
-          <button className="mode" aria-pressed={s.mode === 'fly'} onClick={() => s.setMode('fly')}>
-            <Send />
-            飛行
-          </button>
+          {work.modes.includes('fly') && (
+            <button className="mode" aria-pressed={s.mode === 'fly'} onClick={() => change('fly')}>
+              <Send />
+              飛行
+            </button>
+          )}
+          {s.explorer && (
+            <button className="mode" aria-pressed={!!tour} onClick={() => change('walk')}>
+              <Footprints />
+              步行
+            </button>
+          )}
           <span className="rule" />
           <button className="mode" aria-pressed={panel === 'views'} onClick={() => toggle('views')}>
             <MapPin />
             鏡位
           </button>
-          {!!stage.art.actions?.length && (
-            <button className="mode" aria-pressed={panel === 'actions'} onClick={() => toggle('actions')}>
-              <Hand />
-              互動
+          {tour ? (
+            <button className="mode" aria-pressed={panel === 'journal'} onClick={() => toggle('journal')}>
+              <BookOpen />
+              手記
             </button>
+          ) : (
+            !!stage.art.actions?.length && (
+              <button className="mode" aria-pressed={panel === 'actions'} onClick={() => toggle('actions')}>
+                <Hand />
+                互動
+              </button>
+            )
           )}
-          <IconButton title="重設鏡位" icon={RotateCcw} onClick={reset} />
+          <IconButton title={tour ? '返回起點' : '重設鏡位'} icon={RotateCcw} onClick={reset} />
           {work.modes.includes('photo') && (
             <button className="mode photo-button" title="攝影模式（P）" onClick={() => s.beginPhoto()}>
               <Camera />
@@ -242,6 +304,7 @@ export default function Viewer({ work }: { work: Work }) {
       .then((s) => {
         if (controller.signal.aborted) return
         remember(work.id)
+        if (s.explorer && location.hash.split('/')[3] === 'walk') s.setMode('walk')
         ready(s)
         ref.current?.focus()
       })
@@ -303,7 +366,13 @@ export default function Viewer({ work }: { work: Work }) {
           </div>
         </div>
       )}
-      {studio?.photo ? <CameraUI session={studio.photo} /> : studio && <Overlay studio={studio} />}
+      {studio?.photo ? (
+        <CameraUI session={studio.photo} />
+      ) : studio?.explorer?.inspection ? (
+        <Examine tour={studio.explorer} />
+      ) : (
+        studio && <Overlay studio={studio} />
+      )}
     </main>
   )
 }

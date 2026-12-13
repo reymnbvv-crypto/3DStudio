@@ -117,8 +117,13 @@ test.describe('手機攝影', () => {
     await enter(page)
     await page.getByLabel('畫面比例').selectOption('9:16')
     await layout(page)
+    // 關閉動態時，切換畫布與構圖線必須同步生效，避免上一幀的全尺寸畫布短暫擋住取景器。
     const box = await page.locator('.surface').boundingBox()
     expect(Math.abs(box.width / box.height - 9 / 16)).toBeLessThan(0.001)
+    expect(await page.locator('.guides').boundingBox()).toEqual(box)
+    expect(await page.locator('.surface').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
+      '0s',
+    )
     const cdp = await page.context().newCDPSession(page)
     for (const [type, offset] of [
       ['touchStart', 0],

@@ -34,6 +34,8 @@ test('指令能建立三類作品並拒絕覆寫或越界', () => {
     assert.ok(existsSync(join(dir, 'scene.ts')))
     const item = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
     assert.equal(item.category, kind)
+    assert.equal(item.modes.includes('walk'), kind === 'world')
+    if (kind === 'world') assert.match(readFileSync(join(dir, 'scene.ts'), 'utf8'), /encounters:/)
     checkManifest(item, id)
     assert.notEqual(run(id, kind).status, 0)
     assert.throws(() => checkWork(dir, id), /cover/)

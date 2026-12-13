@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { validId, checkManifest } from './check.mjs'
 
@@ -7,17 +7,18 @@ if (!id || !validId.test(id) || !['object', 'scene', 'world'].includes(category)
   throw Error('用法：npm run work:new -- <id> [object|scene|world] [作品名]')
 const dir = join('src/works', id)
 if (existsSync(dir)) throw Error('同名作品已存在')
+const walk = category === 'world'
 const record = {
   id,
   title,
   subtitle: { object: '3D 物件', scene: '空間場景', world: '探索世界' }[category],
   category,
-  description: '環繞主體，從不同方向欣賞光線與材質。',
+  description: walk ? '踏上石地，靠近展台，試著讓作品停下來。' : '環繞主體，從不同方向欣賞光線與材質。',
   tags: [],
   order: 100,
   created: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }),
   version: '1.0.0',
-  modes: ['orbit', 'fly', 'photo'],
+  modes: ['orbit', 'fly', 'photo', ...(walk ? ['walk'] : [])],
 }
 checkManifest(record, id)
 mkdirSync(dir, { recursive: true })
@@ -25,7 +26,9 @@ writeFileSync(join(dir, 'manifest.json'), JSON.stringify(record, null, 2) + '\n'
 const scale = category === 'object' ? 1 : 3
 writeFileSync(
   join(dir, 'scene.ts'),
-  `import * as T from 'three'
+  walk
+    ? readFileSync(new URL('./templates/world.ts.txt', import.meta.url), 'utf8')
+    : `import * as T from 'three'
 import {mat,mesh,cyl,studioLighting,sunlight} from '../../engine/art'
 import type {Build} from '../../engine/artwork'
 

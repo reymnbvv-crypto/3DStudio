@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { cos, instances, paint, random, sin, tau } from '../../engine/art'
-import { bank, dwelling, height, path } from './terrain'
+import { bank, dwelling, height, path } from './land'
 
 function firMap(seed: number) {
   return paint(512, 1024, (c, w, h) => {
@@ -129,8 +129,8 @@ export function grove(scene: T.Scene) {
     [-6.2, -6, 11, 4.7],
     [-10, 8.3, 13, 4.8],
     [9.4, 1.9, 11.3, 4.3],
-    [10, -3.5, 13, 5.7],
-    [3.7, -7.3, 9, 3],
+    [11.91, -3.5, 13, 5.7],
+    [3.7, -7.9, 9, 3],
     [6.4, -8.7, 13.8, 5.3],
     [0.8, -10.7, 8.5, 3],
     [2, -12.8, 11, 4.6],
@@ -284,9 +284,9 @@ export function maples(scene: T.Scene) {
     obj.scale.set(radius, v.length(), radius)
     obj.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.clone().normalize())
     obj.updateMatrix()
-    stems.push(obj.matrix.clone())
+    if (dwelling(obj.position.x, obj.position.z) > -0.53) stems.push(obj.matrix.clone())
     if (n === 0) {
-      points.push(end)
+      if (dwelling(end.x, end.z) > 0.54) points.push(end)
       return
     }
     for (let i = 0; i < 3; i++) {
@@ -299,17 +299,18 @@ export function maples(scene: T.Scene) {
       branch(end, dir, radius * 0.55, n - 1)
     }
   }
-  for (const [x, z, h] of [
+  const trunks = [
     [-5.88, -3, 2.65],
     [-5.46, 5.3, 2.5],
     [-9.8, -8.6, 2.8],
     [8.48, 4.12, 2.39],
-    [2.55, -5.9, 1.79],
+    [2.26, -6.52, 1.79],
     [9.5, -6.3, 2.48],
     [-8, 10.64, 2.88],
     [-12, 1, 2.61],
     [13, -4, 2.96],
-  ]) {
+  ]
+  for (const [x, z, h] of trunks) {
     branch(new T.Vector3(x, height(x, z) - 0.16, z), new T.Vector3((rng() - 0.5) * 0.9, h, 0), h * 0.068, 4)
   }
   const parts = new T.InstancedMesh(new T.CylinderGeometry(0.63, 1, 1, 6), bark, stems.length)
@@ -325,4 +326,5 @@ export function maples(scene: T.Scene) {
     obj.scale.setScalar(0.84 + 0.82 * rng())
     color.setScalar(0.113 + (p.y - 2.85) * 0.133 + rng() * 0.61)
   })
+  return trunks
 }

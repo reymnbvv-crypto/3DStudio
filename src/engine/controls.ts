@@ -1,5 +1,5 @@
 import type { Rig } from './rig'
-import { store } from '../store'
+import { store, notify } from '../store'
 
 type Pointer = { x: number; y: number; drag: number }
 const keys = [
@@ -7,6 +7,7 @@ const keys = [
   'KeyA',
   'KeyS',
   'KeyD',
+  'KeyC',
   'KeyQ',
   'KeyE',
   'ShiftLeft',
@@ -55,6 +56,10 @@ export class Controls {
       'pointerdown',
       (e) => {
         if (!this.enabled) return
+        if (this.locked) {
+          if (e.button === 0) this.onPick(e.clientX, e.clientY, false)
+          return
+        }
         canvas.focus({ preventScroll: true })
         this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, drag: 0 })
         canvas.setPointerCapture(e.pointerId)
@@ -63,6 +68,31 @@ export class Controls {
       opts,
     )
     canvas.addEventListener('pointermove', (e) => this.#drag(e), opts)
+    canvas.addEventListener(
+      'mousemove',
+      (e) => {
+        if (!this.enabled || !this.locked || this.rig.mode !== 'walk') return
+        const s = store().settings
+        const factor = s.sensitivity * 0.00088
+        this.rig.drag(e.movementX * factor, e.movementY * factor * (s.invert ? -1 : 1))
+        this.#move()
+      },
+      opts,
+    )
+    document.addEventListener(
+      'pointerlockchange',
+      () => {
+        this.reset()
+        if (this.locked && this.rig.mode !== 'walk') this.unlock()
+        this.#move()
+      },
+      opts,
+    )
+    document.addEventListener(
+      'pointerlockerror',
+      () => notify('瀏覽器未能鎖定滑鼠，可以按住畫面拖曳轉向。'),
+      opts,
+    )
     canvas.addEventListener(
       'pointerup',
       (e) => {
@@ -114,6 +144,25 @@ export class Controls {
     window.addEventListener('blur', () => this.reset(), opts)
     document.addEventListener('visibilitychange', () => this.reset(), opts)
   }
+  get locked() {
+    return document.pointerLockElement === this.canvas
+  }
+  unlock() {
+    if (this.locked) document.exitPointerLock()
+  }
+  async toggleLock() {
+    if (this.locked) {
+      this.unlock()
+      return
+    }
+    if (this.rig.mode !== 'walk' || !this.enabled) return
+    try {
+      this.canvas.focus({ preventScroll: true })
+      await this.canvas.requestPointerLock()
+    } catch {
+      notify('此瀏覽器無法鎖定滑鼠，請拖曳畫面轉向。')
+    }
+  }
   #lastTap = -500
   #lastX = 0
   #lastY = 0
@@ -160,7 +209,7 @@ export class Controls {
       this.rig.drag(yaw * dt * 0.58, pitch * dt * 0.58)
       this.#move()
     }
-    if (!x && !z && !y) return
+    if (this.rig.mode === 'walk' || (!x && !z && !y)) return
     if (this.rig.mode === 'orbit') {
       if (x) this.rig.drag(x * dt * 0.33, 0)
       if (z) this.rig.zoom(-z * dt)

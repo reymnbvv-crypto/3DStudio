@@ -62,6 +62,36 @@ export function Preferences() {
         checked={s.showHints}
         onChange={(showHints) => configure({ showHints })}
       />
+      <h3>第一人稱探索</h3>
+      <Range
+        label="行走速度"
+        value={s.walkSpeed}
+        min={0.5}
+        max={2}
+        step={0.1}
+        unit="×"
+        onChange={(walkSpeed) => configure({ walkSpeed })}
+      />
+      <Range
+        label="行走晃動"
+        value={s.bob}
+        min={0}
+        max={100}
+        step={5}
+        unit="%"
+        disabled={!s.motion}
+        onChange={(bob) => configure({ bob })}
+      />
+      <Toggle label="環境聲音與腳步" checked={s.sound} onChange={(sound) => configure({ sound })} />
+      <Range
+        label="音量"
+        value={s.volume}
+        min={0}
+        max={100}
+        unit="%"
+        disabled={!s.sound}
+        onChange={(volume) => configure({ volume })}
+      />
       <button className="text-button" onClick={() => configure(defaults)}>
         還原預設值
       </button>

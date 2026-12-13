@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { ball, batch, beam, box, cyl, group, mat, paint, random } from '../../engine/art'
 import { glow, glowTexture, noiseTexture, timber } from '../../engine/surfaces'
-export const deck = (x: number) => 0.8 + 0.23 * Math.max(0, 1 - (x / 3.9) ** 2)
+import { deck } from './land'
 
 export function cabin(scene: T.Scene) {
   const oak = timber(),
@@ -36,8 +36,43 @@ export function cabin(scene: T.Scene) {
     emissiveIntensity: 1.85,
   })
   const bulb = mat('#feaa40', 0.49, 0, { emissive: '#ffad3c', emissiveIntensity: 2.7 })
+  // 燈籠靠眼睛很近，保留玻璃的亮度梯度和上下銅圈。
+  const brass = mat('#dc9c4a', 0.38, 0.4, { emissive: '#643408', emissiveIntensity: 0.45 })
+  const diffuser = paint(128, 192, (c, w, h) => {
+    const light = c.createRadialGradient(w * 0.5, h * 0.52, 0, w * 0.5, h * 0.5, h * 0.58)
+    light.addColorStop(0, '#ffffdb')
+    light.addColorStop(0.48, '#ffda83')
+    light.addColorStop(1, '#d06416')
+    c.fillStyle = light
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#873b131b'
+    for (let i = 0; i < h; i += 6) c.fillRect(0, i, w, 1)
+  })
+  const paper = mat('#9f7042', 0.45, 0.1, {
+    emissive: '#ffcb83',
+    emissiveMap: diffuser,
+    emissiveIntensity: 2.1,
+  })
   const glowMap = glowTexture()
-  const halos: T.Sprite[] = []
+  const halos: T.Object3D[] = []
+  // 窗光只朝向屋外。讓光暈平行牆面，避免對著鏡頭的光片斜穿窗戶。
+  const windowGlow = (p: T.Object3D, x: number, y: number, z: number, size: number, intensity: number) => {
+    const panel = new T.Mesh(
+      new T.PlaneGeometry(size, size),
+      new T.MeshBasicMaterial({
+        map: glowMap,
+        color: '#ff8022',
+        transparent: true,
+        opacity: intensity,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        fog: false,
+      }),
+    )
+    panel.position.set(x, y, z)
+    p.add(panel)
+    halos.push(panel)
+  }
   const house = group(scene, 5.8, 1.24, 0)
   const hut = group(house)
   const decorate = group(house)
@@ -50,7 +85,13 @@ export function cabin(scene: T.Scene) {
   const angle = Math.atan(slope)
   const lantern = (p: T.Object3D, x: number, y: number, z: number) => {
     cyl(p, iron, 0.113, 0.05, x, y - 0.17, z, 8)
-    box(p, bulb, 0.145, 0.27, 0.145, x, y, z)
+    box(p, paper, 0.145, 0.27, 0.145, x, y, z)
+    for (const sign of [-1, 1]) {
+      cyl(p, brass, 0.119, 0.014, x, y + sign * 0.134, z, 8)
+      box(p, brass, 0.166, 0.006, 0.166, x, y + sign * 0.092, z)
+    }
+    cyl(p, brass, 0.165, 0.01, x, y + 0.13, z, 8)
+    cyl(p, brass, 0.04, 0.028, x, y + 0.253, z, 8)
     cyl(p, iron, 0.163, 0.103, x, y + 0.18, z, 8, 0.071)
     cyl(p, iron, 0.023, 0.103, x, y + 0.25, z, 8)
     for (const i of [-1, 1])
@@ -77,7 +118,7 @@ export function cabin(scene: T.Scene) {
     box(p, frame, w, 0.059, 0.085, x, y + 0.11, 0.014)
     for (let i = 0; i < 10; i++)
       box(p, log, 0.026, 0.069 + rng() * 0.115, 0.04, x + (i - 4.5) * w * 0.095, y - h * 0.431, 0.06)
-    halos.push(glow(p, glowMap, '#ff8022', x, y, 0.17, w * 2.5, 0.47))
+    windowGlow(p, x, y, 0.17, w * 2.5, 0.47)
   }
   for (let i = 0; i < 13; i++) {
     const y = 0.101 + i * 0.207
@@ -139,7 +180,7 @@ export function cabin(scene: T.Scene) {
   cyl(hut, glass, 0.455, 0.1, 0, 3.53, 0.193, 48).rotation.x = Math.PI / 2
   box(hut, log, 0.056, 0.93, 0.06, 0, 3.53, 0.244)
   box(hut, log, 0.93, 0.071, 0.06, 0, 3.53, 0.244)
-  halos.push(glow(lights, glowMap, '#ff9831', 0, 3.53, 0.34, 2, 0.59))
+  windowGlow(lights, 0, 3.53, 0.34, 2, 0.59)
   // 斜屋頂與金屬接縫
   const span = 3.14,
     length = span / Math.cos(angle)
@@ -158,7 +199,13 @@ export function cabin(scene: T.Scene) {
     batch(roof)
   }
   box(hut, iron, 0.245, 0.22, 7.79, 0, ridge + 0.157, -2.31)
-  box(masonry, stone, 0.686, 3.75, 0.797, 1.68, 3.37, -3.35)
+  box(masonry, stone, 0.686, 2.15, 0.797, 1.68, 4.17, -3.35)
+  box(hut, log, 0.82, 0.2, 0.94, 1.68, 3.1, -3.35)
+  box(hut, frame, 4.93, 0.185, 0.167, 0, 2.96, -3.35)
+  for (const x of [-2.34, 2.34]) {
+    box(hut, log, 0.14, 0.76, 0.16, x, 2.55, -3.35)
+    beam(hut, frame, 0.064, [x, 2.33, -3.35], [x * 0.72, 2.94, -3.35])
+  }
   for (let i = 0; i < 8; i++)
     box(masonry, stone, 0.75, 0.211, 0.846, 1.68 + rng() * 0.04, 3.59 + i * 0.225, -3.35)
   box(hut, iron, 0.904, 0.13, 0.947, 1.69, 5.34, -3.35)
@@ -169,8 +216,17 @@ export function cabin(scene: T.Scene) {
   box(door, frame, 1.13, 2.1, 0.106, 0.566, 1.052, 0)
   for (let i = 0; i < 6; i++) box(door, choice(), 0.152, 1.86, 0.045, 0.165 + i * 0.16, 1.05, 0.056)
   for (const y of [0.23, 1.032, 1.88]) box(door, log, 0.99, 0.09, 0.046, 0.566, y, 0.081)
+  for (const y of [0.26, 1.84]) {
+    cyl(door, brass, 0.027, 0.196, 0, y, -0.046, 12)
+    for (const x of [0.09, 0.24, 0.74, 0.93]) ball(door, brass, 0.012, x, y, 0.107, 8)
+  }
   for (const side of [-1, 1]) {
-    ball(door, mat('#eba84c', 0.32, 0.6), 0.055, 0.96, 1, side * 0.13)
+    const depth = side === 1 ? 0.109 : -0.062
+    box(door, brass, 0.101, 0.247, 0.016, 0.96, 0.982, depth)
+    cyl(door, iron, 0.031, 0.12, 0.96, 1.017, side * 0.115, 12).rotation.x = Math.PI / 2
+    ball(door, brass, 0.057, 0.96, 1.017, side * 0.169)
+    cyl(door, iron, 0.012, 0.024, 0.96, 0.926, depth + 0.012 * side, 10).rotation.x = Math.PI / 2
+    box(door, iron, 0.012, 0.028, 0.012, 0.96, 0.912, depth + 0.014 * side)
   }
   const lamp = new T.PointLight('#ff9a42', 5.2, 6, 1.72)
   lamp.position.set(0, 2.17, -2.6)
@@ -259,7 +315,9 @@ export function cabin(scene: T.Scene) {
     lamp.intensity = state.lights ? 5.2 : 0
     glass.emissiveIntensity = state.lights ? 1.8 : 0
     bulb.emissiveIntensity = state.lights ? 2.7 : 0
+    paper.emissiveIntensity = state.lights ? 2.1 : 0
+    brass.emissiveIntensity = state.lights ? 0.45 : 0
     for (const h of halos) h.visible = state.lights
   }
-  return { state, door, lights, update }
+  return { state, door, lights, update, decorate }
 }

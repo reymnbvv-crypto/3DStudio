@@ -7,10 +7,18 @@ test('大廳的網址、輪播、篩選、收藏、說明與偏好設定', async
   await expect(cards).toHaveCount(
     readdirSync('src/works', { withFileTypes: true }).filter((d) => d.isDirectory()).length,
   )
-  for (const width of [1440, 1024, 811, 721, 640, 430, 390, 320]) {
+  for (const width of [1440, 1024, 811, 721, 640, 621, 620, 566, 430, 390, 320]) {
     await page.setViewportSize({ width, height: 760 })
     await layout(page)
+    expect(
+      await page.locator('.hero').evaluate((hero) => {
+        const end = hero.querySelector('.hero-actions .heart').getBoundingClientRect()
+        const nav = hero.querySelector('.carousel').getBoundingClientRect()
+        return end.right + 6 <= nav.left || end.top >= nav.bottom + 6 || end.bottom + 6 <= nav.top
+      }),
+    ).toBe(true)
   }
+  await expect(link(page, '步行探索')).toHaveAttribute('href', '#/work/creek/walk')
   await page.setViewportSize({ width: 1280, height: 780 })
   await btn(page, '下一件').click()
   await expect(page.locator('h1')).toHaveText('時光之心')

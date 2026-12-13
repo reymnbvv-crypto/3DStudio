@@ -17,11 +17,8 @@ import { loadModel } from '../../engine/model'
 import type { Build, View } from '../../engine/artwork'
 import { furnishing, prints } from './exhibits'
 
-export const tread = 0.37,
-  rise = 0.18,
-  first = 3.42,
-  steps = 22,
-  top = first - steps * tread
+import { atriumWorld } from './world'
+import { tread, rise, first, steps } from './layout'
 const build: Build = async (ctx) => {
   const { scene, report } = ctx
   report(0.22, '載入《回聲》雕塑')
@@ -128,7 +125,7 @@ const build: Build = async (ctx) => {
     box(wall, warm, 2.26, 0.014, 0.014, 5.445, y - 0.062, z + tread * 0.5 + 0.003)
   }
   for (const g of [ceiling, wall, rail, floor]) batch(g)
-  prints(scene)
+  const studies = prints(scene)
   furnishing(scene)
   // 展台底燈與底座反光
   const stage = group(scene, 0.32, 0, -0.58)
@@ -180,7 +177,30 @@ const build: Build = async (ctx) => {
   }
   const close: View = { name: '回聲', eye: [-1.13, 1.45, 4.49], at: [0.25, 2.39, -0.6], fov: 49 }
   const main: View = { name: '中庭', eye: [-2.58, 1.64, 6.93], at: [0.53, 2.77, -1.09], fov: 55 }
+  const world = atriumWorld()
+  world.encounters = [
+    {
+      id: 'spin',
+      label: () => (state.spin ? '停止旋轉《回聲》' : '轉動《回聲》'),
+      at: [0.32, 2.2, -0.58],
+      reach: 4.4,
+      width: 1.55,
+      zones: ['atrium'],
+      cue: 'switch',
+    },
+    {
+      id: 'lights',
+      label: () => (state.lights ? '關閉展燈' : '開啟展燈'),
+      at: [-1.071, 1.05, 1.69],
+      reach: 2.36,
+      width: 0.49,
+      zones: ['atrium'],
+      cue: 'switch',
+    },
+    ...studies,
+  ]
   return {
+    world,
     views: [
       main,
       close,

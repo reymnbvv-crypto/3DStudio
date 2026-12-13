@@ -1,0 +1,266 @@
+import * as T from 'three'
+import type { Studio } from '../engine/studio'
+import { journalKey, readJournal, type Journal } from './journal'
+import { notify, store } from '../store'
+import type { Walker } from './physics'
+import { checkWorld } from './check'
+import { Soundscape } from './sound'
+import { closest } from './encounters'
+import { Inspection } from './inspection'
+import type { Encounter, World, Pose, Place } from './world'
+
+const direction = new T.Vector3()
+const rotation = new T.Euler(0, 0, 0, 'YXZ')
+const facing = (camera: T.Camera) => rotation.setFromQuaternion(camera.quaternion, 'YXZ')
+export class Explorer {
+  readonly studio: Studio
+  readonly world: World
+  readonly player: Walker
+  readonly found = new Set<string>()
+  readonly audio: Soundscape
+  readonly #key: string
+  readonly #redraw: () => void
+  #saved?: Journal
+  #entered = false
+  #changed = false
+  #error = false
+  #last = 0
+  #zone?: string
+  #crouch = false
+  #running = false
+  focused?: Encounter
+  inspection?: Inspection
+  constructor(studio: Studio, world: World, signal: AbortSignal, redraw: () => void) {
+    this.studio = studio
+    this.#redraw = redraw
+    this.world = world
+    this.player = checkWorld(studio.stage.art)
+    this.audio = new Soundscape(world.sounds ?? [])
+    this.player.onStep = (material, power) => this.audio.step(material, power)
+    this.player.onRecover = () => notify('已回到最近的安全位置')
+    this.#key = journalKey(studio.work.id)
+    this.#saved = readJournal(studio.work)
+    for (const entry of world.discoveries ?? [])
+      if (this.#saved?.found.includes(entry.id)) this.found.add(entry.id)
+    window.addEventListener('pagehide', () => this.save(), { signal })
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) this.save()
+        this.updateSound()
+      },
+      { signal },
+    )
+  }
+  get camera() {
+    return this.studio.rig.camera
+  }
+  get zone() {
+    return this.#zone
+  }
+  get crouch() {
+    return this.#crouch
+  }
+  get running() {
+    return this.#running
+  }
+  toggleCrouch() {
+    this.#crouch = !this.#crouch
+    if (this.#crouch) this.#running = false
+    this.#redraw()
+  }
+  toggleRun() {
+    this.#running = !this.#running
+    if (this.#running) this.#crouch = false
+    this.#redraw()
+  }
+  get pose(): Pose {
+    const look = facing(this.camera)
+    return { ...this.player.safe, yaw: look.y, pitch: look.x }
+  }
+  #face(pose: Pose) {
+    const camera = this.camera
+    camera.rotation.set(T.MathUtils.clamp(pose.pitch ?? 0, -1.55, 1.55), pose.yaw, 0, 'YXZ')
+    camera.fov = camera.aspect < 0.76 ? 84 : 66
+    camera.updateProjectionMatrix()
+    this.#sync()
+  }
+  #sync() {
+    const p = this.player
+    this.camera.position.set(p.feet.x, p.eye, p.feet.z)
+    this.camera.updateMatrixWorld()
+    this.studio.rig.sync(3.25)
+    const next = closest(
+      this.world,
+      this.camera.position,
+      this.camera.getWorldDirection(direction),
+      p.floor.zone,
+    )
+    const changed = next !== this.focused || this.#zone !== p.floor.zone
+    this.focused = next
+    this.#zone = p.floor.zone
+    this.audio.listen(this.camera)
+    if (changed) {
+      if (p.grounded) this.#discover()
+      this.#redraw()
+    }
+    this.studio.invalidate()
+  }
+  markAction() {
+    this.#changed = true
+  }
+  updateSound() {
+    const { sound, volume } = store().settings
+    this.audio.enable(sound && !document.hidden && this.studio.mode === 'walk' && !this.inspection, volume)
+    this.audio.listen(this.camera)
+  }
+  enter(fromPhoto = false) {
+    const s = this.studio
+    s.viewIndex = -1
+    this.updateSound()
+    if (!fromPhoto) {
+      const saved = this.#saved
+      if (!this.#entered && !this.#changed && saved?.scene) s.stage.art.restore?.(saved.scene)
+      const useSaved = !!saved && this.player.place(saved.pose)
+      if (!useSaved) this.player.place(this.world.start)
+      this.#face(useSaved ? saved.pose : this.world.start)
+      if (!this.#entered && useSaved) notify('已回到上次探索的位置')
+    } else this.#sync()
+    this.#entered = true
+    s.canvas.focus({ preventScroll: true })
+  }
+  leave(forPhoto = false) {
+    this.save()
+    this.studio.controls.unlock()
+    if (!forPhoto) this.#crouch = this.#running = false
+    this.audio.enable(false, 0)
+    this.focused = undefined
+  }
+  save() {
+    if (this.studio.mode !== 'walk' || !this.#entered) return
+    this.#saved = {
+      version: this.studio.work.version,
+      pose: this.pose,
+      scene: this.studio.stage.art.state?.() ?? {},
+      found: [...this.found],
+    }
+    this.#last = performance.now()
+    try {
+      localStorage.setItem(this.#key, JSON.stringify(this.#saved))
+    } catch {
+      if (!this.#error) notify('無法寫入探索紀錄，此次位置只會留到離開作品。')
+      this.#error = true
+    }
+  }
+  travel(place?: Place) {
+    const target = place?.pose ?? this.world.start
+    if (!this.player.place(target)) {
+      notify('該位置目前無法站立。')
+      return
+    }
+    this.studio.controls.reset()
+    this.#running = this.#crouch = false
+    this.#face(target)
+    this.save()
+    this.studio.canvas.focus({ preventScroll: true })
+    this.#redraw()
+  }
+  #discover(action?: string) {
+    for (const entry of this.world.discoveries ?? []) {
+      if (this.found.has(entry.id)) continue
+      if ((entry.zone && entry.zone === this.zone) || (action && entry.action === action)) {
+        this.found.add(entry.id)
+        notify('探索手記 · ' + entry.title)
+        this.save()
+        this.#redraw()
+      }
+    }
+  }
+  step(dt: number, dirty = false) {
+    const { controls } = this.studio
+    if (!controls.enabled || this.inspection) return
+    const { walkSpeed, motion, bob } = store().settings
+    const key = (code: string) => Number(controls.down.has(code))
+    const moving = this.player.moving
+    const last = this.player.eye
+    this.player.step(dt, {
+      right: key('KeyD') - key('KeyA') + controls.stick.x,
+      forward: key('KeyW') - key('KeyS') + controls.stick.y,
+      yaw: facing(this.camera).y,
+      sprint: this.#running || !!key('ShiftLeft') || !!key('ShiftRight'),
+      crouch: this.#crouch || !!key('KeyC'),
+      speed: walkSpeed,
+      bob: motion ? bob / 100 : 0,
+    })
+    if (
+      !this.studio.paused ||
+      dirty ||
+      moving ||
+      this.player.moving ||
+      Math.abs(this.player.eye - last) > 0.00001 ||
+      this.#zone !== this.player.floor.zone ||
+      controls.down.size
+    )
+      this.#sync()
+    if (this.player.grounded) this.#discover()
+    if (performance.now() - this.#last > 3500 && (moving || this.player.moving)) this.save()
+  }
+  get label() {
+    const l = this.focused?.label
+    return typeof l === 'function' ? l() : l
+  }
+  activate() {
+    if (this.inspection) {
+      this.putBack()
+      return
+    }
+    const s = this.studio
+    if (s.mode !== 'walk' || !s.controls.enabled) return
+    this.#sync()
+    const task = this.focused
+    if (!task) {
+      notify('靠近物件並將準心對準它。')
+      return
+    }
+    const blocked = task.guard?.(this.player.feet)
+    if (blocked) {
+      notify(blocked)
+      return
+    }
+    if (task.item) {
+      s.controls.reset()
+      s.controls.unlock()
+      s.controls.enabled = false
+      this.inspection = new Inspection(task.item, s.renderer, s.stage.scene.environment)
+      s.resize()
+      this.updateSound()
+    } else {
+      const action = s.stage.art.actions?.find((a) => a.id === task.id)
+      if (!action) return
+      s.act(action)
+    }
+    this.audio.cue(task.cue)
+    this.#discover(task.id)
+    this.save()
+    this.#redraw()
+  }
+  putBack() {
+    if (!this.inspection) return
+    this.inspection.dispose()
+    this.inspection = undefined
+    this.studio.resize()
+    this.studio.controls.reset()
+    this.studio.controls.enabled = true
+    this.studio.canvas.focus({ preventScroll: true })
+    this.updateSound()
+    this.audio.cue('pick')
+    this.#sync()
+    this.#redraw()
+  }
+  dispose() {
+    this.save()
+    this.studio.controls.unlock()
+    this.inspection?.dispose()
+    this.audio.dispose()
+  }
+}

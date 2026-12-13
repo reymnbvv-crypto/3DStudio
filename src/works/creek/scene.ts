@@ -6,6 +6,9 @@ import { grove, maples, undergrowth } from './grove'
 import { horizon } from './sky'
 import { terrain } from './terrain'
 import { water } from './water'
+import { creekWorld } from './world'
+import { keepsakes } from './props'
+import { circle } from '../../explore/world'
 
 const build: Build = (ctx) => {
   const { scene, report } = ctx
@@ -13,19 +16,27 @@ const build: Build = (ctx) => {
   const dust = horizon(scene)
   scene.add(new T.HemisphereLight('#cbdeff', '#9a8166', 1.03))
   const sun = sunlight(scene, [-21, 17, 6], '#ffb867', 3.17, 21, [1, 0, -1])
-  terrain(scene)
+  const rocks = terrain(scene)
   const creek = water(ctx)
   report(0.35, '搭建木屋')
   const hut = cabin(scene)
   report(0.53, '栽植杉林')
-  grove(scene)
-  maples(scene)
+  const trees = grove(scene)
+  const trunks = maples(scene)
+  const { world, updateDoor } = creekWorld([
+    ...rocks,
+    ...trees.map(({ x, y, z, h }) => circle(x, z, h * 0.017, y - 0.3, y + h)),
+    ...trunks.map(([x, z, h]) => circle(x, z, h * 0.083, -1, h + 3)),
+  ])
   const density = undergrowth(scene)
   const overview: View = { name: '溪畔暮色', eye: [-0.4, 2.05, 15.2], at: [1.43, 2.72, -1], fov: 42 }
   const bridge: View = { name: '過橋', eye: [-5.26, 2.24, 3.48], at: [5.8, 2.73, 0.31], fov: 53 }
   const door: View = { name: '木屋門前', eye: [5.23, 2.44, 4.36], at: [5.8, 2.6, 0], fov: 53 }
   const state = hut.state
+  const props = keepsakes(scene, state)
+  world.encounters = props.encounters
   return {
+    world,
     views: [
       overview,
       bridge,
@@ -65,11 +76,19 @@ const build: Build = (ctx) => {
         active: () => state.lights,
       },
     ],
-    tick: ({ dt, time }) => {
+    tick: ({ dt, time, camera }) => {
       const last = hut.door.rotation.y
       hut.update(dt)
+      // 窗戶為不透光的彩繪玻璃。關門時可省去被遮蔽的室內物件及室外水面反射。
+      const { x, y, z } = camera.position
+      const open = hut.door.rotation.y > 0.001
+      const inside = Math.abs(x - 5.8) < 2.82 && z > -5.56 && z < 0.16 && y >= 1.1 && y < 6.35
+      const enclosed = inside && Math.abs(x - 5.8) < 2.56 && y > 1.28 && y < 3.85 && z < -0.17 && z > -5.29
+      hut.decorate.visible = inside || open
+      props.update(time, camera, inside || open)
+      updateDoor(hut.door.rotation.y)
       dust(time)
-      creek.animate(time)
+      creek.animate(time, open || !enclosed)
       if (Math.abs(last - hut.door.rotation.y) > 0.002) {
         creek.invalidate()
         sun.shadow.needsUpdate = true
@@ -81,6 +100,7 @@ const build: Build = (ctx) => {
       state.lights = s.lights !== false
       hut.update(0, true)
       if (typeof s.doorAngle === 'number') hut.door.rotation.y = s.doorAngle
+      updateDoor(hut.door.rotation.y)
       creek.invalidate()
       sun.shadow.needsUpdate = true
     },

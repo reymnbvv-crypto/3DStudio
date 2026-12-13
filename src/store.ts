@@ -22,6 +22,10 @@ export interface Settings {
   invert: boolean
   motion: boolean
   showHints: boolean
+  walkSpeed: number
+  bob: number
+  sound: boolean
+  volume: number
 }
 const defaultProfile: Profile =
   typeof window !== 'undefined' && window.matchMedia('(pointer:coarse)').matches ? 'balanced' : 'high'
@@ -32,6 +36,10 @@ export const defaults: Settings = {
   invert: false,
   motion: typeof window === 'undefined' || !window.matchMedia('(prefers-reduced-motion:reduce)').matches,
   showHints: true,
+  walkSpeed: 1,
+  bob: 45,
+  sound: false,
+  volume: 50,
 }
 export interface Local {
   favorites: string[]

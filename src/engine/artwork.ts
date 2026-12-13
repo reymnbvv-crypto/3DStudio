@@ -1,5 +1,7 @@
 import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 
+import type { World } from '../explore/world'
+
 export type XYZ = [number, number, number]
 export interface View {
   name: string
@@ -32,6 +34,7 @@ export interface Artwork {
   far?: number
   maxDistance?: number
   minDistance?: number
+  world?: World
   actions?: Action[]
   detail?: (level: 'low' | 'standard' | 'photo') => void
   tick?: (frame: Frame) => void

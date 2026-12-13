@@ -37,23 +37,24 @@ export class Rig {
     this.camera.position.setFromSpherical(offset).add(this.target)
     this.#look()
   }
-  sync() {
-    this.#range = Math.max(this.camera.position.distanceTo(this.target), 0.05)
+  sync(range?: number) {
+    this.#range = range ?? Math.max(this.camera.position.distanceTo(this.target), 0.05)
     this.camera.getWorldDirection(direction)
     this.target.copy(this.camera.position).addScaledVector(direction, this.#range)
   }
   snapshot(name = '目前視角'): View {
     return { name, eye: this.camera.position.toArray(), at: this.target.toArray(), fov: this.camera.fov }
   }
+  frameFov(index: number) {
+    const view = this.prepared.art.views[index]
+    return Math.min(96, (view.fov ?? 50) * Math.max(1, (1.25 / this.camera.aspect) ** 0.74))
+  }
   frame(index: number, immediate = false) {
     const art = this.prepared.art
     const view = art.views[index]
     art.onView?.(index)
     // 直式裝置以較廣的垂直視角保留主體。
-    this.go(
-      { ...view, fov: Math.min(96, (view.fov ?? 50) * Math.max(1, (1.25 / this.camera.aspect) ** 0.74)) },
-      immediate,
-    )
+    this.go({ ...view, fov: this.frameFov(index) }, immediate)
   }
   go(view: View, immediate = false) {
     this.auto = false

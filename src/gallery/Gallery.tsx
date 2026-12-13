@@ -7,6 +7,7 @@ import {
   CircleHelp,
   Clock3,
   Compass,
+  Footprints,
   Heart,
   Info,
   Images,
@@ -24,6 +25,7 @@ import { SettingsDialog } from '../Settings'
 import { useLocal, write } from '../store'
 import Album from './Album'
 import { useLibrary, useUrl } from '../photo/library'
+import { readJournal } from '../explore/journal'
 import './gallery.css'
 
 export const sections = { home: '作品大廳', favorites: '我的收藏', recent: '最近開啟', album: '攝影相簿' }
@@ -74,6 +76,11 @@ function Header({ section }: { section: Section }) {
             <p>
               點選封面開啟作品，拖曳環繞、用滾輪縮放，或切換至自由飛行。按下作品內的「操作說明」查看各模式按鍵。
             </p>
+            <h3>步行探索</h3>
+            <p>
+              在「靜謐之境」或「光影藝廊」選擇步行，使用 WASD 或左側搖桿移動。將準心對準物件，按 E
+              或點提示互動。手記會記下足跡。
+            </p>
             <h3>個人收藏</h3>
             <p>
               點選愛心把作品收進「我的收藏」。所有紀錄和設定都留在這台裝置的瀏覽器，清除網站資料會一併移除。
@@ -89,8 +96,24 @@ function Header({ section }: { section: Section }) {
   )
 }
 
+function WalkLink({ work }: { work: Work }) {
+  const [resume, setResume] = useState(false)
+  useEffect(() => {
+    const update = () => setResume(!!readJournal(work))
+    update()
+    window.addEventListener('storage', update)
+    return () => window.removeEventListener('storage', update)
+  }, [work])
+  return (
+    <a className="secondary walk-link" href={workUrl(work.id) + '/walk'}>
+      <Footprints size={17} />
+      {resume ? '繼續探索' : '步行探索'}
+    </a>
+  )
+}
 function Hero({ index, setIndex }: { index: number; setIndex: (index: number) => void }) {
   const work = works[index]
+  const firstPage = Math.max(0, Math.min(index - 2, works.length - 5))
   const two = (i: number) => String(i).padStart(2, '0')
   const change = (delta: number) => setIndex((index + delta + works.length) % works.length)
   const start = useRef<number | null>(null)
@@ -124,6 +147,7 @@ function Hero({ index, setIndex }: { index: number; setIndex: (index: number) =>
             <Play size={17} fill="currentColor" />
             進入作品
           </a>
+          {work.modes.includes('walk') && <WalkLink work={work} />}
           <Favorite id={work.id} className="glass" />
         </div>
       </div>
@@ -132,12 +156,12 @@ function Hero({ index, setIndex }: { index: number; setIndex: (index: number) =>
           <div className="hero-pager">
             <span>{two(index + 1)}</span>
             <div>
-              {works.map((w, i) => (
+              {works.slice(firstPage, firstPage + 5).map((w, i) => (
                 <button
                   key={w.id}
-                  onClick={() => setIndex(i)}
+                  onClick={() => setIndex(i + firstPage)}
                   aria-label={'精選作品 ' + w.title}
-                  aria-pressed={index === i}
+                  aria-pressed={index === i + firstPage}
                 />
               ))}
             </div>
@@ -171,6 +195,7 @@ export function Details({ work, onClose }: { work: Work; onClose: () => void }) 
           <dt>操作模式</dt>
           <dd>
             環繞觀賞{work.modes.includes('fly') ? '、自由飛行' : ''}
+            {work.modes.includes('walk') ? '、步行探索' : ''}
             {work.modes.includes('photo') ? '、攝影' : ''}
           </dd>
           <dt>創作日期</dt>
@@ -178,10 +203,13 @@ export function Details({ work, onClose }: { work: Work; onClose: () => void }) 
           <dt>版本</dt>
           <dd>{work.version}</dd>
         </dl>
-        <a className="primary" href={workUrl(work.id)}>
-          <Play fill="currentColor" size={16} />
-          進入作品
-        </a>
+        <div className="detail-actions">
+          <a className="primary" href={workUrl(work.id)}>
+            <Play fill="currentColor" size={16} />
+            進入作品
+          </a>
+          {work.modes.includes('walk') && <WalkLink work={work} />}
+        </div>
       </div>
     </Dialog>
   )
@@ -253,7 +281,14 @@ export function Gallery({ section }: { section: Section }) {
   const items = list.filter(
     (work) =>
       (category === 'all' || work.category === category) &&
-      [work.title, work.subtitle, work.description, ...work.tags, work.id]
+      [
+        work.title,
+        work.subtitle,
+        work.description,
+        ...work.tags,
+        work.id,
+        work.modes.includes('walk') ? '步行探索' : '',
+      ]
         .join(' ')
         .toLocaleLowerCase()
         .includes(search),

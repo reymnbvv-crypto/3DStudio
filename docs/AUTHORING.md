@@ -49,6 +49,30 @@ model.scene.position.set(0, 0, 0)
 
 參考 [藝廊](../src/works/atrium/scene.ts)。已附上實際可用的 GLB，不需要安裝 Blender。要重新建模時可用 Blender 4.3 執行 `blender -b --factory-startup --python-exit-code 1 --python scripts/sculpture.py`。目前未附 Draco 或 KTX2 解碼器。
 
+## 讓作品可以步行
+
+```sh
+npm run work:new -- dusk-path world 暮色步道
+```
+
+world 範本提供能立刻測試的地板、展台、步行地點、雕塑互動、聲音、手記和狀態還原。執行 `npm run dev` 後開啟 `#/work/dusk-path/walk`。分類和功能分開，scene 類別也能啟用步行。請在 manifest 的 modes 放入 `walk` 並從 Build 回傳 [world](../src/explore/world.ts)。
+
+| 欄位 | 做法 |
+| --- | --- |
+| start、places | 填入腳底的 x、y、z 和面向。yaw、pitch 用弧度，預設看向 -Z。步行時按 F3 可複製位置。 |
+| limits、floor | 指定活動邊界和地面取樣函式。用目前腳底高度區分樓層，設定材質、區域和天花板。短階梯指定 stepped，無法通行的地面用 blocked。 |
+| colliders | wall 建立牆、欄杆和家具，circle 建立柱體。上下界為絕對高度。旋轉門需同步更新碰撞中心和 Y 軸角度。 |
+| encounters | 定義準心目標 at、作用距離 reach、容許偏差 width，皆以公尺計。id 對應 actions，也可提供 item 指向一個能拿起的群組。zones 限制活動區，guard 可回傳無法執行的原因。 |
+| discoveries | id 應保持唯一，使用 zone 或 action 指定手記的觸發條件。 |
+| sounds | 設定音源位置 at、參考距離 range 和相對音量 volume。內建 stream、leaves、birds、clock 與 room。 |
+
+角色半徑 0.235 m，站立高度 1.78 m，蹲下 1.12 m，最大台階高差 0.275 m。地形網格和行走高度應共用同一個函式。可參考[溪谷地形](../src/works/creek/land.ts)、[開門與階梯](../src/works/creek/world.ts)和[上下層動線](../src/works/atrium/world.ts)。
+
+- 展品以正面朝向局部 +Z 製作，將擺放的旋轉和縮放放在根群組。拿起時會複製節點、共用幾何與材質，將根群組轉正後依包圍盒取景。適用於靜態網格和階層組裝件。參考[木屋物件](../src/works/creek/props.ts)如何重用[懷錶](../src/models/watch/watch.ts)。
+- 在 F3 勾選「顯示碰撞範圍」。綠框是牆與柱，橙圈是互動目標。這些線不會進入攝影成品。碰撞採簡化幾何，匯入 GLB 後仍需為步行建立可通行區和障礙。
+- 製作封面和開啟作品時都會檢查步行地點、碰撞體、互動和手記。修改場地或存檔結構時更新 version，避免採用過期位置。角色落地和薄牆遮擋的測試見 [walk.test.mjs](../tests/walk.test.mjs)。
+- 驗收時依[步行操作指南](EXPLORING.md)實走，每條動線來回一次，確認跳躍、重訪、拿起放回、手記、觸控和進出攝影都正常。
+
 ## 作品驗收
 
 檢查寬窄螢幕、各鏡位、近距離裁切、操作、暫停、重新進入、瀏覽器 Console 及載入失敗。開啟開發工具比對繪製次數和資源數量，確認切換作品後沒有殘留。新作品若改變測試資料筆數，請一併維護對應斷言。
