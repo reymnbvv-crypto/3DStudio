@@ -21,6 +21,7 @@ export interface Action {
   active?: () => boolean
   run: () => void
 }
+export type SceneState = Record<string, boolean | number>
 export interface Artwork {
   views: View[]
   onView?: (index: number) => void
@@ -34,9 +35,9 @@ export interface Artwork {
   actions?: Action[]
   detail?: (level: 'low' | 'standard' | 'photo') => void
   tick?: (frame: Frame) => void
-  /** 有切換效果時，記住穩定狀態，供重返鏡位使用。 */
-  state?: () => Record<string, boolean>
-  restore?: (state: Record<string, boolean>) => void
+  /** 一般切換取目標狀態，攝影定格時另保存動態物件的當下角度。 */
+  state?: (freeze?: boolean) => SceneState
+  restore?: (state: SceneState) => void
 }
 export interface Context {
   scene: Scene

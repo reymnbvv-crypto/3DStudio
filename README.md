@@ -2,7 +2,7 @@
 
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
-[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
+[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
 
 | 作品 | 特色 |
 | --- | --- |
@@ -21,7 +21,10 @@
 | 觀賞、飛行 | 1、2。飛行時拖曳轉向，WASD 移動、Q / E 升降、Shift 加速 |
 | 預設鏡位、自動環繞 | 打開「鏡位」面板。R 回到初始鏡位 |
 | 暫停、隱藏介面、全螢幕 | 空白鍵、H、F |
+| 攝影模式 | P 進入，點選對焦，選擇輸出尺寸與 1× 到 64× 超採樣，按 P 或 Esc 返回 |
 | 開發工具 | F3 或偏好設定底部。可查看資源統計、複製鏡位、切換線框和法線 |
+
+[攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援查看照片、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
 
 若畫面不順，請降低陰影解析度與渲染倍率上限。預設畫質會在每秒幀數太低時降低即時解析度與細節。選擇「自訂」可固定手動參數。
 
@@ -42,7 +45,7 @@ npm run test:e2e
 
 建置時會檢查作品與 TypeScript。瀏覽器測試在本機 4173 埠啟動正式建置預覽，使用 Playwright 和 Chromium。沒有可用的瀏覽器時可用 `npx playwright install chromium` 安裝，或設定 `STUDIO_BROWSER` 指向 Chromium 執行檔。
 
-GitHub Pages 使用 GitHub Actions 作為來源。推送至 main 後執行 [.github/workflows/pages.yml](.github/workflows/pages.yml)，只將建置好的 dist 發布至網站。不需要後端或第三方金鑰。
+GitHub Pages 使用 GitHub Actions 作為來源。推送至 main 後執行 [.github/workflows/pages.yml](.github/workflows/pages.yml)，只將建置好的 dist 發布至網站。部署後比對公開網址上每個檔案的 SHA-256，確認首頁、模型、封面及執行檔與本次建置一致。不需要後端或第三方金鑰。
 
 ## 資源
 

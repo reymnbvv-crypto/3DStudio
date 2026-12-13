@@ -9,6 +9,7 @@ import {
   Compass,
   Heart,
   Info,
+  Images,
   LayoutGrid,
   MountainSnow,
   Play,
@@ -21,11 +22,13 @@ import { categories, works, type Kind, type Work } from '../catalog'
 import { Dialog, Favorite, IconButton, Select } from '../components'
 import { SettingsDialog } from '../Settings'
 import { useLocal, write } from '../store'
+import Album from './Album'
+import { useLibrary, useUrl } from '../photo/library'
 import './gallery.css'
 
-export const sections = { home: '作品大廳', favorites: '我的收藏', recent: '最近開啟' }
+export const sections = { home: '作品大廳', favorites: '我的收藏', recent: '最近開啟', album: '攝影相簿' }
 export type Section = keyof typeof sections
-const icons = { home: LayoutGrid, favorites: Heart, recent: Clock3 }
+const icons = { home: LayoutGrid, favorites: Heart, recent: Clock3, album: Images }
 const kinds = { object: Box, scene: MountainSnow, world: Compass }
 const kindsText = { object: '3D 物件', scene: '3D 場景', world: '探索世界' }
 const sorts = { default: '預設排序', newest: '最新加入', name: '作品名稱', recent: '最近開啟' }
@@ -75,6 +78,8 @@ function Header({ section }: { section: Section }) {
             <p>
               點選愛心把作品收進「我的收藏」。所有紀錄和設定都留在這台裝置的瀏覽器，清除網站資料會一併移除。
             </p>
+            <h3>攝影與相簿</h3>
+            <p>按 P 凍結場景，移動鏡頭、調整焦距和構圖，靜態照片可從相簿下載或設為封面。</p>
             <h3>裝置與畫質</h3>
             <p>3D 檢視需要 WebGL 2。若畫面不順暢，可在偏好設定降低渲染倍率或陰影解析度。</p>
           </div>
@@ -164,7 +169,10 @@ export function Details({ work, onClose }: { work: Work; onClose: () => void }) 
           <dt>作品類型</dt>
           <dd>{kindsText[work.category]}</dd>
           <dt>操作模式</dt>
-          <dd>環繞觀賞、自由飛行</dd>
+          <dd>
+            環繞觀賞{work.modes.includes('fly') ? '、自由飛行' : ''}
+            {work.modes.includes('photo') ? '、攝影' : ''}
+          </dd>
           <dt>創作日期</dt>
           <dd>{work.created}</dd>
           <dt>版本</dt>
@@ -178,13 +186,14 @@ export function Details({ work, onClose }: { work: Work; onClose: () => void }) 
     </Dialog>
   )
 }
-function Card({ work, onInfo }: { work: Work; onInfo: () => void }) {
+function Card({ work, onInfo, cover }: { work: Work; onInfo: () => void; cover?: Blob }) {
+  const photo = useUrl(cover)
   const Icon = kinds[work.category]
   return (
     <article className="work-card">
       <a href={workUrl(work.id)} aria-label={'開啟' + work.title}>
         <div className="thumb">
-          <img alt={work.subtitle} src={work.cover} loading="lazy" draggable="false" />
+          <img alt={work.subtitle} src={photo ?? work.cover} loading="lazy" draggable="false" />
           <span className={'badge ' + work.category}>
             <Icon size={15} />
             {kindsText[work.category]}
@@ -211,6 +220,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 export function Gallery({ section }: { section: Section }) {
   const { favorites, recent } = useLocal()
+  const { covers } = useLibrary('covers')
   const [sort, setSort] = useState<keyof typeof sorts>('default')
   const [category, setCategory] = useState<Kind | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -227,6 +237,13 @@ export function Gallery({ section }: { section: Section }) {
     show(undefined)
     setConfirm(false)
   }, [section])
+  if (section === 'album')
+    return (
+      <>
+        <Header section={section} />
+        <Album />
+      </>
+    )
   const home = section === 'home'
   const favorite = section === 'favorites'
   const list = home
@@ -287,7 +304,7 @@ export function Gallery({ section }: { section: Section }) {
           {items.length ? (
             <div className="cards">
               {items.map((w) => (
-                <Card key={w.id} work={w} onInfo={() => show(w)} />
+                <Card key={w.id} work={w} cover={covers[w.id]?.preview} onInfo={() => show(w)} />
               ))}
             </div>
           ) : list.length ? (

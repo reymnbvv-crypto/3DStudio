@@ -158,12 +158,18 @@ const build: Build = (ctx) => {
       },
     ],
     tick: ({ time, dt }) => watch.update(time, dt),
-    state: () => ({ ...watch.state, stand: base.visible }),
+    state: (freeze) => ({
+      ...watch.state,
+      stand: base.visible,
+      ...(freeze && { frontAngle: watch.hinge.rotation.y, rearAngle: watch.rearHinge.rotation.y }),
+    }),
     restore: (state) => {
-      watch.state.front = state.front ?? true
-      watch.state.rear = state.rear ?? false
-      base.visible = links.visible = state.stand ?? true
+      watch.state.front = state.front !== false
+      watch.state.rear = Boolean(state.rear)
+      base.visible = links.visible = state.stand !== false
       watch.update(0, 0, true)
+      if (typeof state.frontAngle === 'number') watch.hinge.rotation.y = state.frontAngle
+      if (typeof state.rearAngle === 'number') watch.rearHinge.rotation.y = state.rearAngle
     },
   }
 }

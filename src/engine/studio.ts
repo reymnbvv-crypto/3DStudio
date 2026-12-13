@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { type Mode, type Work } from '../catalog'
 import { notify, store, subscribe, type Settings } from '../store'
+import { CameraSession } from '../photo/session'
+import type { Shot } from '../photo/options'
 import { Rig } from './rig'
 import { Controls } from './controls'
 import { createRenderer, prepare, type Prepared } from './renderer'
@@ -48,12 +50,14 @@ export class Studio {
   #fence: WebGLSync | null = null
   #clock = 0
   #still = false
+  #contextLost = false
   #movedLast = 0
   paused = false
   viewIndex = 0
   display: Display = 'normal'
   stats?: Monitor
   selected?: Action
+  photo?: CameraSession
 
   static async open(
     work: Work,
@@ -121,7 +125,9 @@ export class Studio {
       'webglcontextlost',
       (e) => {
         e.preventDefault()
-        this.#still = true
+        this.#contextLost = true
+        this.#fence = null
+        this.photo?.cancel()
         notify('顯示裝置暫時中斷，正在等待恢復。')
       },
       { signal },
@@ -129,8 +135,8 @@ export class Studio {
     this.canvas.addEventListener(
       'webglcontextrestored',
       () => {
-        this.#still = false
-        this.invalidate()
+        this.#contextLost = false
+        this.applyQuality()
         notify('顯示裝置已恢復。')
       },
       { signal },
@@ -164,23 +170,23 @@ export class Studio {
     const ratio = Math.min(
       this.#settings.density,
       window.devicePixelRatio || 1,
-      this.#autoDpr,
-      Math.sqrt(8600000 / (w * h)),
+      this.photo ? 1.5 : this.#autoDpr,
+      Math.sqrt((this.photo ? 2_000_000 : 8_600_000) / (w * h)),
     )
     this.#ratio = ratio
     this.renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
-    cam.aspect = w / h
+    cam.aspect = this.photo?.aspect ?? w / h
     cam.updateProjectionMatrix()
     this.invalidate()
   }
-  private applyQuality() {
-    const low = this.#limited || this.#settings.quality === 'low'
-    const shadow = Math.min(this.#limited ? 512 : 4096, this.#settings.shadow)
+  applyQuality(photo = false) {
+    const low = !photo && (this.#limited || this.#settings.quality === 'low')
+    const shadow = Math.min(this.#limited && !photo ? 512 : 4096, this.#settings.shadow)
     const anisotropy = Math.min(
       this.renderer.capabilities.getMaxAnisotropy(),
       low ? 1 : this.#settings.filter,
     )
-    this.stage.art.detail?.(low ? 'low' : 'standard')
+    this.stage.art.detail?.(photo ? 'photo' : low ? 'low' : 'standard')
     this.renderer.shadowMap.enabled = shadow > 0
     this.stage.scene.traverse((item) => {
       if (item instanceof T.DirectionalLight && item.castShadow) {
@@ -206,7 +212,7 @@ export class Studio {
   private loop = (now: number) => {
     if (this.#signal.aborted || this.#disposed) return
     this.#animation = requestAnimationFrame(this.loop)
-    if (this.#still || document.hidden) return
+    if (this.#still || this.#contextLost || document.hidden) return
     const gl = this.renderer.getContext() as WebGL2RenderingContext
     // GPU 尚未完成上一幀時，先讓瀏覽器處理輸入，避免在低速裝置累積畫面。
     if (this.#fence) {
@@ -220,17 +226,19 @@ export class Studio {
     this.controls.step(dt)
     const moving = this.rig.auto || this.rig.moving
     this.rig.animate(elapsed)
-    if (this.paused && !this.#dirty && !moving) return
-    this.draw(this.paused ? 0 : Math.min(elapsed, 1))
+    const refine = !this.#dirty && this.photo?.readyToRefine(now)
+    if (this.paused && !this.#dirty && !moving && !refine) return
+    this.draw(this.paused ? 0 : Math.min(elapsed, 1), refine)
     this.measure(now)
   }
-  private draw(dt: number) {
+  private draw(dt: number, refine = false) {
     this.#dirty = false
     const { scene, art, camera } = this.stage
     this.#clock += dt
-    art.tick?.({ dt, time: this.#clock, camera })
+    art.tick?.({ dt, time: this.photo?.time ?? this.#clock, camera })
     this.renderer.info.reset()
-    this.renderer.render(scene, camera)
+    if (this.photo) this.photo.preview(refine)
+    else this.renderer.render(scene, camera)
     const gl = this.renderer.getContext() as WebGL2RenderingContext
     this.#fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
   }
@@ -292,6 +300,23 @@ export class Studio {
     if (this.rig.auto) this.viewIndex = -1
     this.#redraw()
   }
+  beginPhoto(shot?: Shot) {
+    if (this.photo) return
+    this.#meterStart = 0
+    this.#frames = 0
+    this.photo = new CameraSession(this)
+    if (shot) this.photo.restore(shot)
+    this.#redraw()
+  }
+  endPhoto() {
+    if (!this.photo || this.photo.busy) return
+    this.photo.close()
+    this.photo = undefined
+    this.#meterStart = 0
+    this.#frames = 0
+    this.resize()
+    this.#redraw()
+  }
   togglePaused() {
     this.paused = !this.paused
     this.#meterStart = 0
@@ -314,6 +339,13 @@ export class Studio {
     return this.#raycaster
   }
   pick(x: number, y: number, focus: boolean) {
+    if (this.photo) {
+      if (this.photo.focusAt(x, y)) {
+        notify('對焦距離 ' + this.photo.options.focus.toFixed(2) + ' m')
+        this.#redraw()
+      }
+      return
+    }
     const ray = this.ray(x, y)
     if (focus && this.mode === 'orbit') {
       const hit = ray
@@ -359,6 +391,7 @@ export class Studio {
     if (this.#fence) (this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.#fence)
     this.#unsubscribe()
     for (const m of Object.values(this.#debugMaterials)) m.dispose()
+    this.photo?.dispose()
     this.stage.dispose()
     this.renderer.dispose()
   }

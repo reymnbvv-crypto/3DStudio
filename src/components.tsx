@@ -146,6 +146,8 @@ export function Range({
       </span>
       <input
         type="range"
+        aria-label={label}
+        aria-valuetext={display ?? value + unit}
         min={min}
         max={max}
         value={value}

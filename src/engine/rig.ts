@@ -104,6 +104,11 @@ export class Rig {
         v.phi = clamp(v.phi - dy * 4.3, 0.009, Math.PI - 0.009)
         this.#orbit(v)
       }
+    } else if (pan && this.mode !== 'walk') {
+      const p = this.speed * this.speedFactor * 1.6
+      move.set(-dx * p, dy * p, 0).applyQuaternion(c.quaternion)
+      c.position.add(move)
+      this.target.add(move)
     } else {
       const angles = new T.Euler().setFromQuaternion(c.quaternion, 'YXZ')
       angles.x = clamp(angles.x - dy * 2.42, -1.555, 1.555)
@@ -123,8 +128,8 @@ export class Rig {
         art.maxDistance ?? 65,
       )
       this.#orbit(v)
-    } else if (this.mode === 'fly') {
-      this.camera.translateZ(this.speed * delta)
+    } else if (this.mode === 'fly' || this.mode === 'photo') {
+      this.camera.translateZ(this.speed * delta * (this.mode === 'photo' ? this.speedFactor : 1))
       this.sync()
     }
   }

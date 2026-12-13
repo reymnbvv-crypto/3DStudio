@@ -222,10 +222,12 @@ const build: Build = async (ctx) => {
         if (!cheap && dt > 0) sun.shadow.needsUpdate = true
       }
     },
-    state: () => ({ ...state }),
+    state: () => ({ ...state, angle: sculpture.rotation.y }),
     restore: (s) => {
-      state.spin = s.spin ?? true
-      state.lights = s.lights ?? true
+      state.spin = s.spin !== false
+      state.lights = s.lights !== false
+      if (typeof s.angle === 'number') sculpture.rotation.y = s.angle
+      sun.shadow.needsUpdate = true
       update()
     },
   }

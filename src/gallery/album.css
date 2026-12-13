@@ -1,0 +1,155 @@
+.album {
+  padding-top: 42px;
+}
+.album .library-head {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.storage-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.photo-roll {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 26px 19px;
+}
+.photo-tile {
+  text-align: left;
+}
+.photo-tile > div {
+  aspect-ratio: 1.66;
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+}
+.photo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.39s;
+}
+.photo-tile:hover img {
+  transform: scale(1.04);
+}
+.photo-tile h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  margin: 10px 0 5px;
+}
+.photo-tile h3 span,
+.photo-tile p,
+.photo-details p {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.photo-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 11px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+.photo-tools > :first-child {
+  margin-right: auto;
+}
+.photo-tools .icon {
+  color: #ff9e96;
+}
+.photo-tools .danger.primary {
+  color: #fff;
+  background: #ad4037;
+}
+.lightbox {
+  width: min(calc(100% - 30px), 1200px);
+  max-height: 95dvh;
+}
+.lightbox .dialog-heading h2 {
+  font-size: 16px;
+}
+.album-display {
+  position: relative;
+  background: #080a0d;
+}
+.album-image {
+  overflow: auto;
+  height: min(60dvh, 710px);
+}
+.album-image button,
+.album-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.album-image.zoom button {
+  width: max-content;
+  height: auto;
+  min-height: 100%;
+}
+.album-image.zoom img {
+  width: auto;
+  height: auto;
+  max-width: none;
+  cursor: zoom-out;
+}
+.album-display > .icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.album-display > .prev {
+  left: 12px;
+}
+.album-display > .next {
+  right: 12px;
+}
+.album-display > .zoom-button {
+  top: 30px;
+  right: 12px;
+}
+.photo-details {
+  padding: 18px 24px 21px;
+}
+.photo-details p {
+  line-height: 1.7;
+}
+.photo-details p[role='alert'] {
+  color: #ffa17d;
+}
+@media (max-width: 670px) {
+  .lightbox .dialog-heading {
+    padding: 9px 10px 9px 15px;
+  }
+  .lightbox .dialog-heading h2 {
+    font-size: 13px;
+  }
+  .album-image {
+    height: 46dvh;
+  }
+  .photo-details {
+    padding: 14px;
+  }
+  .photo-tools {
+    gap: 6px;
+  }
+  .photo-tools .primary,
+  .photo-tools .secondary {
+    font-size: 12px;
+    padding: 0 9px;
+    min-height: 37px;
+    gap: 5px;
+  }
+  .photo-details p {
+    font-size: 12px;
+  }
+  .album {
+    padding-top: 27px;
+  }
+}

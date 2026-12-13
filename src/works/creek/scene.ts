@@ -75,11 +75,12 @@ const build: Build = (ctx) => {
         sun.shadow.needsUpdate = true
       }
     },
-    state: () => ({ ...state }),
+    state: (freeze) => ({ ...state, ...(freeze && { doorAngle: hut.door.rotation.y }) }),
     restore: (s) => {
-      state.door = s.door ?? false
-      state.lights = s.lights ?? true
+      state.door = Boolean(s.door)
+      state.lights = s.lights !== false
       hut.update(0, true)
+      if (typeof s.doorAngle === 'number') hut.door.rotation.y = s.doorAngle
       creek.invalidate()
       sun.shadow.needsUpdate = true
     },

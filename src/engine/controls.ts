@@ -29,6 +29,7 @@ export class Controls {
   readonly #pick: (x: number, y: number, focus: boolean) => void
   readonly #move: () => void
   enabled = true
+  precise = false
   constructor(
     canvas: HTMLCanvasElement,
     rig: Rig,
@@ -42,6 +43,14 @@ export class Controls {
     this.#move = onMove
     const opts = { signal }
     canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opts)
+    // 畫布手勢完全交由 Pointer Events 處理，避免瀏覽器在捏合後吞掉下一次按鈕點擊。
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.enabled && e.cancelable) e.preventDefault()
+      },
+      { ...opts, passive: false },
+    )
     canvas.addEventListener(
       'pointerdown',
       (e) => {
@@ -124,14 +133,14 @@ export class Controls {
     const dx = e.clientX - p.x,
       dy = e.clientY - p.y
     const s = store().settings
-    const k = s.sensitivity / Math.max(260, this.canvas.clientHeight)
+    const k = ((this.precise ? 0.25 : 1) * s.sensitivity) / Math.max(260, this.canvas.clientHeight)
     p.drag += Math.hypot(dx, dy)
     if (this.#pointers.size === 2) {
       const other = Array.from(this.#pointers.values()).find((v) => p !== v)!
       const last = Math.hypot(p.x - other.x, p.y - other.y)
       const distance = Math.hypot(e.clientX - other.x, e.clientY - other.y)
       if (last > 0 && distance > 0) this.rig.zoom(Math.log(last / distance))
-      if (this.rig.mode === 'orbit') this.rig.drag(dx * k * 0.5, dy * k * 0.5, true)
+      this.rig.drag(dx * k * 0.5, dy * k * 0.5, true)
     } else if (this.#pointers.size === 1) {
       this.rig.drag(dx * k, dy * k * (s.invert ? -1 : 1), e.buttons === 2 || e.shiftKey)
     }

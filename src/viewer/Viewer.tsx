@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Camera,
   ChevronRight,
   CircleHelp,
   Eye,
@@ -25,6 +26,8 @@ import { Studio } from '../engine/studio'
 import { editing } from '../engine/controls'
 import { Help, SidePanel, TouchFly, type Panel } from './Panels'
 import './viewer.css'
+import CameraUI from '../photo/CameraUI'
+import { getRecord } from '../photo/library'
 
 function Back() {
   return (
@@ -75,6 +78,9 @@ function Overlay({ studio: s }: { studio: Studio }) {
           break
         case 'Digit2':
           s.setMode('fly')
+          break
+        case 'KeyP':
+          if (s.work.modes.includes('photo')) s.beginPhoto()
           break
         case 'KeyH':
           hide((v) => !v)
@@ -209,6 +215,12 @@ function Overlay({ studio: s }: { studio: Studio }) {
             </button>
           )}
           <IconButton title="重設鏡位" icon={RotateCcw} onClick={reset} />
+          {work.modes.includes('photo') && (
+            <button className="mode photo-button" title="攝影模式（P）" onClick={() => s.beginPhoto()}>
+              <Camera />
+              攝影
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -216,6 +228,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
 }
 export default function Viewer({ work }: { work: Work }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const restoreId = location.hash.split('/')[3] === 'photo' ? location.hash.split('/')[4] : undefined
   const [studio, ready] = useState<Studio>()
   const [status, setStatus] = useState({ amount: 0.02, caption: '準備作品' })
   const [error, setError] = useState<string>()
@@ -242,6 +255,24 @@ export default function Viewer({ work }: { work: Work }) {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     }
   }, [work, attempt, report])
+  useEffect(() => {
+    if (!restoreId || !studio || studio.photo) return
+    let alive = true
+    getRecord(restoreId)
+      .then((record) => {
+        if (!alive) return
+        if (!record || record.workId !== work.id) {
+          notify('本機找不到這張照片。')
+          return
+        }
+        studio.beginPhoto(record.shot)
+        history.replaceState(null, '', '#/work/' + work.id)
+      })
+      .catch(() => notify('無法讀取這個拍攝位置。'))
+    return () => {
+      alive = false
+    }
+  }, [studio, restoreId, work.id])
   return (
     <main className="viewer" aria-label={work.title}>
       <canvas
@@ -272,7 +303,7 @@ export default function Viewer({ work }: { work: Work }) {
           </div>
         </div>
       )}
-      {studio && <Overlay studio={studio} />}
+      {studio?.photo ? <CameraUI session={studio.photo} /> : studio && <Overlay studio={studio} />}
     </main>
   )
 }
