@@ -49,11 +49,16 @@
   border-bottom: 1px solid #ffffff16;
 }
 .camera-header h1 {
+  white-space: nowrap;
   font-size: 18px;
   letter-spacing: 0.06em;
   font-weight: 640;
 }
 .camera-header > span {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   padding-left: 15px;
   border-left: 1px solid #ffffff2b;
   color: var(--muted);

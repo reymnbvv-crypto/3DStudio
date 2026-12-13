@@ -18,7 +18,8 @@ export interface Frame {
 export interface Action {
   id: string
   label: string
-  object: Object3D
+  /** 指定可直接點選的節點。省略時僅由互動面板或步行目標觸發。 */
+  object?: Object3D
   focus?: View
   active?: () => boolean
   run: () => void

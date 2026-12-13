@@ -6,6 +6,7 @@ async function visit(page, id) {
   await opened(page)
   await btn(page, '暫停動畫').click()
   await btn(page, '步行').click()
+  await expect(page).toHaveURL('./#/work/' + id + '/walk')
   await expect(page.locator('.reticle i')).toBeVisible()
 }
 async function at(page, name) {
@@ -60,7 +61,8 @@ test('橋面、木門、進屋、攝影與重新進入作品會保留足跡和�
   expect(previous.pose.x).toBeCloseTo(entered.pose.x, 2)
   expect(previous.pose.z).toBeCloseTo(entered.pose.z, 0)
   await link(page, '回作品大廳').click()
-  await link(page, '繼續探索').click()
+  await btn(page, '靜謐之境作品資訊').click()
+  await page.getByRole('dialog').getByRole('link', { name: '繼續探索' }).click()
   await opened(page)
   await expect(btn(page, '步行')).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
@@ -110,6 +112,7 @@ test('對準溪谷地圖與桌上懷錶，旋轉、放大、翻面後放回原�
     .toBeLessThan(1)
   await btn(page, '手記').click()
   await expect(page.locator('.journal .visited')).toHaveCount(3)
+  await expect(page.locator('.toast')).toBeHidden()
   expect((await saved(page)).found).toEqual(expect.arrayContaining(['chart', 'time', 'home']))
 })
 

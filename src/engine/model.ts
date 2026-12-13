@@ -8,7 +8,9 @@ export async function loadModel(ctx: Context, url: string) {
   if (!response.ok) throw new Error('模型載入失敗（' + response.status + '）')
   const content = await response.arrayBuffer()
   ctx.signal.throwIfAborted()
-  const file = await new GLTFLoader().parseAsync(content, new URL('.', response.url).href)
+  // Vite 可能把很小的單檔模型轉為 data URL，這類網址無法用作相對路徑的基準。
+  const base = /^(data|blob):/.test(response.url) ? document.baseURI : new URL('.', response.url).href
+  const file = await new GLTFLoader().parseAsync(content, base)
   if (ctx.signal.aborted) {
     disposeTree(file.scene)
     ctx.signal.throwIfAborted()

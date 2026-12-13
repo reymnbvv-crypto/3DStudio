@@ -177,12 +177,12 @@ function Inspect({
 }
 export default function Album() {
   const { items, status, covers } = useLibrary('photos')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState('')
   const [id, setId] = useState('')
-  const options: Record<string, string> = { all: '全部作品' }
+  const options: Record<string, string> = { '': '全部作品' }
   for (const item of items) options[item.workId] = item.title
-  const selected = options[filter] ? filter : 'all'
-  const photos = selected === 'all' ? items : items.filter((p) => p.workId === selected)
+  const selected = Object.hasOwn(options, filter) ? filter : ''
+  const photos = selected ? items.filter((p) => p.workId === selected) : items
   const idx = photos.findIndex((x) => x.id === id)
   const current = photos[idx]
   const bytes = items.reduce((v, item) => v + item.bytes + item.preview.size, 0)

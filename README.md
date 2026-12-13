@@ -1,5 +1,7 @@
 # 3D Studio
 
+[![《靜謐之境》實景，穿過暮色裡的木橋走向小屋](src/works/creek/hero.webp)](https://reymnbvv-crypto.github.io/3DStudio/)
+
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
 [作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
@@ -31,7 +33,7 @@
 
 若畫面不順，請降低陰影解析度與渲染倍率上限。預設畫質會在每秒幀數太低時降低即時解析度與細節。選擇「自訂」可固定手動參數。
 
-## 開發與驗證
+## 本機開發
 
 建議 Node.js 24。從專案根目錄執行下列命令。
 
@@ -39,6 +41,19 @@
 npm ci
 npm run dev
 ```
+
+## 用 Codex 加入作品
+
+在專案內建立作品，支援以程式建模，或把現有的單檔 GLB 加入收藏館。以下兩個指令擇一執行。第二種做法需先把自己的模型放在 `incoming/paper-moon.glb`，會自動安排大小、燈光和四個鏡位。
+
+```sh
+npm run work:new -- paper-moon object 紙月
+npm run work:new -- paper-moon object 紙月 --glb incoming/paper-moon.glb
+```
+
+編輯 `src/works/paper-moon` 內的資料與場景，執行 `npm run covers -- paper-moon` 製作實景封面。大廳會自動載入作品。分類、動畫、步行動線和驗收流程見[新增作品指南](docs/AUTHORING.md)。部署時作品素材隨網站公開。
+
+## 驗證與部署
 
 ```sh
 npm test

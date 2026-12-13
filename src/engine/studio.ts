@@ -430,7 +430,7 @@ export class Studio {
       let next: Action | undefined,
         closest = Infinity
       for (const action of actions) {
-        if (!action.object.visible) continue
+        if (!action.object?.visible) continue
         const hit = ray.intersectObject(action.object, true).find(solidHit)
         if (hit && hit.distance < closest) {
           closest = hit.distance

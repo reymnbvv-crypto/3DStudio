@@ -41,6 +41,7 @@ export function disposeTree(scene: T.Object3D) {
       obj instanceof T.Sprite
     ) {
       if (obj instanceof T.InstancedMesh) assets.add(obj)
+      if (obj instanceof T.SkinnedMesh && obj.skeleton) assets.add(obj.skeleton)
       if (obj.geometry) assets.add(obj.geometry)
       for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
         assets.add(mat)

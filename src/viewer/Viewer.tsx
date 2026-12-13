@@ -154,7 +154,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
         <div className="work-id">
           <Back />
           <div>
-            <h1>{work.title}</h1>
+            <h1 title={work.title}>{work.title}</h1>
             <span>{work.subtitle}</span>
           </div>
         </div>
@@ -288,10 +288,37 @@ function Overlay({ studio: s }: { studio: Studio }) {
     </div>
   )
 }
+// 讓分享網址保留步行入口。操作面板切換模式時沿用同一筆歷史和同一份 WebGL 場景。
+function useWalkLink(studio: Studio | undefined, id: string) {
+  const root = '#/work/' + id
+  const walk = root + '/walk'
+  useEffect(() => {
+    if (!studio?.explorer) return
+    const navigate = () => {
+      const hash = location.hash
+      if ((hash !== root && hash !== walk) || studio.photo?.busy) return
+      if (studio.photo) studio.endPhoto()
+      if (studio.explorer?.inspection) studio.explorer.putBack()
+      if (hash === walk) studio.setMode('walk')
+      else studio.preset(0)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [studio, root, walk])
+
+  const mode = studio?.mode
+  useEffect(() => {
+    if (!studio?.explorer || mode === 'photo' || (location.hash !== root && location.hash !== walk)) return
+    const url = mode === 'walk' ? walk : root
+    if (location.hash !== url) history.replaceState(history.state, '', url)
+  }, [studio, mode, root, walk])
+}
+
 export default function Viewer({ work }: { work: Work }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const restoreId = location.hash.split('/')[3] === 'photo' ? location.hash.split('/')[4] : undefined
   const [studio, ready] = useState<Studio>()
+  useWalkLink(studio, work.id)
   const [status, setStatus] = useState({ amount: 0.02, caption: '準備作品' })
   const [error, setError] = useState<string>()
   const [attempt, retry] = useReducer((n) => n + 1, 0)
@@ -349,7 +376,7 @@ export default function Viewer({ work }: { work: Work }) {
           <Back />
           <div className="loading">
             <img src="./studio.svg" alt="" />
-            <h1>{work.title}</h1>
+            <h1 title={work.title}>{work.title}</h1>
             {error ? (
               <>
                 <p role="alert">{error}</p>

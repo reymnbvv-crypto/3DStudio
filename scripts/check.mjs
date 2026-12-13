@@ -1,6 +1,7 @@
 import { statSync, existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { importGLB } from './glb.mjs'
 
 export const validId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export function checkManifest(entry, id) {
@@ -44,12 +45,20 @@ export function checkWork(dir, id) {
     const path = join(dir, file)
     const code = readFileSync(path, 'utf8')
     for (const [, asset] of code.matchAll(/new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g)) {
-      if (!existsSync(resolve(dirname(path), asset))) throw Error(id + ' 找不到素材 ' + asset)
+      const source = resolve(dirname(path), asset)
+      if (!existsSync(source)) throw Error(id + ' 找不到素材 ' + asset)
+      if (extname(source).toLowerCase() === '.glb') {
+        try {
+          importGLB(source)
+        } catch (err) {
+          throw Error(id + ' / ' + asset + ' / ' + err.message)
+        }
+      }
     }
   }
   return entry
 }
-if (fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const ids = readdirSync('src/works', { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)

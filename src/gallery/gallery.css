@@ -130,6 +130,7 @@
   pointer-events: none;
 }
 .hero-inner {
+  min-width: 0;
   padding-left: 4.65%;
   padding-block: 32px;
 }
@@ -146,7 +147,16 @@
 .hero-copy {
   animation: rise 0.4s ease-out;
 }
+.hero h1,
+.hero p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .hero h1 {
+  -webkit-line-clamp: 2;
+  max-width: min(14em, 55vw);
   font-size: clamp(44px, 4vw, 70px);
   font-weight: 700;
   line-height: 1.24;
@@ -154,6 +164,7 @@
   margin: 15px 0 13px;
 }
 .hero p {
+  -webkit-line-clamp: 3;
   font-size: clamp(14px, 1.12vw, 18px);
   color: #e3e8eb;
   line-height: 1.79;
@@ -391,12 +402,17 @@
   padding: 15px 38px 0 2px;
 }
 .caption h3 {
+  flex-shrink: 0;
+  max-width: 72%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 19px;
   letter-spacing: 0.04em;
   font-weight: 620;
   white-space: nowrap;
 }
 .caption span {
+  max-width: 100%;
   font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
@@ -424,7 +440,13 @@
   object-fit: cover;
 }
 .detail-content {
+  overflow-wrap: anywhere;
   padding: 16px 24px 24px;
+}
+.detail-content h2 {
+  font-size: clamp(18px, 5vw, 24px);
+  line-height: 1.46;
+  word-break: break-all;
 }
 .detail-content p {
   margin-top: 9px;
@@ -454,6 +476,9 @@
 }
 .detail-content dd {
   text-align: right;
+  text-wrap: balance;
+  word-break: keep-all;
+  line-break: strict;
 }
 .empty {
   min-height: 42vh;
@@ -654,6 +679,7 @@
     padding: 22px;
   }
   .hero h1 {
+    max-width: 100%;
     font-size: 36px;
     margin: 9px 0;
   }
@@ -723,6 +749,9 @@
     gap: 5px;
     padding-top: 10px;
   }
+  .caption h3 {
+    max-width: 100%;
+  }
   .caption span {
     padding: 0;
     border: none;
@@ -765,6 +794,7 @@
     padding-top: 12px;
   }
   .caption h3 {
+    max-width: 72%;
     font-size: 18px;
   }
   .caption span {

@@ -18,15 +18,21 @@ test('大廳的網址、輪播、篩選、收藏、說明與偏好設定', async
       }),
     ).toBe(true)
   }
-  await expect(link(page, '步行探索')).toHaveAttribute('href', '#/work/creek/walk')
   await page.setViewportSize({ width: 1280, height: 780 })
+  const featured = link(page, '進入作品')
+  const size = await cards.count()
+  for (let i = 0; i < size && (await featured.getAttribute('href')) !== '#/work/creek'; i++) {
+    await btn(page, '下一件').click()
+  }
+  await expect(link(page, '步行探索')).toHaveAttribute('href', '#/work/creek/walk')
   await btn(page, '下一件').click()
-  await expect(page.locator('h1')).toHaveText('時光之心')
+  await expect(featured).not.toHaveAttribute('href', '#/work/creek')
+  const favoriteTitle = await page.locator('.hero h1').innerText()
   await page.locator('.hero .heart').click()
   await link(page, '我的收藏').click()
   await page.reload()
   await expect(cards).toHaveCount(1)
-  await expect(cards.first()).toContainText('時光之心')
+  await expect(cards.first()).toContainText(favoriteTitle)
   await page.locator('.work-card .heart').click()
   await expect(page.getByText('還沒有收藏作品')).toBeVisible()
   await link(page, '前往作品大廳').click()
@@ -51,6 +57,30 @@ test('大廳的網址、輪播、篩選、收藏、說明與偏好設定', async
   await btn(page, '偏好設定').click()
   await expect(btn(page, '低')).toHaveAttribute('aria-pressed', 'true')
 })
+test('長標題和長說明不會將小螢幕撐寬或遮住作品資訊按鈕', async ({ page }) => {
+  await light(page)
+  await page.goto('./')
+  const title = '黃昏後的森林步道｜GeometryStudySeriesOfTheYear2027'
+  await page.locator('.hero-copy').evaluate((el, label) => {
+    el.querySelector('h1').textContent = label
+    el.querySelector('p').textContent = label.repeat(8)
+  }, title)
+  const first = page.locator('.work-card').first()
+  await first.locator('h3').evaluate((el, name) => {
+    el.textContent = name
+  }, title)
+  for (const width of [360, 320, 566, 720, 1080]) {
+    await page.setViewportSize({ width, height: 740 })
+    await layout(page)
+    const hero = await page.locator('.hero').boundingBox()
+    const heading = await page.locator('.hero h1').boundingBox()
+    expect(heading.x + heading.width).toBeLessThanOrEqual(hero.x + hero.width)
+    const caption = await first.locator('h3').boundingBox()
+    const info = await first.locator('.info').boundingBox()
+    expect(caption.x + caption.width).toBeLessThan(info.x)
+  }
+})
+
 test('在同一分頁切換作品、鏡位與模式，並載入 GLB', async ({ page }) => {
   await light(page)
   await page.setViewportSize({ width: 768, height: 495 })

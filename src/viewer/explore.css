@@ -18,6 +18,10 @@
   color: #e4faf4;
   background: #0a1516d9;
 }
+/* 打開手記即可看見新發現，收起浮動提示，避免蓋住手記標題。 */
+.viewer:has(.journal) + .toast {
+  display: none;
+}
 .reticle {
   position: absolute;
   left: 50%;

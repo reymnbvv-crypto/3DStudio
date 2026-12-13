@@ -139,7 +139,7 @@ function Hero({ index, setIndex }: { index: number; setIndex: (index: number) =>
           精選作品
         </span>
         <div key={index} className="hero-copy" aria-live="polite">
-          <h1>{work.title}</h1>
+          <h1 title={work.title}>{work.title}</h1>
           <p>{work.description}</p>
         </div>
         <div className="hero-actions">
@@ -228,7 +228,7 @@ function Card({ work, onInfo, cover }: { work: Work; onInfo: () => void; cover?:
           </span>
         </div>
         <div className="caption">
-          <h3>{work.title}</h3>
+          <h3 title={work.title}>{work.title}</h3>
           <span>{work.subtitle}</span>
         </div>
       </a>

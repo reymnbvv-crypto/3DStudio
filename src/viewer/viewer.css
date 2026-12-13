@@ -91,6 +91,17 @@
   left: var(--gutter);
   right: var(--gutter);
 }
+.work-id,
+.work-id > div {
+  min-width: 0;
+}
+.work-id h1,
+.work-id span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .work-id {
   text-shadow: 0 1px 9px #04060992;
   gap: 15px;
@@ -223,6 +234,10 @@
 .panel-body .preferences {
   padding: 3px 0;
 }
+.panel-body .setting-row,
+.panel-body .view {
+  overflow-wrap: anywhere;
+}
 .panel-body .setting-row {
   font-size: 14px;
 }
@@ -232,6 +247,7 @@
   border-top: 1px solid var(--line);
 }
 .panel-body .setting-row .switch {
+  flex-shrink: 0;
   margin-left: auto;
 }
 .debug-link {
@@ -369,6 +385,7 @@
   width: 42px;
 }
 .loading h1 {
+  overflow-wrap: anywhere;
   font-weight: 580;
   font-size: 24px;
   letter-spacing: 0.1em;
