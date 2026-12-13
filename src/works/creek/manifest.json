@@ -1,0 +1,12 @@
+{
+  "id": "creek",
+  "title": "靜謐之境",
+  "subtitle": "林間溪谷小屋",
+  "category": "world",
+  "description": "循著溪聲穿過杉林，走向暮色中的木橋。橋的另一端，木屋為旅人留了一盞燈。",
+  "tags": ["自然", "森林", "溪谷", "木屋", "黃昏"],
+  "order": 1,
+  "created": "2026-12-13",
+  "version": "1.0.0",
+  "modes": ["orbit", "fly", "photo", "walk"]
+}

@@ -1,0 +1,340 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowDownWideNarrow,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Clock3,
+  Compass,
+  Heart,
+  Info,
+  LayoutGrid,
+  MountainSnow,
+  Play,
+  Search,
+  Settings,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { categories, works, type Kind, type Work } from '../catalog'
+import { Dialog, Favorite, IconButton, Select } from '../components'
+import { SettingsDialog } from '../Settings'
+import { useLocal, write } from '../store'
+import './gallery.css'
+
+export const sections = { home: '作品大廳', favorites: '我的收藏', recent: '最近開啟' }
+export type Section = keyof typeof sections
+const icons = { home: LayoutGrid, favorites: Heart, recent: Clock3 }
+const kinds = { object: Box, scene: MountainSnow, world: Compass }
+const kindsText = { object: '3D 物件', scene: '3D 場景', world: '探索世界' }
+const sorts = { default: '預設排序', newest: '最新加入', name: '作品名稱', recent: '最近開啟' }
+const types = { all: '全部', ...categories }
+export const workUrl = (id: string) => '#/work/' + id
+
+function Header({ section }: { section: Section }) {
+  const [dialog, set] = useState<'settings' | 'help'>()
+  return (
+    <>
+      <header className="topbar">
+        <div className="page-width header-grid">
+          <a className="brand" href="#/" aria-label="3D Studio 首頁">
+            <img src="./studio.svg" alt="" />
+            3D Studio
+          </a>
+          <nav aria-label="主要導覽">
+            {(Object.keys(sections) as Section[]).map((k) => {
+              const Icon = icons[k]
+              return (
+                <a
+                  key={k}
+                  href={k === 'home' ? '#/' : '#/' + k}
+                  aria-current={section === k ? 'page' : undefined}
+                >
+                  <Icon size={18} />
+                  {sections[k]}
+                </a>
+              )
+            })}
+          </nav>
+          <div className="header-tools">
+            <IconButton title="使用說明" icon={CircleHelp} onClick={() => set('help')} size={20} />
+            <IconButton title="偏好設定" icon={Settings} onClick={() => set('settings')} size={20} />
+          </div>
+        </div>
+      </header>
+      {dialog === 'settings' && <SettingsDialog onClose={() => set(undefined)} />}
+      {dialog === 'help' && (
+        <Dialog title="收藏館導覽" onClose={() => set(undefined)}>
+          <div className="prose">
+            <h3>欣賞作品</h3>
+            <p>
+              點選封面開啟作品，拖曳環繞、用滾輪縮放，或切換至自由飛行。按下作品內的「操作說明」查看各模式按鍵。
+            </p>
+            <h3>個人收藏</h3>
+            <p>
+              點選愛心把作品收進「我的收藏」。所有紀錄和設定都留在這台裝置的瀏覽器，清除網站資料會一併移除。
+            </p>
+            <h3>裝置與畫質</h3>
+            <p>3D 檢視需要 WebGL 2。若畫面不順暢，可在偏好設定降低渲染倍率或陰影解析度。</p>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function Hero({ index, setIndex }: { index: number; setIndex: (index: number) => void }) {
+  const work = works[index]
+  const two = (i: number) => String(i).padStart(2, '0')
+  const change = (delta: number) => setIndex((index + delta + works.length) % works.length)
+  const start = useRef<number | null>(null)
+  return (
+    <section
+      className="hero"
+      aria-label="精選作品"
+      aria-roledescription="輪播"
+      onTouchStart={(e) => {
+        start.current = e.touches[0].clientX
+      }}
+      onTouchEnd={(e) => {
+        if (start.current === null) return
+        const d = e.changedTouches[0].clientX - start.current
+        if (Math.abs(d) > 60) change(d < 0 ? 1 : -1)
+        start.current = null
+      }}
+    >
+      <img key={work.id} className="hero-image" src={work.hero} fetchPriority="high" alt="" />
+      <div className="hero-inner">
+        <span className="featured">
+          <Sparkles size={16} fill="currentColor" />
+          精選作品
+        </span>
+        <div key={index} className="hero-copy" aria-live="polite">
+          <h1>{work.title}</h1>
+          <p>{work.description}</p>
+        </div>
+        <div className="hero-actions">
+          <a className="primary" href={workUrl(work.id)}>
+            <Play size={17} fill="currentColor" />
+            進入作品
+          </a>
+          <Favorite id={work.id} className="glass" />
+        </div>
+      </div>
+      {works.length > 1 && (
+        <div className="carousel">
+          <div className="hero-pager">
+            <span>{two(index + 1)}</span>
+            <div>
+              {works.map((w, i) => (
+                <button
+                  key={w.id}
+                  onClick={() => setIndex(i)}
+                  aria-label={'精選作品 ' + w.title}
+                  aria-pressed={index === i}
+                />
+              ))}
+            </div>
+            <span>{two(works.length)}</span>
+          </div>
+          <IconButton className="glass" title="上一件" icon={ChevronLeft} onClick={() => change(-1)} />
+          <IconButton className="glass" title="下一件" icon={ChevronRight} onClick={() => change(1)} />
+        </div>
+      )}
+    </section>
+  )
+}
+export function Details({ work, onClose }: { work: Work; onClose: () => void }) {
+  return (
+    <Dialog title="作品資訊" onClose={onClose} className="details">
+      <img className="detail-image" alt="" src={work.cover} />
+      <div className="detail-content">
+        <div className="row">
+          <h2>{work.title}</h2>
+          <Favorite id={work.id} />
+        </div>
+        <p>{work.description}</p>
+        <div className="tags">
+          {work.tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+        <dl>
+          <dt>作品類型</dt>
+          <dd>{kindsText[work.category]}</dd>
+          <dt>操作模式</dt>
+          <dd>環繞觀賞、自由飛行</dd>
+          <dt>創作日期</dt>
+          <dd>{work.created}</dd>
+          <dt>版本</dt>
+          <dd>{work.version}</dd>
+        </dl>
+        <a className="primary" href={workUrl(work.id)}>
+          <Play fill="currentColor" size={16} />
+          進入作品
+        </a>
+      </div>
+    </Dialog>
+  )
+}
+function Card({ work, onInfo }: { work: Work; onInfo: () => void }) {
+  const Icon = kinds[work.category]
+  return (
+    <article className="work-card">
+      <a href={workUrl(work.id)} aria-label={'開啟' + work.title}>
+        <div className="thumb">
+          <img alt={work.subtitle} src={work.cover} loading="lazy" draggable="false" />
+          <span className={'badge ' + work.category}>
+            <Icon size={15} />
+            {kindsText[work.category]}
+          </span>
+        </div>
+        <div className="caption">
+          <h3>{work.title}</h3>
+          <span>{work.subtitle}</span>
+        </div>
+      </a>
+      <Favorite className="glass" id={work.id} />
+      <IconButton className="info" title={work.title + '作品資訊'} icon={Info} onClick={onInfo} size={18} />
+    </article>
+  )
+}
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <Box size={40} strokeWidth={1.25} />
+      <h2>{title}</h2>
+      {children}
+    </div>
+  )
+}
+export function Gallery({ section }: { section: Section }) {
+  const { favorites, recent } = useLocal()
+  const [sort, setSort] = useState<keyof typeof sorts>('default')
+  const [category, setCategory] = useState<Kind | 'all'>('all')
+  const [query, setQuery] = useState('')
+  const [detail, show] = useState<Work>()
+  const [index, setIndex] = useState(0)
+  const [confirm, setConfirm] = useState(false)
+  function reset() {
+    setQuery('')
+    setCategory('all')
+    setSort('default')
+  }
+  useEffect(() => {
+    reset()
+    show(undefined)
+    setConfirm(false)
+  }, [section])
+  const home = section === 'home'
+  const favorite = section === 'favorites'
+  const list = home
+    ? works
+    : (favorite ? favorites : recent).flatMap((id) => works.filter((w) => w.id === id))
+  const search = query.trim().toLocaleLowerCase()
+  const items = list.filter(
+    (work) =>
+      (category === 'all' || work.category === category) &&
+      [work.title, work.subtitle, work.description, ...work.tags, work.id]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(search),
+  )
+  const rank = (id: string) => (recent.includes(id) ? recent.indexOf(id) : Infinity)
+  if (sort === 'recent') items.sort((a, b) => rank(a.id) - rank(b.id))
+  if (sort === 'name') items.sort((a, b) => a.title.localeCompare(b.title, 'zh-TW'))
+  if (sort === 'newest') items.sort((a, b) => b.created.localeCompare(a.created))
+  return (
+    <>
+      <Header section={section} />
+      <main className="gallery page-width">
+        {home && <Hero index={index} setIndex={setIndex} />}
+        <section aria-label="作品清單" className="library">
+          <div className="library-head">
+            <div className="library-heading">
+              <h2>{home ? '作品庫' : sections[section]}</h2>
+              <span>{items.length}</span>
+            </div>
+            <div className="categories" role="group" aria-label="作品類型">
+              {(Object.keys(types) as (Kind | 'all')[]).map((t) => (
+                <button key={t} aria-pressed={category === t} onClick={() => setCategory(t)}>
+                  {types[t]}
+                </button>
+              ))}
+            </div>
+            <div className="filters">
+              <label className="search">
+                <Search size={17} />
+                <input
+                  value={query}
+                  aria-label="搜尋作品"
+                  placeholder="搜尋作品…"
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && <IconButton title="清除搜尋" icon={X} size={15} onClick={() => setQuery('')} />}
+              </label>
+              <Select
+                label="排序"
+                options={sorts}
+                icon={ArrowDownWideNarrow}
+                value={sort}
+                onChange={setSort}
+                small
+              />
+            </div>
+          </div>
+          {items.length ? (
+            <div className="cards">
+              {items.map((w) => (
+                <Card key={w.id} work={w} onInfo={() => show(w)} />
+              ))}
+            </div>
+          ) : list.length ? (
+            <Empty title="沒有符合的作品">
+              <button className="text-button" onClick={reset}>
+                清除搜尋與篩選
+              </button>
+            </Empty>
+          ) : (
+            <Empty title={favorite ? '還沒有收藏作品' : '還沒有開啟紀錄'}>
+              <p>
+                {favorite ? '點選作品上的愛心，就能在這裡找到它。' : '開啟過的作品會依時間順序顯示在這裡。'}
+              </p>
+              <a className="primary" href="#/">
+                前往作品大廳
+              </a>
+            </Empty>
+          )}
+          {section === 'recent' && list.length > 0 && (
+            <button className="text-button clear-history" onClick={() => setConfirm(true)}>
+              清除開啟紀錄
+            </button>
+          )}
+        </section>
+      </main>
+      {detail && <Details work={detail} onClose={() => show(undefined)} />}
+      {confirm && (
+        <Dialog title="清除最近開啟的紀錄？" onClose={() => setConfirm(false)}>
+          <div className="prose">
+            <p>收藏與作品都會保留。</p>
+            <div className="row">
+              <button className="secondary" onClick={() => setConfirm(false)}>
+                取消
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  write({ recent: [] })
+                  setConfirm(false)
+                }}
+              >
+                確認清除
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}

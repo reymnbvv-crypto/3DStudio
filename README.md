@@ -1,0 +1,49 @@
+# 3D Studio
+
+以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
+
+[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
+
+| 作品 | 特色 |
+| --- | --- |
+| [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | 暮色杉林、木橋、倒影、木屋和燈火 |
+| [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 程式生成的懷錶、星軌雕花、可開啟的錶蓋及機芯 |
+| [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | 兩層展間、天井、版畫與 Blender 製作的《回聲》GLB 雕塑 |
+
+## 使用
+
+在啟用硬體加速、支援 WebGL 2 的瀏覽器中開啟。點愛心收藏、點封面進入作品、點資訊圖示查看內容。偏好設定、收藏與瀏覽紀錄存於這台裝置的瀏覽器，清除網站資料會清掉紀錄。公開網站只提供靜態資源。
+
+| 操作 | 按鍵 |
+| --- | --- |
+| 環繞、縮放、平移 | 左鍵拖曳、滾輪、右鍵拖曳。觸控可單指旋轉、雙指平移及縮放 |
+| 聚焦、互動 | 點兩下聚焦，使用「互動」面板操作物件 |
+| 觀賞、飛行 | 1、2。飛行時拖曳轉向，WASD 移動、Q / E 升降、Shift 加速 |
+| 預設鏡位、自動環繞 | 打開「鏡位」面板。R 回到初始鏡位 |
+| 暫停、隱藏介面、全螢幕 | 空白鍵、H、F |
+| 開發工具 | F3 或偏好設定底部。可查看資源統計、複製鏡位、切換線框和法線 |
+
+若畫面不順，請降低陰影解析度與渲染倍率上限。預設畫質會在每秒幀數太低時降低即時解析度與細節。選擇「自訂」可固定手動參數。
+
+## 開發與驗證
+
+建議 Node.js 24。從專案根目錄執行下列命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run build
+npm run test:e2e
+```
+
+建置時會檢查作品與 TypeScript。瀏覽器測試在本機 4173 埠啟動正式建置預覽，使用 Playwright 和 Chromium。沒有可用的瀏覽器時可用 `npx playwright install chromium` 安裝，或設定 `STUDIO_BROWSER` 指向 Chromium 執行檔。
+
+GitHub Pages 使用 GitHub Actions 作為來源。推送至 main 後執行 [.github/workflows/pages.yml](.github/workflows/pages.yml)，只將建置好的 dist 發布至網站。不需要後端或第三方金鑰。
+
+## 資源
+
+場景、封面、繪圖紋理及《回聲》皆由本專案程式產生。介面使用 [Manrope](https://github.com/sharanda/manrope)（OFL 1.1）、[Lucide](https://lucide.dev/license)（ISC / MIT），繁體中文使用系統字型。前端主要依賴 React、Three.js 與 Vite，確切版本見 [package-lock.json](package-lock.json)。

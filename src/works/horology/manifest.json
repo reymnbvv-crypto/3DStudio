@@ -1,0 +1,12 @@
+{
+  "id": "horology",
+  "title": "時光之心",
+  "subtitle": "精密機械懷錶",
+  "category": "object",
+  "description": "掀開刻著星軌的黃銅錶殼，從靛藍錶盤一路看進擺輪與齒輪交錯的微小世界。",
+  "tags": ["懷錶", "機械", "金屬", "精密", "動畫"],
+  "order": 2,
+  "created": "2026-12-13",
+  "version": "1.0.0",
+  "modes": ["orbit", "fly", "photo"]
+}

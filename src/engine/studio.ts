@@ -1,0 +1,365 @@
+import * as T from 'three'
+import { type Mode, type Work } from '../catalog'
+import { notify, store, subscribe, type Settings } from '../store'
+import { Rig } from './rig'
+import { Controls } from './controls'
+import { createRenderer, prepare, type Prepared } from './renderer'
+import type { Action, View } from './artwork'
+
+export interface Monitor {
+  fps: number
+  ms: number
+  calls: number
+  triangles: number
+  geometries: number
+  textures: number
+  size: string
+}
+export type Display = 'normal' | 'wire' | 'normals'
+export type Progress = (amount: number, caption: string) => void
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+export class Studio {
+  readonly work: Work
+  readonly renderer: T.WebGLRenderer
+  readonly rig: Rig
+  readonly controls: Controls
+  readonly stage: Prepared
+  readonly canvas: HTMLCanvasElement
+  readonly #redraw: () => void
+  readonly #raycaster = new T.Raycaster()
+  readonly #debugMaterials = {
+    wire: new T.MeshBasicMaterial({ color: 0x9cf6dc, wireframe: true }),
+    normals: new T.MeshNormalMaterial(),
+  }
+  readonly #observer: ResizeObserver
+  readonly #unsubscribe: () => void
+  readonly #signal: AbortSignal
+  #animation = 0
+  #last = 0
+  #meterStart = 0
+  #frames = 0
+  #dirty = true
+  #settings: Settings
+  #ratio = 1
+  #disposed = false
+  #autoDpr = Infinity
+  #limited = false
+  #fence: WebGLSync | null = null
+  #clock = 0
+  #still = false
+  #movedLast = 0
+  paused = false
+  viewIndex = 0
+  display: Display = 'normal'
+  stats?: Monitor
+  selected?: Action
+
+  static async open(
+    work: Work,
+    canvas: HTMLCanvasElement,
+    signal: AbortSignal,
+    progress: Progress,
+    redraw: () => void,
+  ) {
+    progress(0.08, '載入作品')
+    const { default: build } = await work.load()
+    signal.throwIfAborted()
+    const renderer = createRenderer(canvas, store().settings.quality !== 'low')
+    let stage: Prepared | undefined
+    try {
+      await nextFrame()
+      stage = await prepare(renderer, build, signal, progress)
+      progress(0.82, '準備光影與材質')
+      await nextFrame()
+      signal.throwIfAborted()
+      const instance = new Studio(work, renderer, stage, signal, redraw)
+      signal.addEventListener('abort', () => instance.dispose(), { once: true })
+      instance.start()
+      return instance
+    } catch (error) {
+      stage?.dispose()
+      renderer.dispose()
+      throw error
+    }
+  }
+
+  private constructor(
+    work: Work,
+    renderer: T.WebGLRenderer,
+    stage: Prepared,
+    signal: AbortSignal,
+    redraw: () => void,
+  ) {
+    this.work = work
+    this.stage = stage
+    this.#redraw = redraw
+    this.#signal = signal
+    this.renderer = renderer
+    this.canvas = renderer.domElement
+    this.rig = new Rig(stage)
+    this.controls = new Controls(
+      this.canvas,
+      this.rig,
+      signal,
+      (...args) => this.pick(...args),
+      () => this.moved(),
+    )
+    this.#settings = store().settings
+    this.#unsubscribe = subscribe(() => {
+      const next = store().settings
+      if (next !== this.#settings) {
+        this.#settings = next
+        this.#autoDpr = Infinity
+        this.#limited = false
+        this.applyQuality()
+      }
+    })
+    this.#observer = new ResizeObserver(() => this.resize())
+    this.#observer.observe(this.canvas)
+    this.canvas.addEventListener(
+      'webglcontextlost',
+      (e) => {
+        e.preventDefault()
+        this.#still = true
+        notify('顯示裝置暫時中斷，正在等待恢復。')
+      },
+      { signal },
+    )
+    this.canvas.addEventListener(
+      'webglcontextrestored',
+      () => {
+        this.#still = false
+        this.invalidate()
+        notify('顯示裝置已恢復。')
+      },
+      { signal },
+    )
+  }
+  private start() {
+    this.applyQuality()
+    this.rig.frame(0, true)
+    this.renderer.info.autoReset = false
+    this.draw(0)
+    this.#animation = requestAnimationFrame(this.loop)
+  }
+  get mode() {
+    return this.rig.mode
+  }
+  get time() {
+    return this.#clock
+  }
+  get suspended() {
+    return this.#still
+  }
+  set suspended(value: boolean) {
+    this.#still = value
+    this.#last = 0
+  }
+  resize() {
+    if (this.#disposed || this.#still) return
+    const { clientWidth: w, clientHeight: h } = this.canvas
+    if (!w || !h) return
+    const cam = this.stage.camera
+    const ratio = Math.min(
+      this.#settings.density,
+      window.devicePixelRatio || 1,
+      this.#autoDpr,
+      Math.sqrt(8600000 / (w * h)),
+    )
+    this.#ratio = ratio
+    this.renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
+    cam.aspect = w / h
+    cam.updateProjectionMatrix()
+    this.invalidate()
+  }
+  private applyQuality() {
+    const low = this.#limited || this.#settings.quality === 'low'
+    const shadow = Math.min(this.#limited ? 512 : 4096, this.#settings.shadow)
+    const anisotropy = Math.min(
+      this.renderer.capabilities.getMaxAnisotropy(),
+      low ? 1 : this.#settings.filter,
+    )
+    this.stage.art.detail?.(low ? 'low' : 'standard')
+    this.renderer.shadowMap.enabled = shadow > 0
+    this.stage.scene.traverse((item) => {
+      if (item instanceof T.DirectionalLight && item.castShadow) {
+        if (item.shadow.mapSize.x !== shadow) {
+          item.shadow.mapSize.setScalar(shadow || 512)
+          item.shadow.map?.dispose()
+          item.shadow.map = null
+        }
+        item.shadow.needsUpdate = true
+      }
+      if (item instanceof T.Mesh) {
+        for (const m of Array.isArray(item.material) ? item.material : [item.material]) {
+          const map = m.map
+          if (map && map.anisotropy !== anisotropy) {
+            map.anisotropy = anisotropy
+            map.needsUpdate = true
+          }
+        }
+      }
+    })
+    this.resize()
+  }
+  private loop = (now: number) => {
+    if (this.#signal.aborted || this.#disposed) return
+    this.#animation = requestAnimationFrame(this.loop)
+    if (this.#still || document.hidden) return
+    const gl = this.renderer.getContext() as WebGL2RenderingContext
+    // GPU 尚未完成上一幀時，先讓瀏覽器處理輸入，避免在低速裝置累積畫面。
+    if (this.#fence) {
+      if (gl.clientWaitSync(this.#fence, 0, 0) === gl.TIMEOUT_EXPIRED) return
+      gl.deleteSync(this.#fence)
+      this.#fence = null
+    }
+    const elapsed = this.#last ? Math.max(0.001, (now - this.#last) / 1000) : 0
+    const dt = Math.min(elapsed, 0.18)
+    this.#last = now
+    this.controls.step(dt)
+    const moving = this.rig.auto || this.rig.moving
+    this.rig.animate(elapsed)
+    if (this.paused && !this.#dirty && !moving) return
+    this.draw(this.paused ? 0 : Math.min(elapsed, 1))
+    this.measure(now)
+  }
+  private draw(dt: number) {
+    this.#dirty = false
+    const { scene, art, camera } = this.stage
+    this.#clock += dt
+    art.tick?.({ dt, time: this.#clock, camera })
+    this.renderer.info.reset()
+    this.renderer.render(scene, camera)
+    const gl = this.renderer.getContext() as WebGL2RenderingContext
+    this.#fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  }
+  private measure(now: number) {
+    if (!this.#meterStart) this.#meterStart = now
+    const elapsed = now - this.#meterStart
+    this.#frames++
+    if (elapsed < 950) return
+    const info = this.renderer.info
+    const fps = (this.#frames * 1000) / elapsed
+    this.stats = {
+      fps,
+      ms: elapsed / this.#frames,
+      calls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      size: this.canvas.width + ' × ' + this.canvas.height,
+    }
+    if (!this.paused && this.#settings.quality !== 'custom' && fps < 23 && this.#ratio > 0.6) {
+      this.#autoDpr = Math.max(0.6, this.#ratio * (fps < 10 ? 0.6 : 0.8))
+      if (fps < 9 && !this.#limited) {
+        this.#limited = true
+        this.applyQuality()
+      } else this.resize()
+    }
+    this.#frames = 0
+    this.#meterStart = now
+  }
+  invalidate() {
+    this.#dirty = true
+  }
+  private moved() {
+    this.invalidate()
+    if (this.viewIndex !== -1 || performance.now() - this.#movedLast > 300) {
+      this.viewIndex = -1
+      this.#redraw()
+      this.#movedLast = performance.now()
+    }
+  }
+  setMode(mode: Mode) {
+    this.rig.cancel()
+    this.controls.reset()
+    this.rig.mode = mode
+    this.selected = undefined
+    this.invalidate()
+    this.#redraw()
+  }
+  preset(index: number) {
+    this.setMode('orbit')
+    this.viewIndex = index
+    this.rig.frame(index, !this.#settings.motion)
+    if (this.paused) this.stage.art.restore?.(this.stage.art.state?.() ?? {})
+    this.#redraw()
+  }
+  toggleAuto() {
+    if (this.mode !== 'orbit') this.setMode('orbit')
+    this.rig.auto = !this.rig.auto
+    if (this.rig.auto) this.viewIndex = -1
+    this.#redraw()
+  }
+  togglePaused() {
+    this.paused = !this.paused
+    this.#meterStart = 0
+    this.#frames = 0
+    this.invalidate()
+    this.#redraw()
+  }
+  setDisplay(value: Display) {
+    this.display = value
+    this.stage.scene.overrideMaterial = value === 'normal' ? null : this.#debugMaterials[value]
+    this.invalidate()
+    this.#redraw()
+  }
+  ray(x: number, y: number) {
+    const bounds = this.canvas.getBoundingClientRect()
+    this.#raycaster.setFromCamera(
+      new T.Vector2(((x - bounds.left) / bounds.width) * 2 - 1, 1 - ((y - bounds.top) / bounds.height) * 2),
+      this.stage.camera,
+    )
+    return this.#raycaster
+  }
+  pick(x: number, y: number, focus: boolean) {
+    const ray = this.ray(x, y)
+    if (focus && this.mode === 'orbit') {
+      const hit = ray
+        .intersectObjects(this.stage.scene.children, true)
+        .find((i) => !(i.object instanceof T.Sprite) && !(i.object instanceof T.Points))
+      if (hit) {
+        this.rig.focus(hit.point, hit.distance, !this.#settings.motion)
+        this.moved()
+      }
+    } else {
+      const actions = this.stage.art.actions ?? []
+      let next: Action | undefined,
+        closest = Infinity
+      for (const action of actions) {
+        if (!action.object.visible) continue
+        const hit = ray.intersectObject(action.object, true)[0]
+        if (hit && hit.distance < closest) {
+          closest = hit.distance
+          next = action
+        }
+      }
+      this.selected = next
+      this.#redraw()
+    }
+  }
+  act(action: Action) {
+    action.run()
+    this.selected = undefined
+    if (this.paused) this.stage.art.restore?.(this.stage.art.state?.() ?? {})
+    this.invalidate()
+    this.#redraw()
+  }
+  go(view: View) {
+    this.setMode('orbit')
+    this.rig.go(view, !this.#settings.motion)
+    this.moved()
+  }
+  dispose() {
+    if (this.#disposed) return
+    this.#disposed = true
+    cancelAnimationFrame(this.#animation)
+    this.#observer.disconnect()
+    if (this.#fence) (this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.#fence)
+    this.#unsubscribe()
+    for (const m of Object.values(this.#debugMaterials)) m.dispose()
+    this.stage.dispose()
+    this.renderer.dispose()
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "atrium",
+  "title": "光影藝廊",
+  "subtitle": "現代建築空間",
+  "category": "scene",
+  "description": "天光從挑高的中庭灑落。沿著石階欣賞雕塑，也能在二樓回望光線與建築的交界。",
+  "tags": ["建築", "藝廊", "雕塑", "室內", "GLB"],
+  "order": 3,
+  "created": "2026-12-13",
+  "version": "1.0.0",
+  "modes": ["orbit", "fly", "photo", "walk"]
+}
