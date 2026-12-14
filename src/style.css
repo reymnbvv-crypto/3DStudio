@@ -460,7 +460,26 @@ button[aria-checked='true'] .switch::after {
   transition: none !important;
 }
 
-.lab-link {
-  margin: 0 22px 22px;
+.settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 18px 22px 0;
+  gap: 9px;
+}
+.settings-links > .secondary {
+  flex: 1;
+  padding-inline: 12px;
   color: var(--mint);
+  font-size: 13px;
+}
+.backup-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+@media (max-width: 364px) {
+  .settings-links > .secondary {
+    flex-basis: 100%;
+  }
 }

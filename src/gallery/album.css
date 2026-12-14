@@ -164,7 +164,7 @@
     font-size: 13px;
   }
   .album-image {
-    height: 46dvh;
+    height: clamp(165px, calc(95dvh - 327px), 46dvh);
   }
   .photo-details {
     padding: 14px;
@@ -185,4 +185,113 @@
   .album {
     padding-top: 27px;
   }
+}
+
+.photo-frame {
+  position: relative;
+  min-width: 0;
+}
+.photo-frame .photo-tile {
+  width: 100%;
+  display: block;
+}
+.photo-frame .photo-star {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.photo-star[aria-pressed='true'],
+.album-filters [aria-pressed='true'] {
+  color: #ffd58f;
+  background: #332a1c;
+  border-color: #8a633c;
+}
+.photo-label,
+.photo-classify,
+.photo-classify form,
+.photo-classify label,
+.album-filters {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.photo-label {
+  margin-top: 7px;
+  color: var(--mint);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.photo-label svg,
+.photo-classify svg {
+  flex-shrink: 0;
+}
+.photo-classify {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.photo-classify form {
+  max-width: 100%;
+  flex: 1 1 240px;
+}
+.photo-classify label,
+.album-filters select {
+  min-height: 37px;
+  background: #121518;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 0 10px;
+  min-width: 0;
+}
+.photo-classify small {
+  color: var(--mint);
+}
+.photo-classify label {
+  flex: 1;
+  max-width: 320px;
+}
+.photo-classify input {
+  background: none;
+  width: 100%;
+  color: var(--strong);
+}
+.album-filters {
+  flex-wrap: wrap;
+  margin: 19px 0 13px;
+}
+.album-filters select {
+  max-width: min(100%, 360px);
+  color: var(--strong);
+}
+.photo-classify .secondary,
+.album-filters .secondary {
+  padding: 0 12px;
+  min-height: 37px;
+  gap: 7px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .album-filters select {
+    max-width: calc(100% - 131px);
+  }
+  .photo-classify form {
+    width: 100%;
+  }
+  .photo-classify label {
+    max-width: none;
+  }
+  .photo-star.secondary {
+    min-height: 32px;
+  }
+  .photo-tools .secondary,
+  .photo-tools .primary {
+    font-size: 13px;
+  }
+}
+
+.storage-note .backup-button {
+  font-size: 13px;
+  vertical-align: middle;
+  padding: 5px 0;
 }

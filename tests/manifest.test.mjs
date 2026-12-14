@@ -15,6 +15,12 @@ test('作品驗證涵蓋型別、日期、目錄及模式', () => {
     { modes: ['orbit', 'blink'] },
     { id: '../oops' },
     { title: ' ' },
+    { series: '  ' },
+    { related: ['creek'] },
+    { related: ['../lab'] },
+    { techniques: ['GLB', 'GLB'] },
+    { history: [{ date: '2026-02-29', version: '1.0.0', summary: '舊版本' }] },
+    { history: [{ date: '2026-12-14', version: '0.1', summary: '版本格式' }] },
   ])
     assert.throws(() => checkManifest({ ...sample, ...bad }, 'creek'))
 })

@@ -16,6 +16,7 @@ import {
   Play,
   Search,
   Settings,
+  Star,
   Sparkles,
   X,
 } from 'lucide-react'
@@ -26,14 +27,18 @@ import { useLocal, write } from '../store'
 import Album from './Album'
 import { useLibrary, useUrl } from '../photo/library'
 import { readJournal } from '../explore/journal'
+import { Creation, WorkNotes } from './WorkNotes'
+import { catalog, Lists, Refine, FilterButton } from './Refine'
+import { browse, sorts, emptyFilters } from './browse'
+import { noteOf } from './personal'
 import './gallery.css'
+import './collection.css'
 
 export const sections = { home: '作品大廳', favorites: '我的收藏', recent: '最近開啟', album: '攝影相簿' }
 export type Section = keyof typeof sections
 const icons = { home: LayoutGrid, favorites: Heart, recent: Clock3, album: Images }
 const kinds = { object: Box, scene: MountainSnow, world: Compass }
 const kindsText = { object: '3D 物件', scene: '3D 場景', world: '探索世界' }
-const sorts = { default: '預設排序', newest: '最新加入', name: '作品名稱', recent: '最近開啟' }
 const types = { all: '全部', ...categories }
 export const workUrl = (id: string) => '#/work/' + id
 
@@ -78,12 +83,12 @@ function Header({ section }: { section: Section }) {
             </p>
             <h3>步行探索</h3>
             <p>
-              在「靜謐之境」或「光影藝廊」選擇步行，使用 WASD 或左側搖桿移動。將準心對準物件，按 E
-              或點提示互動。手記會記下足跡。
+              在「雲海天文台」、「靜謐之境」或「光影藝廊」選擇步行，使用 WASD
+              或左側搖桿移動。將準心對準物件，按 E 或點提示互動。手記會記下足跡。
             </p>
             <h3>個人收藏</h3>
             <p>
-              點選愛心把作品收進「我的收藏」。所有紀錄和設定都留在這台裝置的瀏覽器，清除網站資料會一併移除。
+              點選愛心把作品收進「我的收藏」。也可以在那裡建立清單。打開作品資訊裡的「我的紀錄」可加上評分、筆記和標籤。用搜尋旁的進階篩選組合條件。清除網站資料會一併移除個人紀錄與設定，可先從「偏好設定」裡的「備份與還原」下載一份。
             </p>
             <h3>攝影與相簿</h3>
             <p>按 P 凍結場景，移動鏡頭、調整焦距和構圖，靜態照片可從相簿下載或設為封面。</p>
@@ -102,7 +107,11 @@ function WalkLink({ work }: { work: Work }) {
     const update = () => setResume(!!readJournal(work))
     update()
     window.addEventListener('storage', update)
-    return () => window.removeEventListener('storage', update)
+    window.addEventListener('3dstudio:restored', update)
+    return () => {
+      window.removeEventListener('storage', update)
+      window.removeEventListener('3dstudio:restored', update)
+    }
   }, [work])
   return (
     <a className="secondary walk-link" href={workUrl(work.id) + '/walk'}>
@@ -175,34 +184,57 @@ function Hero({ index, setIndex }: { index: number; setIndex: (index: number) =>
   )
 }
 export function Details({ work, onClose }: { work: Work; onClose: () => void }) {
+  const [tab, select] = useState<'about' | 'personal' | 'history'>('about')
+  const tabs = { about: '作品介紹', personal: '我的紀錄', history: '創作歷程' } as const
   return (
     <Dialog title="作品資訊" onClose={onClose} className="details">
-      <img className="detail-image" alt="" src={work.cover} />
+      {tab === 'about' && <img className="detail-image" alt="" src={work.cover} />}
       <div className="detail-content">
         <div className="row">
           <h2>{work.title}</h2>
           <Favorite id={work.id} />
         </div>
-        <p>{work.description}</p>
-        <div className="tags">
-          {work.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
+        <div className="detail-tabs" role="group" aria-label="作品資訊分頁">
+          {(Object.keys(tabs) as Array<keyof typeof tabs>).map((key) => (
+            <button key={key} aria-pressed={tab === key} onClick={() => select(key)}>
+              {tabs[key]}
+            </button>
           ))}
         </div>
-        <dl>
-          <dt>作品類型</dt>
-          <dd>{kindsText[work.category]}</dd>
-          <dt>操作模式</dt>
-          <dd>
-            環繞觀賞{work.modes.includes('fly') ? '、自由飛行' : ''}
-            {work.modes.includes('walk') ? '、步行探索' : ''}
-            {work.modes.includes('photo') ? '、攝影' : ''}
-          </dd>
-          <dt>創作日期</dt>
-          <dd>{work.created}</dd>
-          <dt>版本</dt>
-          <dd>{work.version}</dd>
-        </dl>
+        {tab === 'personal' ? (
+          <WorkNotes id={work.id} />
+        ) : tab === 'history' ? (
+          <Creation work={work} />
+        ) : (
+          <>
+            <p>{work.description}</p>
+            <div className="tags">
+              {work.tags.map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+            <dl>
+              <dt>作品類型</dt>
+              <dd>{kindsText[work.category]}</dd>
+              <dt>操作模式</dt>
+              <dd>
+                環繞觀賞{work.modes.includes('fly') ? '、自由飛行' : ''}
+                {work.modes.includes('walk') ? '、步行探索' : ''}
+                {work.modes.includes('photo') ? '、攝影' : ''}
+              </dd>
+              {work.series && (
+                <>
+                  <dt>作品系列</dt>
+                  <dd>{work.series}</dd>
+                </>
+              )}
+              <dt>創作日期</dt>
+              <dd>{work.created}</dd>
+              <dt>版本</dt>
+              <dd>{work.version}</dd>
+            </dl>
+          </>
+        )}
         <div className="detail-actions">
           <a className="primary" href={workUrl(work.id)}>
             <Play fill="currentColor" size={16} />
@@ -217,11 +249,18 @@ export function Details({ work, onClose }: { work: Work; onClose: () => void }) 
 function Card({ work, onInfo, cover }: { work: Work; onInfo: () => void; cover?: Blob }) {
   const photo = useUrl(cover)
   const Icon = kinds[work.category]
+  const rating = noteOf(useLocal().notes, work.id).rating
   return (
     <article className="work-card">
       <a href={workUrl(work.id)} aria-label={'開啟' + work.title}>
         <div className="thumb">
           <img alt={work.subtitle} src={photo ?? work.cover} loading="lazy" draggable="false" />
+          {rating > 0 && (
+            <span className="work-rating" aria-label={'評分 ' + rating + ' 星'}>
+              <Star size={12} fill="currentColor" />
+              {rating}
+            </span>
+          )}
           <span className={'badge ' + work.category}>
             <Icon size={15} />
             {kindsText[work.category]}
@@ -247,7 +286,11 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   )
 }
 export function Gallery({ section }: { section: Section }) {
-  const { favorites, recent } = useLocal()
+  const personal = useLocal()
+  const { favorites, recent } = personal
+  const [filters, refine] = useState(emptyFilters)
+  const [expanded, expand] = useState(false)
+  const [chosen, choose] = useState('')
   const { covers } = useLibrary('covers')
   const [sort, setSort] = useState<keyof typeof sorts>('default')
   const [category, setCategory] = useState<Kind | 'all'>('all')
@@ -259,9 +302,12 @@ export function Gallery({ section }: { section: Section }) {
     setQuery('')
     setCategory('all')
     setSort('default')
+    refine(emptyFilters)
   }
   useEffect(() => {
     reset()
+    choose('')
+    expand(false)
     show(undefined)
     setConfirm(false)
   }, [section])
@@ -274,35 +320,24 @@ export function Gallery({ section }: { section: Section }) {
     )
   const home = section === 'home'
   const favorite = section === 'favorites'
-  const list = home
-    ? works
-    : (favorite ? favorites : recent).flatMap((id) => works.filter((w) => w.id === id))
-  const search = query.trim().toLocaleLowerCase()
-  const items = list.filter(
-    (work) =>
-      (category === 'all' || work.category === category) &&
-      [
-        work.title,
-        work.subtitle,
-        work.description,
-        ...work.tags,
-        work.id,
-        work.modes.includes('walk') ? '步行探索' : '',
-      ]
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(search),
-  )
-  const rank = (id: string) => (recent.includes(id) ? recent.indexOf(id) : Infinity)
-  if (sort === 'recent') items.sort((a, b) => rank(a.id) - rank(b.id))
-  if (sort === 'name') items.sort((a, b) => a.title.localeCompare(b.title, 'zh-TW'))
-  if (sort === 'newest') items.sort((a, b) => b.created.localeCompare(a.created))
+  const selected = favorite ? personal.lists.find((l) => l.id === chosen) : undefined
+  const list = home ? works : catalog.lookup(favorite ? (selected?.works ?? favorites) : recent)
+  const items = browse(catalog, list, personal, category, query, filters, sort)
   return (
     <>
       <Header section={section} />
       <main className="gallery page-width">
         {home && <Hero index={index} setIndex={setIndex} />}
         <section aria-label="作品清單" className="library">
+          {favorite && (
+            <Lists
+              active={selected?.id ?? ''}
+              select={(id) => {
+                choose(id)
+                reset()
+              }}
+            />
+          )}
           <div className="library-head">
             <div className="library-heading">
               <h2>{home ? '作品庫' : sections[section]}</h2>
@@ -326,6 +361,7 @@ export function Gallery({ section }: { section: Section }) {
                 />
                 {query && <IconButton title="清除搜尋" icon={X} size={15} onClick={() => setQuery('')} />}
               </label>
+              <FilterButton filters={filters} expanded={expanded} show={() => expand(!expanded)} />
               <Select
                 label="排序"
                 options={sorts}
@@ -336,6 +372,7 @@ export function Gallery({ section }: { section: Section }) {
               />
             </div>
           </div>
+          <Refine expanded={expanded} value={filters} change={refine} />
           {items.length ? (
             <div className="cards">
               {items.map((w) => (
@@ -349,9 +386,13 @@ export function Gallery({ section }: { section: Section }) {
               </button>
             </Empty>
           ) : (
-            <Empty title={favorite ? '還沒有收藏作品' : '還沒有開啟紀錄'}>
+            <Empty title={selected ? '清單內還沒有作品' : favorite ? '還沒有收藏作品' : '還沒有開啟紀錄'}>
               <p>
-                {favorite ? '點選作品上的愛心，就能在這裡找到它。' : '開啟過的作品會依時間順序顯示在這裡。'}
+                {selected
+                  ? '選擇「編輯清單」即可加入作品。'
+                  : favorite
+                    ? '點選作品上的愛心，就能在這裡找到它。'
+                    : '開啟過的作品會依時間順序顯示在這裡。'}
               </p>
               <a className="primary" href="#/">
                 前往作品大廳

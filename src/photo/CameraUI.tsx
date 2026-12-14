@@ -1,5 +1,6 @@
 import { SceneControls } from './SceneControls'
 import { PositionControls } from './PositionControls'
+import { readShot } from './recipe'
 import { Transfer } from './Transfer'
 import { EffectControls } from '../viewer/EffectControls'
 import { originalEffects } from '../engine/effects'
@@ -154,9 +155,17 @@ function Viewmarks({
           className="bookmark-name"
           onSubmit={async (e) => {
             e.preventDefault()
+            let shot
             try {
-              await saveBookmark(name.trim() || '鏡位 ' + (list.length + 1), workId, session.snapshot())
+              shot = readShot(session.snapshot())
+            } catch (err) {
+              message(err instanceof Error ? err.message : '請先檢查鏡位設定。')
+              return
+            }
+            try {
+              await saveBookmark(name.trim() || '鏡位 ' + (list.length + 1), workId, shot)
               input('')
+              message('')
               await reload()
             } catch {
               message('儲存失敗，請確認瀏覽器的本機儲存權限。')

@@ -8,5 +8,20 @@
   "order": 2,
   "created": "2026-12-13",
   "version": "1.0.0",
-  "modes": ["orbit", "fly", "photo"]
+  "modes": ["orbit", "fly", "photo"],
+  "series": "初見之境",
+  "related": ["creek", "orrery"],
+  "techniques": ["程序錶殼與靛藍錶盤", "機械聯動與擺輪", "HDR 燈箱", "可重用的旅行版模型"],
+  "history": [
+    {
+      "date": "2026-12-14",
+      "version": "1.0.0",
+      "summary": "拆出完整懷錶和溪谷木屋的共用零件，調整攝影照明。"
+    },
+    {
+      "date": "2026-12-13",
+      "version": "1.0.0",
+      "summary": "完成錶蓋、錶盤、黃銅機芯和可動擺輪。"
+    }
+  ]
 }

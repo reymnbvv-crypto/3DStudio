@@ -8,5 +8,20 @@
   "order": 1,
   "created": "2026-12-13",
   "version": "1.0.0",
-  "modes": ["orbit", "fly", "photo", "walk"]
+  "modes": ["orbit", "fly", "photo", "walk"],
+  "series": "初見之境",
+  "related": ["horology", "observatory"],
+  "techniques": ["程序地形與林木實例", "水面波紋與倒影", "木屋碰撞與流動音場", "共用旅行懷錶"],
+  "history": [
+    {
+      "date": "2026-12-14",
+      "version": "1.0.0",
+      "summary": "打通橋面到木屋的步行路線，加入地圖、桌上懷錶、環境音與林間光束。"
+    },
+    {
+      "date": "2026-12-13",
+      "version": "1.0.0",
+      "summary": "以黃昏的溪流為中心，建造林地、木橋和亮著燈的木屋。"
+    }
+  ]
 }

@@ -16,9 +16,9 @@ export const libraryId = () =>
   crypto.randomUUID?.() ??
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('')
 const events = new EventTarget()
-const changed = () => events.dispatchEvent(new Event('change'))
+export const libraryChanged = () => events.dispatchEvent(new Event('change'))
 let opening: Promise<IDBDatabase> | undefined
-function database() {
+export function openLibrary() {
   if (!opening) {
     opening = new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('3d-studio-library', 1)
@@ -50,7 +50,7 @@ function database() {
   return opening
 }
 async function read<T>(shelf: Shelf, get: (store: IDBObjectStore) => IDBRequest): Promise<T> {
-  const db = await database()
+  const db = await openLibrary()
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction(shelf)
     const req = get(tx.objectStore(shelf))
@@ -59,7 +59,7 @@ async function read<T>(shelf: Shelf, get: (store: IDBObjectStore) => IDBRequest)
   })
 }
 async function write(shelves: Shelf[], apply: (tx: IDBTransaction) => void) {
-  const db = await database()
+  const db = await openLibrary()
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(shelves, 'readwrite')
     tx.oncomplete = () => resolve()
@@ -71,7 +71,7 @@ async function write(shelves: Shelf[], apply: (tx: IDBTransaction) => void) {
       reject(e)
     }
   })
-  changed()
+  libraryChanged()
 }
 export const getRecord = (id: string) => read<PhotoRecord | undefined>('photos', (s) => s.get(id))
 export const getOriginal = (id: string) => read<Blob | undefined>('files', (s) => s.get(id))
@@ -80,6 +80,22 @@ export async function savePhoto({ original, ...record }: Photo) {
   await write(['photos', 'files'], (tx) => {
     tx.objectStore('photos').add(record)
     tx.objectStore('files').add(original, record.id)
+  })
+}
+export function classifyPhoto(id: string, changes: { starred?: boolean; category?: string }) {
+  return write(['photos'], (tx) => {
+    const photos = tx.objectStore('photos')
+    const req = photos.get(id)
+    req.onsuccess = () => {
+      const photo = req.result as PhotoRecord | undefined
+      if (!photo) {
+        tx.abort()
+        return
+      }
+      if (changes.starred !== undefined) photo.starred = changes.starred
+      if (changes.category !== undefined) photo.category = changes.category.trim().slice(0, 48)
+      photos.put(photo)
+    }
   })
 }
 export function removePhoto(record: PhotoRecord) {

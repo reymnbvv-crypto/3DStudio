@@ -8,14 +8,25 @@ import {
   Image,
   Images,
   RotateCcw,
+  Star,
+  Tag,
   Trash2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import { Dialog, IconButton, Select } from '../components'
 import { fileSize, looks, type PhotoRecord } from '../photo/options'
-import { chooseCover, getOriginal, removePhoto, saveFile, useLibrary, useUrl } from '../photo/library'
+import {
+  classifyPhoto,
+  chooseCover,
+  getOriginal,
+  removePhoto,
+  saveFile,
+  useLibrary,
+  useUrl,
+} from '../photo/library'
 import { notify } from '../store'
+import { BackupButton } from '../backup/BackupButton'
 import { byId } from '../catalog'
 import './album.css'
 
@@ -29,30 +40,117 @@ const stamp = (time: number) =>
     minute: '2-digit',
   })
 const size = (p: PhotoRecord) => p.width + ' × ' + p.height
-function Frame({ photo, open, cover }: { photo: PhotoRecord; open: () => void; cover: boolean }) {
-  const url = useUrl(photo.preview)
+function StarButton({ photo, compact = false }: { photo: PhotoRecord; compact?: boolean }) {
+  const label = photo.starred ? '取消星號' : '加上星號'
   return (
-    <button className="photo-tile" onClick={open}>
-      <div>
-        <img src={url} alt={photo.title + ' 的照片'} loading="lazy" />
-        {cover && (
-          <span className="badge">
-            <Check size={14} />
-            作品封面
-          </span>
-        )}
-      </div>
-      <h3>
-        {photo.title}
-        <span>{size(photo)}</span>
-      </h3>
-      <p>
-        {stamp(photo.created)} · {photo.shot.options.samples}× 採樣
-      </p>
+    <button
+      className={'photo-star' + (compact ? ' icon glass' : ' secondary')}
+      title={label}
+      aria-label={label}
+      aria-pressed={!!photo.starred}
+      onClick={() =>
+        classifyPhoto(photo.id, { starred: !photo.starred }).catch(() =>
+          notify('無法更新照片，請確認本機儲存空間。'),
+        )
+      }
+    >
+      <Star size={compact ? 17 : 15} fill={photo.starred ? 'currentColor' : 'none'} />
+      {!compact && label}
     </button>
   )
 }
+
+function Classify({ item, labels }: { item: PhotoRecord; labels: string[] }) {
+  const [text, set] = useState(item.category ?? '')
+  const [message, warn] = useState('')
+  const [busy, saving] = useState(false)
+  const change = async () => {
+    if (busy) return
+    saving(true)
+    try {
+      await classifyPhoto(item.id, { category: text.trim() })
+      set(text.trim())
+      warn('已儲存')
+    } catch {
+      warn('無法更新照片分類。')
+    } finally {
+      saving(false)
+    }
+  }
+  return (
+    <div className="photo-classify">
+      <StarButton photo={item} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void change()
+        }}
+      >
+        <label>
+          <Tag size={15} />
+          <input
+            aria-label="照片分類名稱"
+            list="album-categories"
+            maxLength={48}
+            placeholder="未分類"
+            value={text}
+            onChange={(e) => {
+              set(e.target.value)
+              warn('')
+            }}
+          />
+        </label>
+        <datalist id="album-categories">
+          {labels.map((l) => (
+            <option key={l} value={l} />
+          ))}
+        </datalist>
+        <button
+          type="submit"
+          disabled={busy || text.trim() === (item.category ?? '')}
+          className="secondary"
+        >
+          儲存分類
+        </button>
+      </form>
+      {message && <small role="status">{message}</small>}
+    </div>
+  )
+}
+function Frame({ photo, open, cover }: { photo: PhotoRecord; open: () => void; cover: boolean }) {
+  const url = useUrl(photo.preview)
+  return (
+    <article className="photo-frame">
+      <button className="photo-tile" onClick={open}>
+        <div>
+          <img src={url} alt={photo.title + ' 的照片'} loading="lazy" />
+          {cover && (
+            <span className="badge">
+              <Check size={14} />
+              作品封面
+            </span>
+          )}
+        </div>
+        <h3>
+          {photo.title}
+          <span>{size(photo)}</span>
+        </h3>
+        <p>
+          {stamp(photo.created)} · {photo.shot.options.samples}× 採樣
+          {photo.category && (
+            <span className="photo-label">
+              <Tag size={13} />
+              {photo.category}
+            </span>
+          )}
+        </p>
+      </button>
+      <StarButton photo={photo} compact />
+    </article>
+  )
+}
 function Inspect({
+  labels,
   item,
   cover,
   close,
@@ -60,6 +158,7 @@ function Inspect({
   next,
 }: {
   item: PhotoRecord
+  labels: string[]
   cover: boolean
   close: () => void
   previous?: () => void
@@ -90,7 +189,7 @@ function Inspect({
   }, [item.id])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (zoom || confirm) return
+      if (zoom || confirm || e.target instanceof HTMLInputElement) return
       if (e.key === 'ArrowLeft') previous?.()
       if (e.key === 'ArrowRight') next?.()
     }
@@ -138,6 +237,7 @@ function Inspect({
           mm　EV {o.ev > 0 ? '+' : ''}
           {o.ev}　{looks[o.look]}　作品 v{item.version}
         </p>
+        {!confirm && <Classify item={item} labels={labels} />}
         {error && <p role="alert">{error}</p>}
         {work && work.version !== item.version && <p>目前版本已更新，重返鏡位時場景可能不同。</p>}
         {confirm ? (
@@ -179,12 +279,22 @@ export default function Album() {
   const { items, status, covers } = useLibrary('photos')
   const [filter, setFilter] = useState('')
   const [id, setId] = useState('')
+  const [category, select] = useState('')
+  const [starred, stars] = useState(false)
+  const labels = Array.from(new Set(items.flatMap((item) => (item.category ? [item.category] : [])))).sort(
+    (a, b) => a.localeCompare(b, 'zh-TW'),
+  )
   const options: Record<string, string> = { '': '全部作品' }
   for (const item of items) options[item.workId] = item.title
   const selected = Object.hasOwn(options, filter) ? filter : ''
-  const photos = selected ? items.filter((p) => p.workId === selected) : items
+  const photos = items.filter(
+    (p) =>
+      (!selected || p.workId === selected) &&
+      (!starred || p.starred) &&
+      (!category || (category === 'none' ? !p.category : category === 'label:' + p.category)),
+  )
   const idx = photos.findIndex((x) => x.id === id)
-  const current = photos[idx]
+  const current = photos[idx] ?? items.find((item) => item.id === id)
   const bytes = items.reduce((v, item) => v + item.bytes + item.preview.size, 0)
   return (
     <main className="gallery page-width album">
@@ -197,11 +307,44 @@ export default function Album() {
           <Select label="選擇作品" value={selected} options={options} onChange={setFilter} />
         )}
       </div>
+      {items.length > 0 && (
+        <div className="album-filters">
+          <button className="secondary" aria-pressed={starred} onClick={() => stars(!starred)}>
+            <Star size={15} fill={starred ? 'currentColor' : 'none'} />
+            只看星號
+          </button>
+          <select aria-label="照片分類" value={category} onChange={(e) => select(e.target.value)}>
+            <option value="">所有分類</option>
+            <option value="none">未分類</option>
+            {category.startsWith('label:') && !labels.includes(category.slice(6)) && (
+              <option value={category}>{category.slice(6)}</option>
+            )}
+            {labels.map((t) => (
+              <option key={t} value={'label:' + t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          {!!(selected || starred || category) && (
+            <button
+              className="text-button"
+              onClick={() => {
+                stars(false)
+                select('')
+                setFilter('')
+              }}
+            >
+              清除照片篩選
+            </button>
+          )}
+        </div>
+      )}
+      <div className="storage-note">
+        {items.length > 0 && <span>本機照片共使用 {fileSize(bytes)}。清除網站資料前請先備份。 </span>}
+        <BackupButton className="text-button" />
+      </div>
       {photos.length > 0 ? (
         <>
-          <p className="storage-note">
-            本機照片共使用 {fileSize(bytes)}。清除網站資料前，請先下載想保留的原圖。
-          </p>
           <div className="photo-roll">
             {photos.map((item) => (
               <Frame
@@ -216,7 +359,9 @@ export default function Album() {
       ) : (
         <div className="empty">
           <Images size={46} strokeWidth={1.3} />
-          {status === 'error' ? (
+          {items.length > 0 ? (
+            <h2>沒有符合的照片</h2>
+          ) : status === 'error' ? (
             <>
               <h2>無法開啟本機相簿</h2>
               <p>請確認瀏覽器允許儲存網站資料。</p>
@@ -238,10 +383,11 @@ export default function Album() {
         <Inspect
           key={current.id}
           item={current}
+          labels={labels}
           cover={covers[current.workId]?.id === current.id}
           close={() => setId('')}
           previous={idx > 0 ? () => setId(photos[idx - 1].id) : undefined}
-          next={idx < photos.length - 1 ? () => setId(photos[idx + 1].id) : undefined}
+          next={idx >= 0 && idx < photos.length - 1 ? () => setId(photos[idx + 1].id) : undefined}
         />
       )}
     </main>

@@ -4,6 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { importGLB } from './glb.mjs'
 
 export const validId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const validDate = (v) =>
+  typeof v === 'string' &&
+  /^\d{4}-\d\d-\d\d$/.test(v) &&
+  Number.isFinite(Date.parse(v)) &&
+  new Date(v).toISOString().slice(0, 10) === v
+const validVersion = (v) => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v)
+const words = (v) => typeof v === 'string' && !!v.trim()
+
 export function checkManifest(entry, id) {
   const fail = (message) => {
     throw new Error(id + ' / ' + message)
@@ -12,13 +20,32 @@ export function checkManifest(entry, id) {
   for (const k of ['title', 'subtitle', 'description', 'created', 'version']) {
     if (typeof entry[k] !== 'string' || !entry[k].trim()) fail('請填寫 ' + k)
   }
-  if (!/^\d+\.\d+\.\d+$/.test(entry.version)) fail('版本須為 x.y.z')
+  if (!validVersion(entry.version)) fail('版本須為 x.y.z')
+  if (!validDate(entry.created)) fail('創作日期無效')
+  if (entry.series !== undefined && !words(entry.series)) fail('系列名稱無效')
+  for (const field of ['techniques', 'related']) {
+    const data = entry[field]
+    if (
+      data !== undefined &&
+      (!Array.isArray(data) || !data.every(words) || new Set(data).size !== data.length)
+    )
+      fail(field + ' 請使用不重複的字串陣列')
+  }
+  if (entry.related?.some((key) => key === id || !validId.test(key))) fail('關聯作品不能是自己或無效 id')
+  const history = entry.history
   if (
-    !/^\d{4}-\d\d-\d\d$/.test(entry.created) ||
-    !Number.isFinite(Date.parse(entry.created)) ||
-    new Date(entry.created).toISOString().slice(0, 10) !== entry.created
+    history !== undefined &&
+    (!Array.isArray(history) ||
+      history.some(
+        (change) =>
+          !change ||
+          !validDate(change.date) ||
+          change.date < entry.created ||
+          !validVersion(change.version) ||
+          !words(change.summary),
+      ))
   )
-    fail('創作日期無效')
+    fail('歷程需包含正確日期、版本與說明')
   if (!['object', 'scene', 'world'].includes(entry.category)) fail('作品類型無效')
   if (!Number.isFinite(entry.order)) fail('請設定排序')
   if (!Array.isArray(entry.tags) || entry.tags.some((t) => typeof t !== 'string' || !t.trim()))
@@ -63,5 +90,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
   if (!ids.length) throw Error('至少需要一件作品')
-  for (const id of ids) console.log('✓', id, checkWork(join('src/works', id), id).title)
+  const known = new Set(ids)
+  for (const id of ids) {
+    const item = checkWork(join('src/works', id), id)
+    for (const link of item.related ?? [])
+      if (!known.has(link)) throw Error(id + ' / 找不到關聯作品 ' + link)
+    console.log('✓', id, item.title)
+  }
 }

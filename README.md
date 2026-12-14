@@ -4,7 +4,7 @@
 
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
-[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [技術展示場](docs/TECHNIQUES.md) · [進度與驗證](PROGRESS.md)
+[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [整理與備份](docs/COLLECTION.md) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [技術展示場](docs/TECHNIQUES.md) · [進度與驗證](PROGRESS.md)
 
 | 作品 | 特色 |
 | --- | --- |
@@ -29,7 +29,9 @@
 | 攝影模式 | P 進入，點選對焦、比較 A/B、調整場景與三點打光、試算時間並選擇 1× 到 64× 超採樣，按 P 或 Esc 返回 |
 | 開發工具 | F3 或偏好設定底部。可查看資源統計，編輯場景、光源與步行範圍，複製參數，切換線框和法線 |
 
-[攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援查看照片、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。可用「我的鏡位」匯出與匯入 JSON，重現同一版本的作品。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
+點「作品資訊」可查看創作歷程與關聯作品、評分、寫筆記及加入清單。大廳支援多標籤和系列篩選。從「偏好設定」可[備份與還原](docs/COLLECTION.md)整份本機資料。
+
+[攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援星號與分類、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。可用「我的鏡位」匯出與匯入 JSON，重現同一版本的作品。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
 
 [步行探索](docs/EXPLORING.md)支援轉向、跑跳、近距離互動、空間音效和本機續走。點右上角喇叭可開啟音效，手機可同時用搖桿移動與另一指轉向。
 

@@ -79,6 +79,8 @@ export interface PhotoRecord {
   height: number
   bytes: number
   preview: Blob
+  starred?: boolean
+  category?: string
   shot: Shot
 }
 export interface Photo extends PhotoRecord {

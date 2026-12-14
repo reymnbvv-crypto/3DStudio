@@ -9,6 +9,10 @@ export interface Manifest {
   category: Kind
   description: string
   tags: string[]
+  series?: string
+  techniques?: string[]
+  history?: { date: string; version: string; summary: string }[]
+  related?: string[]
   version: string
   created: string
   order: number
@@ -52,4 +56,5 @@ export const laboratory: Work = {
   hero: './studio.svg',
   load: () => import('./lab/scene'),
 }
-export const byId = (id: string) => works.find((x) => x.id === id)
+const entriesById = new Map(works.map((work) => [work.id, work]))
+export const byId = (id: string) => entriesById.get(id)

@@ -1,3 +1,4 @@
+import { BackupButton } from './backup/BackupButton'
 import { Dialog, Range, Toggle } from './components'
 import { EffectControls } from './viewer/EffectControls'
 import { configure, defaults, profileNames, profiles, useLocal, type Profile, type Settings } from './store'
@@ -104,10 +105,13 @@ export function Preferences() {
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="偏好設定" onClose={onClose}>
+      <div className="settings-links">
+        <BackupButton />
+        <a href="#/lab" className="secondary lab-link">
+          開啟技術展示場
+        </a>
+      </div>
       <Preferences />
-      <a href="#/lab" className="secondary lab-link">
-        開啟技術展示場
-      </a>
     </Dialog>
   )
 }

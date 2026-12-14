@@ -8,5 +8,20 @@
   "order": 3,
   "created": "2026-12-13",
   "version": "1.0.0",
-  "modes": ["orbit", "fly", "photo", "walk"]
+  "modes": ["orbit", "fly", "photo", "walk"],
+  "series": "初見之境",
+  "related": ["observatory", "creek"],
+  "techniques": ["Blender 雕塑與 GLB 匯入", "階梯與樓板碰撞", "天窗光束", "實例化建築構件"],
+  "history": [
+    {
+      "date": "2026-12-14",
+      "version": "1.0.0",
+      "summary": "開放樓層間步行、近距離觀察與展覽互動，在中庭加入天窗光束。"
+    },
+    {
+      "date": "2026-12-13",
+      "version": "1.0.0",
+      "summary": "以挑高空間、二樓迴廊與雕塑組成第一座室內展館。"
+    }
+  ]
 }
