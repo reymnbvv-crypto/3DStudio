@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>鏡位檢查 · 3D Studio</title>
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="shell brand">
+        <img width="28" height="30" alt="" src="data:image/svg+xml;base64,STUDIO_LOGO" />
+        <b>3D Studio</b>
+        <h1>鏡位檢查</h1>
+        <span id="total"></span>
+      </div>
+    </header>
+    <main class="shell">
+      <nav aria-label="選擇作品" id="works"></nav>
+      <div class="layout">
+        <section class="viewer" aria-label="鏡位預覽">
+          <div class="line title">
+            <div>
+              <span id="work"></span>
+              <h2 id="name" aria-live="polite"></h2>
+            </div>
+            <div class="line move">
+              <span id="index"></span>
+              <button aria-label="上一張" title="上一張（←）" id="prev">
+                <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+              </button>
+              <button aria-label="下一張" title="下一張（→）" id="next">
+                <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="stage">
+            <img id="primary" alt="" draggable="false" />
+            <div id="split">
+              <img id="secondary" alt="" draggable="false" />
+              <span id="labelA" class="badge" aria-hidden="true"></span
+              ><span id="labelB" class="badge" aria-hidden="true"></span
+              ><span class="handle" aria-hidden="true"
+                ><i
+                  ><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4" /></svg></i
+              ></span>
+              <input id="divider" type="range" min="0" max="100" value="50" aria-label="比較分隔線" />
+            </div>
+          </div>
+          <div class="line toolbar">
+            <div class="line" id="mode" role="group" aria-label="檢視方式">
+              <button id="left"></button><button id="both">左右比較</button><button id="right"></button>
+            </div>
+            <span id="imageInfo"></span>
+          </div>
+          <div id="mismatch" hidden>對照圖缺少或構圖、時間、尺寸不同，僅顯示主圖。</div>
+          <div id="film" aria-label="切換鏡位" role="group"></div>
+        </section>
+        <aside>
+          <div class="line section-title">
+            <h2>場景統計</h2>
+            <span id="version"></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">本次繪製</th>
+                <th id="headingA" scope="col"></th>
+                <th id="headingB" scope="col"></th>
+              </tr>
+            </thead>
+            <tbody id="frame"></tbody>
+            <tbody id="resources"></tbody>
+          </table>
+          <details class="large">
+            <summary id="largest"></summary>
+            <ul id="meshes"></ul>
+          </details>
+          <div class="line section-title">
+            <h2>鏡位參數</h2>
+            <button id="copy">
+              <svg viewBox="0 0 24 24">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M15 5V3H3v12h2" /></svg
+              >複製鏡位
+            </button>
+          </div>
+          <dl id="pose"></dl>
+          <div id="feedback" role="status"></div>
+          <textarea id="code" readonly hidden aria-label="可複製的鏡位程式碼"></textarea>
+        </aside>
+      </div>
+      <footer>
+        <p>用左右方向鍵換圖。鏡位參數可貼入作品的 <code>views</code>，與攝影模式的鏡位檔格式不同。</p>
+        <p>
+          預覽圖採用各級場景細節，未套用攝影調色或超採樣。單幀繪製含陰影及倒影。資源估算包含已載入的隱藏物件，未計入完整顯示記憶體用量。
+        </p>
+      </footer>
+    </main>
+    <script id="report" type="application/json">
+      "REPORT_DATA"
+    </script>
+    <script>
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

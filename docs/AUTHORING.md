@@ -156,6 +156,22 @@ npm run test:e2e -- works.spec.mjs --grep "作品 / fold /"
 
 若需比較低畫質、一般和拍照細節，或確認連續換館時資源釋放，請見[觀賞效能與壓力測試](PERFORMANCE.md)。
 
+## 離線比較畫面與複製鏡位
+
+已有檢查圖時執行 `npm run report -- atrium` 即可產生 `reports/3DStudio-Inspection-default.html`。這份 HTML 內嵌檢查圖和統計，無須連線或再次渲染。用瀏覽器開啟後，點縮圖或按方向鍵切換鏡位。按「複製鏡位」取得完整精度的 `View` 物件，可直接貼入 `scene.ts` 的 `views`。瀏覽器無法自動複製時，會顯示可自行複製的文字。想連同時刻和調色重新拍攝，請使用[攝影模式的鏡位檔](PHOTOGRAPHY.md)。
+
+檢查遠景精度和貼圖節省了多少資源時，可用下列三行指令。各行的作品 ID 可一次指定多件，省略會檢查全部。
+
+```sh
+npm run inspect -- creek horology --detail=low
+npm run inspect -- creek horology --detail=photo
+npm run report -- creek horology --detail=photo --compare=low
+```
+
+第三行會寫入 `reports/3DStudio-Inspection-photo-vs-low.html`。左側為 `--compare`，右側為 `--detail`。拖動中央滑桿比較細節，或點下方的畫質名稱單獨檢視。兩個選項可用 `default`、`low`、`standard` 和 `photo`。資料中相機位置、視角、時間或尺寸不同的畫面只會顯示主圖。版本不符時請重新執行檢查。舊報告未記錄時間時，沿用檢查工具預設的 2.4 秒。
+
+請從同一版場景產出兩組畫面。同版本號下的程式變動和自訂動畫仍可能影響比較。重新製作同一組畫質報告會覆寫對應的 HTML。作品很多時建議分批並另存檔名，因為圖片會直接嵌在檔案內。檢查頁留在本機，不會加入 GitHub Pages 的部署內容。
+
 ## 可共用的星軌儀
 
 從 `src/models/orrery/orrery.ts` 匯入 `orrery`。呼叫 `const model = orrery(parent, true)` 加入三角形較少、無點光源的桌上版。以 `model.root` 調整擺設位置和大小，底面在局部 y = 0。大型獨立作品用 `orrery(parent)`。兩者共用機座、黃道盤、擺輪、行星紋理和傳動週期。

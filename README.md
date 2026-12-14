@@ -59,7 +59,7 @@ npm run work:new -- paper-moon object 紙月
 npm run work:new -- paper-moon object 紙月 --glb incoming/paper-moon.glb
 ```
 
-編輯 `src/works/paper-moon` 內的資料與場景，用 `npm run inspect -- paper-moon` 檢查多個鏡位及資源用量，再執行 `npm run covers -- paper-moon` 製作實景封面。大廳會自動載入作品。分類、動畫、步行動線和驗收流程見[新增作品指南](docs/AUTHORING.md)。部署時作品素材隨網站公開。
+編輯 `src/works/paper-moon` 內的資料與場景，用 `npm run inspect -- paper-moon` 檢查多個鏡位及資源用量。執行 `npm run report -- paper-moon` 可把檢查結果整理成單一離線網頁，逐張檢視與複製鏡位。確認後用 `npm run covers -- paper-moon` 製作實景封面。大廳會自動載入作品。分類、動畫、步行動線和驗收流程見[新增作品指南](docs/AUTHORING.md)。部署時作品素材隨網站公開。
 
 ## 驗證與部署
 

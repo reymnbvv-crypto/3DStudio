@@ -114,6 +114,7 @@ try {
         shots.push({
           name: shot.name,
           view: shot.view,
+          time: shot.time ?? 2.4,
           image: out,
           width: Math.round(shot.width * factor),
           height: Math.round(shot.height * factor),

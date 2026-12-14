@@ -17,6 +17,7 @@
     "work:new": "node scripts/new.mjs",
     "covers": "node scripts/covers.mjs",
     "inspect": "node scripts/covers.mjs --audit",
+    "report": "node scripts/report.mjs",
     "stress": "node scripts/stress.mjs"
   },
   "dependencies": {

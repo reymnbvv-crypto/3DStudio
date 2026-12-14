@@ -13,11 +13,13 @@ npm run inspect -- creek
 npm run inspect -- creek --detail=low
 npm run inspect -- creek --detail=standard
 npm run inspect -- creek --detail=photo
+npm run report -- creek --detail=photo --compare=low
 npm run build
 npm run stress -- 4
 ```
 
 - 第一個指令使用作者建模的預設細節。指定 `--detail` 會呼叫作品的 `detail`、切換貼圖尺寸，並將結果另存成 `reports/creek-low-profile.json`、`reports/creek-low-views.webp` 等。低細節關閉陰影和多重採樣，另兩級使用原本的場景陰影。所有分區都固定載入。資源清單在切換鏡位前取得，各鏡位開銷取自實際繪製。這組草稿不套用攝影調色和超採樣。
+- [離線檢查頁](AUTHORING.md#離線比較畫面與複製鏡位)會把兩次紀錄放在相同鏡位下。比較低畫質與攝影時，植被數量、陰影和材質也會影響成本。繪製次數和面數只代表該次實際繪製。
 - 壓力測試需先建置。用 Chromium 同一分頁巡迴每件作品，暫停、切至最後一個鏡位再回大廳。回合數預設為 2。缺少 WebGL 釋放事件、頁面錯誤或資源錯誤會令測試失敗。
 - `reports/stress.json` 記錄每件作品進入並暫停所花時間、WebGL 建立與釋放次數，以及每輪回大廳執行垃圾回收後的 JS 記憶體、頁面節點和事件監聽器。首次載入程式和編譯 shader 會增加成本。記憶體適合觀察長期趨勢，單次增減無法判定是否洩漏。
 - 瀏覽器測試另覆蓋 GLB 載入中斷、拍攝讀回時離開、直接切換作品、觸控相簿跨頁和取消拍攝。軟體 WebGL 的秒數不適合推算獨立顯示卡或手機的幀率。
