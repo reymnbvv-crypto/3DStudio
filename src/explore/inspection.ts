@@ -13,6 +13,7 @@ export class Inspection {
   zoom = 1
   constructor(item: Artifact, renderer: T.WebGLRenderer, environment: T.Texture | null) {
     this.item = item
+    item.prepare?.()
     this.#originalVisible = item.object.visible
     this.scene.background = new T.Color('#111a20')
     const model = item.object.clone(true)
@@ -66,6 +67,10 @@ export class Inspection {
   }
   dispose() {
     this.item.object.visible = this.#originalVisible
+    // clone 共用幾何、材質和貼圖，但實例矩陣與顏色緩衝各自獨立。
+    this.pivot.traverse((node) => {
+      if (node instanceof T.InstancedMesh) node.dispose()
+    })
     this.scene.clear()
     for (const release of this.#releases) release()
   }

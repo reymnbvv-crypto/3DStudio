@@ -89,6 +89,8 @@ export interface Artifact {
   transcript?: string
   tilt?: number
   optics?: Optics
+  /** 可能從地點直接抵達，先確保按需載入的細節已就緒。 */
+  prepare?: () => void
   object: Object3D
   title: string
   description: string

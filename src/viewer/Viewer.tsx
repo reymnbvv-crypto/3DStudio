@@ -380,6 +380,7 @@ export default function Viewer({ work }: { work: Work }) {
   return (
     <main className="viewer" aria-label={work.title}>
       <canvas
+        key={attempt}
         ref={ref}
         tabIndex={0}
         aria-label={work.title + ' 3D 畫面'}

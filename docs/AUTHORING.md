@@ -152,6 +152,8 @@ npm run test:e2e -- works.spec.mjs --grep "作品 / fold /"
 - `atrium-profile.json` 包含節點、實例、幾何、材質、紋理、面數較高的網格，各鏡位的構圖、繪製次數、三角形和耗時。實景繪製包含陰影、反射等額外通道，也包含首次編譯和讀回成本。共用幾何的面數和單幀的繪製面數應分開解讀。
 - `atrium-views.webp` 依序排列橫幅、封面、各預設鏡位，最多列出前 80 張。每個視角另有獨立的 WebP。
 
+若需比較低畫質、一般和拍照細節，或確認連續換館時資源釋放，請見[觀賞效能與壓力測試](PERFORMANCE.md)。
+
 ## 可共用的星軌儀
 
 從 `src/models/orrery/orrery.ts` 匯入 `orrery`。呼叫 `const model = orrery(parent, true)` 加入三角形較少、無點光源的桌上版。以 `model.root` 調整擺設位置和大小，底面在局部 y = 0。大型獨立作品用 `orrery(parent)`。兩者共用機座、黃道盤、擺輪、行星紋理和傳動週期。

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, cyl, group, mat, mesh, shadow, shadowMap } from '../../engine/art'
 import type { XYZ } from '../../engine/artwork'
 import { beam } from '../../engine/beams'
+import { section } from '../../engine/residency'
 import { desk, joinParts, lantern, type Workshop } from '../../models/architecture'
 import { chandelier, shelves, sofa, tableLamp } from '../../models/furniture'
 import { wheel } from '../../models/mechanics'
@@ -37,10 +38,9 @@ function mount(
 }
 
 function artifacts(p: T.Group, m: Workshop) {
-  const model = orrery(p, true)
+  const model = section(p, '桌上星軌儀', (parent) => orrery(parent, true))
   model.root.scale.setScalar(0.143)
   model.root.position.set(-5.05, 2.022, -5.9)
-  model.state.speed = 0.67
   const notes = group(p, -2.62, 1.928, -4.665)
   notes.name = '前任觀測員的手札'
   notes.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 0.119, 'YXZ')

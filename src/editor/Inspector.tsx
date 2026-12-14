@@ -106,11 +106,18 @@ export default function Inspector({ studio, back }: { studio: Studio; back: () =
   useEffect(() => {
     studio.draft = draft
     draft.picking = true
+    if (art.pinSections) {
+      art.pinSections(true)
+      refresh()
+    }
     return () => {
-      if (studio.draft === draft) studio.draft = undefined
+      if (studio.draft === draft) {
+        studio.draft = undefined
+        art.pinSections?.(false)
+      }
       draft.dispose()
     }
-  }, [draft, studio])
+  }, [draft, studio, art])
   const copy = async () => {
     const text = JSON.stringify(draft.snapshot(), roundValue, 2)
     try {

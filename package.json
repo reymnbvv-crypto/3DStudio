@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "work:new": "node scripts/new.mjs",
     "covers": "node scripts/covers.mjs",
-    "inspect": "node scripts/covers.mjs --audit"
+    "inspect": "node scripts/covers.mjs --audit",
+    "stress": "node scripts/stress.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

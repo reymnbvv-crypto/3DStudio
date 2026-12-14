@@ -8,10 +8,11 @@ import { Darkroom } from '../photo/darkroom'
 import { originalEffects, type Effects } from './effects'
 import { hasBeams } from './beams'
 import { Rig } from './rig'
+import { textureQuality } from './residency'
 import { Explorer } from '../explore/explorer'
 import { CollisionOverlay } from '../explore/overlay'
 import { Controls } from './controls'
-import { createRenderer, prepare, solidHit, type Prepared } from './renderer'
+import { createRenderer, prepare, releaseRenderer, solidHit, type Prepared } from './renderer'
 import type { Action, View } from './artwork'
 
 export interface Monitor {
@@ -86,19 +87,23 @@ export class Studio {
     signal.throwIfAborted()
     const renderer = createRenderer(canvas, store().settings.quality !== 'low')
     let stage: Prepared | undefined
+    let instance: Studio | undefined
     try {
       await nextFrame()
       stage = await prepare(renderer, build, signal, progress)
       progress(0.82, '準備光影與材質')
       await nextFrame()
       signal.throwIfAborted()
-      const instance = new Studio(work, renderer, stage, signal, redraw)
-      signal.addEventListener('abort', () => instance.dispose(), { once: true })
+      instance = new Studio(work, renderer, stage, signal, redraw)
       instance.start()
+      signal.addEventListener('abort', () => instance?.dispose(), { once: true })
       return instance
     } catch (error) {
-      stage?.dispose()
-      renderer.dispose()
+      if (instance) instance.dispose()
+      else {
+        stage?.dispose()
+        releaseRenderer(renderer)
+      }
       throw error
     }
   }
@@ -251,16 +256,8 @@ export class Studio {
         }
         item.shadow.needsUpdate = true
       }
-      if (item instanceof T.Mesh) {
-        for (const m of Array.isArray(item.material) ? item.material : [item.material]) {
-          const map = m.map
-          if (map && map.anisotropy !== anisotropy) {
-            map.anisotropy = anisotropy
-            map.needsUpdate = true
-          }
-        }
-      }
     })
+    textureQuality(this.stage.scene, low, anisotropy)
     this.resize()
   }
   private loop = (now: number) => {
@@ -411,6 +408,7 @@ export class Studio {
     this.#redraw()
   }
   closeDraft() {
+    if (this.draft) this.stage.art.pinSections?.(false)
     this.draft?.dispose()
     this.draft = undefined
   }
@@ -529,10 +527,14 @@ export class Studio {
     for (const m of Object.values(this.#debugMaterials)) m.dispose()
     this.releasePost()
     this.closeDraft()
-    this.photo?.dispose()
     this.explorer?.dispose()
     this.#overlay?.dispose()
-    this.stage.dispose()
-    this.renderer.dispose()
+    const release = () => {
+      this.stage.dispose()
+      releaseRenderer(this.renderer)
+    }
+    // 尚有非同步讀回時，等最後一塊取消並釋放渲染目標後再終止 context。
+    if (this.photo) this.photo.dispose(release)
+    else release()
   }
 }

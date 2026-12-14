@@ -7,6 +7,9 @@ import { checkManifest } from './check.mjs'
 
 const audit = process.argv.includes('--audit')
 const small = audit || process.argv.includes('--draft')
+const detail = process.argv.find((s) => s.startsWith('--detail='))?.slice('--detail='.length)
+if (detail !== undefined && (!audit || !['low', 'standard', 'photo'].includes(detail)))
+  throw Error('請搭配 npm run inspect 使用 --detail=low、standard 或 photo。')
 const list = process.argv.slice(2).filter((s) => !s.startsWith('--'))
 const works = (await readdir('src/works', { withFileTypes: true }))
   .filter((d) => d.isDirectory() && (!list.length || list.includes(d.name)))
@@ -22,6 +25,7 @@ try {
     const dir = 'src/works/' + id + '/'
     const entry = JSON.parse(await readFile(dir + 'manifest.json', 'utf8'))
     checkManifest(entry, id)
+    const prefix = 'reports/' + id + (detail ? '-' + detail : '') + '-'
     const shots = []
     const page = await browser.newPage()
     const errors = []
@@ -32,39 +36,50 @@ try {
     })
     page.on('pageerror', (e) => errors.push(String(e)))
     await page.goto(server.resolvedUrls.local[0])
-    const presets = await page.evaluate(async ({ id, modes }) => {
-      const { createRenderer, prepare, placeCamera } = await import('/src/engine/renderer.ts')
-      const { default: build } = await import('/src/works/' + id + '/scene.ts')
-      const renderer = createRenderer(document.createElement('canvas'))
-      const { art, scene, camera, dispose } = await prepare(renderer, build, new AbortController().signal)
-      if (modes.includes('walk')) {
-        const { checkWorld } = await import('/src/explore/check.ts')
-        checkWorld(art)
-      }
-      const { profileScene } = await import('/src/editor/profile.ts')
-      renderer.info.autoReset = false
-      window.capture = ({ view, width, height, time = 2.4 }) => {
-        renderer.setSize(width, height)
-        const index = art.views.findIndex((v) => v.name === view.name)
-        art.onView?.(index)
-        art.tick?.({ camera, time, dt: 2 })
-        placeCamera(camera, view, width / height)
-        art.tick?.({ camera, time, dt: 0 })
-        renderer.info.reset()
-        renderer.render(scene, camera)
-        return { pixels: renderer.domElement.toDataURL('image/png'), ...renderer.info.render }
-      }
-      window.cleanup = () => {
-        dispose()
-        renderer.dispose()
-      }
-      return {
-        profile: profileScene(scene),
-        hero: art.hero ?? art.views[0],
-        cover: art.cover ?? art.views[0],
-        views: art.views,
-      }
-    }, entry)
+    const presets = await page.evaluate(
+      async ({ id, modes, detail }) => {
+        const { createRenderer, prepare, placeCamera, releaseRenderer } =
+          await import('/src/engine/renderer.ts')
+        const { default: build } = await import('/src/works/' + id + '/scene.ts')
+        const renderer = createRenderer(document.createElement('canvas'), detail !== 'low')
+        const { art, scene, camera, dispose } = await prepare(renderer, build, new AbortController().signal)
+        art.pinSections?.(true)
+        if (detail) {
+          const { textureQuality } = await import('/src/engine/residency.ts')
+          art.detail?.(detail)
+          renderer.shadowMap.enabled = detail !== 'low'
+          textureQuality(scene, detail === 'low', detail === 'low' ? 1 : 4)
+        }
+        if (modes.includes('walk')) {
+          const { checkWorld } = await import('/src/explore/check.ts')
+          checkWorld(art)
+        }
+        const { profileScene } = await import('/src/editor/profile.ts')
+        renderer.info.autoReset = false
+        window.capture = ({ view, width, height, time = 2.4 }) => {
+          renderer.setSize(width, height)
+          const index = art.views.findIndex((v) => v.name === view.name)
+          art.onView?.(index)
+          art.tick?.({ camera, time, dt: 2 })
+          placeCamera(camera, view, width / height)
+          art.tick?.({ camera, time, dt: 0 })
+          renderer.info.reset()
+          renderer.render(scene, camera)
+          return { pixels: renderer.domElement.toDataURL('image/png'), ...renderer.info.render }
+        }
+        window.cleanup = () => {
+          dispose()
+          releaseRenderer(renderer)
+        }
+        return {
+          profile: profileScene(scene),
+          hero: art.hero ?? art.views[0],
+          cover: art.cover ?? art.views[0],
+          views: art.views,
+        }
+      },
+      { ...entry, detail },
+    )
     const configs = process.env.STUDIO_SHOTS
       ? JSON.parse(await readFile(process.env.STUDIO_SHOTS, 'utf8'))
       : [
@@ -90,9 +105,7 @@ try {
       })
       const buffer = Buffer.from(pixels.split(',')[1], 'base64')
       const out =
-        small || process.env.STUDIO_SHOTS
-          ? 'reports/' + id + '-' + shot.name + '.webp'
-          : dir + shot.name + '.webp'
+        small || process.env.STUDIO_SHOTS ? prefix + shot.name + '.webp' : dir + shot.name + '.webp'
       await sharp(buffer)
         .resize({ width: shot.width, withoutEnlargement: true })
         .webp({ quality: 91 })
@@ -119,12 +132,13 @@ try {
     await page.close()
     if (errors.length) throw Error(errors.join('\n'))
     if (audit) {
-      const json = 'reports/' + id + '-profile.json'
+      const json = prefix + 'profile.json'
       await writeFile(
         json,
-        JSON.stringify({ id, version: entry.version, resources: presets.profile, shots }, null, 2) + '\n',
+        JSON.stringify({ id, version: entry.version, detail, resources: presets.profile, shots }, null, 2) +
+          '\n',
       )
-      const contact = 'reports/' + id + '-views.webp'
+      const contact = prefix + 'views.webp'
       const tiles = []
       for (const [i, shot] of shots.slice(0, 80).entries()) {
         const input = await sharp(shot.image)

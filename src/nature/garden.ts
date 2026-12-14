@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { partition } from '../engine/regions'
 import { instances, random, tau } from '../engine/art'
 import type { XYZ } from '../engine/artwork'
 import { crossed, firMap, grassMap, type Tree } from './foliage'
@@ -74,25 +75,27 @@ export function meadow(parent: T.Object3D, weather: Outdoors, positions: XYZ[], 
     const j = Math.floor(rng() * (i + 1))
     ;[spots[i], spots[j]] = [spots[j], spots[i]]
   }
-  const layers = [spots.slice(0, wild), spots.slice(wild)].map((pts, k) => {
-    const m = new T.MeshLambertMaterial({
-      map: grassMap(seed, k === 0),
-      alphaTest: 0.43,
-      side: T.DoubleSide,
+  const layers = [spots.slice(0, wild), spots.slice(wild)]
+    .map((pts, k) => {
+      const m = new T.MeshLambertMaterial({
+        map: grassMap(seed, k === 0),
+        alphaTest: 0.43,
+        side: T.DoubleSide,
+      })
+      sway(m, weather, 0.15)
+      const layer = instances(parent, crossed(1, 1, 2, 0.055), m, pts.length, (i, obj, c) => {
+        const [x, y, z] = pts[i]
+        obj.position.set(x, y - 0.035, z)
+        const h = (k === 0 ? 0.41 : 0.19) + rng() ** 2 * 0.29
+        obj.scale.set(h * 1.25, h, h * 1.25)
+        obj.rotation.y = rng() * tau
+        c.setRGB(0.72 + rng() * 0.4, 0.84 + rng() * 0.18, 0.7 + rng() * 0.25)
+      })
+      layer.name = k ? '草甸' : '野花'
+      layer.castShadow = false
+      return k && pts.length > 3500 ? partition(layer, 14, 0.3) : [layer]
     })
-    sway(m, weather, 0.15)
-    const layer = instances(parent, crossed(1, 1, 2, 0.055), m, pts.length, (i, obj, c) => {
-      const [x, y, z] = pts[i]
-      obj.position.set(x, y - 0.035, z)
-      const h = (k === 0 ? 0.41 : 0.19) + rng() ** 2 * 0.29
-      obj.scale.set(h * 1.25, h, h * 1.25)
-      obj.rotation.y = rng() * tau
-      c.setRGB(0.72 + rng() * 0.4, 0.84 + rng() * 0.18, 0.7 + rng() * 0.25)
-    })
-    layer.name = k ? '草甸' : '野花'
-    layer.castShadow = false
-    return layer
-  })
+    .flat()
   return (density: number) => {
     for (const layer of layers)
       layer.count = Math.floor(layer.instanceMatrix.count * T.MathUtils.clamp(density, 0, 1))

@@ -63,6 +63,7 @@ const build: Build = async (ctx) => {
     far: 390,
     maxDistance: 115,
     speed: 6,
+    pinSections: interior.model.pin,
     detail: (q) => {
       ridge.foliage(q === 'low' ? 0.28 : q === 'photo' ? 1 : 0.77)
       climate.detail(q)

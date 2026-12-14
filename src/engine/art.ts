@@ -101,6 +101,7 @@ export function paint(
   canvas.height = height
   draw(canvas.getContext('2d')!, width, height)
   const texture = new T.CanvasTexture(canvas)
+  texture.userData.staticPainting = true
   texture.colorSpace = T.SRGBColorSpace
   texture.wrapS = texture.wrapT = T.RepeatWrapping
   texture.anisotropy = 4
@@ -123,9 +124,18 @@ export function batch(parent: T.Object3D, mergeWindowPanes = false) {
   }
   for (const [material, list] of sets) {
     if (list.length < 2) continue
+    // 圓環、錶圈等共用大量頂點，展開所有三角形會讓緩衝區膨脹數倍。
+    // 混合批次只為無索引的部分補上順序索引，不焊接法線或 UV 接縫。
+    const indexed = list.some((m) => m.geometry.index)
     const parts = list.map((m) => {
       m.updateMatrix()
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+      const g = m.geometry.clone()
+      if (indexed && !g.index) {
+        const n = g.attributes.position.count
+        const index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n)
+        for (let i = 0; i < n; i++) index[i] = i
+        g.setIndex(new T.BufferAttribute(index, 1))
+      }
       return g.applyMatrix4(m.matrix)
     })
     const geometry = mergeGeometries(parts)

@@ -25,6 +25,7 @@ import { Dialog, Favorite, IconButton, Select } from '../components'
 import { SettingsDialog } from '../Settings'
 import { useLocal, write } from '../store'
 import Album from './Album'
+import { PageGrid } from './PageGrid'
 import { useLibrary, useUrl } from '../photo/library'
 import { readJournal } from '../explore/journal'
 import { Creation, WorkNotes } from './WorkNotes'
@@ -374,11 +375,13 @@ export function Gallery({ section }: { section: Section }) {
           </div>
           <Refine expanded={expanded} value={filters} change={refine} />
           {items.length ? (
-            <div className="cards">
-              {items.map((w) => (
-                <Card key={w.id} work={w} cover={covers[w.id]?.preview} onInfo={() => show(w)} />
-              ))}
-            </div>
+            <PageGrid
+              className="cards"
+              items={items}
+              key={JSON.stringify([section, chosen, sort, category, query, filters])}
+            >
+              {(w) => <Card key={w.id} work={w} cover={covers[w.id]?.preview} onInfo={() => show(w)} />}
+            </PageGrid>
           ) : list.length ? (
             <Empty title="沒有符合的作品">
               <button className="text-button" onClick={reset}>

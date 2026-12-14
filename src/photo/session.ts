@@ -23,6 +23,7 @@ export class CameraSession {
   #alternate: Shot
   #cancel?: AbortController
   #disposed = false
+  #afterRead?: () => void
   #refineAt = Infinity
   options: Options
   time: number
@@ -149,6 +150,9 @@ export class CameraSession {
         s.suspended = false
         s.controls.enabled = true
         s.applyQuality()
+      } else {
+        this.#afterRead?.()
+        this.#afterRead = undefined
       }
     }
   }
@@ -192,10 +196,12 @@ export class CameraSession {
     this.rig.auto = this.previous.auto
     this.dispose()
   }
-  dispose() {
+  dispose(afterRead?: () => void) {
     this.#disposed = true
     this.cancel()
     this.#lights.dispose()
     this.#pass.dispose()
+    if (this.busy) this.#afterRead = afterRead
+    else afterRead?.()
   }
 }

@@ -1,10 +1,11 @@
 import * as T from 'three'
-import { sin, cos, mesh, random, instances } from '../../engine/art'
+import { distances, partition, tiledGround } from '../../engine/regions'
+import { sin, cos, random, instances } from '../../engine/art'
 import { noiseTexture } from '../../engine/surfaces'
 
 import { ease, bend, width, height, dwelling, path } from './land'
 import { circle, type Collider } from '../../explore/world'
-export function terrain(scene: T.Scene) {
+export function terrain(scene: T.Object3D, lod: ReturnType<typeof distances>) {
   const rng = random(163)
   const g = new T.PlaneGeometry(100, 100, 188, 188).rotateX(-Math.PI / 2)
   const pos = g.getAttribute('position')
@@ -24,8 +25,7 @@ export function terrain(scene: T.Scene) {
   g.computeVertexNormals()
   const map = noiseTexture()
   map.repeat.set(24, 24)
-  const ground = mesh(scene, g, new T.MeshLambertMaterial({ map, vertexColors: true }))
-  ground.castShadow = false
+  tiledGround(scene, g, new T.MeshLambertMaterial({ map, vertexColors: true }), lod, [0, 46, 94, 142, 188])
   const boulders: Collider[] = []
   const rock = new T.IcosahedronGeometry(1, 1)
   const rockColors = new Float32Array(rock.attributes.position.count * 3)
@@ -44,7 +44,7 @@ export function terrain(scene: T.Scene) {
   rock.setAttribute('color', new T.BufferAttribute(rockColors, 3))
   rock.computeVertexNormals()
   const stone = new T.MeshLambertMaterial({ vertexColors: true })
-  instances(scene, rock, stone, 735, (i, obj, c) => {
+  const field = instances(scene, rock, stone, 735, (i, obj, c) => {
     let x, z, r
     if (i < 535) {
       z = rng() * 43 - 24
@@ -68,5 +68,21 @@ export function terrain(scene: T.Scene) {
     obj.rotation.set(0.2 * rng(), rng() * 6.28, 0.22 * rng())
     c.setRGB(0.33, 0.37, 0.39).multiplyScalar(0.51 + rng() * 1.3)
   })
+  field.name = '溪石'
+  const rough = new T.IcosahedronGeometry(1, 0)
+  const vertices = rough.attributes.position
+  const shades = new T.Float32BufferAttribute(new Float32Array(vertices.count * 3), 3)
+  const tint = new T.Color()
+  for (let i = 0; i < vertices.count; i++) {
+    const y = vertices.getY(i)
+    tint
+      .set('#d3cbc3')
+      .lerp(new T.Color('#a4b369'), ease(y, 0.43, 0.97))
+      .multiplyScalar(0.48 + 0.47 * y)
+    shades.setXYZ(i, tint.r, tint.g, tint.b)
+  }
+  rough.setAttribute('color', shades)
+  rough.computeVertexNormals()
+  for (const cell of partition(field, 12)) lod.add(cell, rough, 16)
   return boulders
 }

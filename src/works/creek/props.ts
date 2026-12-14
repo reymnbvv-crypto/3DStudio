@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { box, cyl, group, mat } from '../../engine/art'
+import { section } from '../../engine/residency'
 import { makeWatch } from '../../models/watch/watch'
 import type { Encounter } from '../../explore/world'
 import { interior } from './interior'
@@ -15,12 +16,15 @@ export function keepsakes(scene: T.Scene, state: { lights: boolean; door: boolea
   box(plate, brass, 0.173, 0.266, 0.027, 0, 0, 0.046)
   const switchLight = mat('#fff6ca', 0.44, 0, { emissive: 0xff992a, emissiveIntensity: 1.2 })
   const key = box(plate, switchLight, 0.101, 0.153, 0.051, 0, 0, 0.079)
-  const travel = makeWatch(furnishings, false)
-  travel.body.position.set(3.93, 2.266, -2.34)
-  travel.body.scale.setScalar(0.118)
-  travel.body.rotation.set(-0.36, Math.PI / 2, 0, 'YXZ')
-  travel.state.rear = true
-  travel.update(0, 0, true)
+  const travel = section(furnishings, '旅人的懷錶', (parent) => {
+    const watch = makeWatch(parent, false)
+    watch.state.rear = true
+    watch.update(0, 0, true)
+    return watch
+  })
+  travel.root.position.set(3.93, 2.266, -2.34)
+  travel.root.scale.setScalar(0.118)
+  travel.root.rotation.set(-0.36, Math.PI / 2, 0, 'YXZ')
   cyl(furnishings, walnut, 0.158, 0.033, 3.91, 2.132, -2.34, 32)
   cyl(furnishings, brass, 0.135, 0.009, 3.91, 2.153, -2.34, 32)
   box(furnishings, brass, 0.032, 0.108, 0.047, 3.832, 2.198, -2.34)
@@ -76,7 +80,8 @@ export function keepsakes(scene: T.Scene, state: { lights: boolean; door: boolea
       cue: 'pick',
       zones: ['cabin'],
       item: {
-        object: travel.body,
+        object: travel.root,
+        prepare: () => travel.update(true, 0),
         title: '旅人的懷錶',
         description:
           '指針在木屋裡嘀嗒作響。這是「時光之心」的旅行版，兩面的錶蓋都已打開，翻面能看到六組齒輪。',
@@ -85,12 +90,13 @@ export function keepsakes(scene: T.Scene, state: { lights: boolean; door: boolea
   ]
   return {
     encounters,
-    update(time: number, camera: T.Camera, visible: boolean) {
+    pin: travel.pin,
+    update(time: number, dt: number, camera: T.Camera, visible: boolean) {
       key.rotation.x = state.lights ? 0.26 : -0.26
       switchLight.emissiveIntensity = state.lights ? 1.2 : 0.16
       furnishings.visible = visible
-      travel.body.visible = visible && camera.position.distanceToSquared(travel.body.position) < 100
-      if (travel.body.visible) travel.update(time, 0)
+      const near = visible && camera.position.distanceToSquared(travel.root.position) < 100
+      travel.update(near, dt)?.update(time, 0)
     },
   }
 }

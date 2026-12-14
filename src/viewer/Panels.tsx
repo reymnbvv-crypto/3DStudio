@@ -81,8 +81,8 @@ export function Help({ onClose, studio }: { onClose: () => void; studio: Studio 
 }
 function Debug({ studio }: { studio: Studio }) {
   const [editing, setEditing] = useState(false)
-  const costs = useMemo(() => profileScene(studio.stage.scene), [studio])
-  const [, tick] = useState(0)
+  const [revision, tick] = useState(0)
+  const costs = useMemo(() => profileScene(studio.stage.scene), [studio, revision])
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 450)
     return () => clearInterval(id)

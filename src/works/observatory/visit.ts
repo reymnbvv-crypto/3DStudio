@@ -20,6 +20,15 @@ export function visit(
   scope: ReturnType<typeof instruments>,
 ) {
   const { model, fire, notes, hidden, small } = decor
+  let motor = true,
+    phase = 0
+  function displayModel(visible: boolean, dt: number) {
+    const mechanism = model.update(visible, dt)
+    if (mechanism) {
+      mechanism.state.angle = phase
+      mechanism.tick(0)
+    }
+  }
   const targets = { fire: true, lights: true, entry: false, terrace: false, window: false }
   let casement = 0
   const controls: Action[] = [...scope.actions]
@@ -78,9 +87,9 @@ export function visit(
       id: 'orbit',
       label: '桌上星軌儀運轉',
       object: model.root,
-      active: () => model.state.running,
+      active: () => motor,
       run: () => {
-        model.state.running = !model.state.running
+        motor = !motor
       },
     },
   )
@@ -121,6 +130,7 @@ export function visit(
       cue: 'pick',
       item: {
         object: model.root,
+        prepare: () => displayModel(true, 0),
         title: '桌上星軌儀',
         description: '銅輪驅動八條軌道。完整作品裡可以拆開機座、回轉時間，近看每一顆行星。',
         workId: 'orrery',
@@ -194,7 +204,7 @@ export function visit(
       at: [-5.054, 2.26, -5.904],
       range: 1.49,
       volume: 0.484,
-      gain: () => Number(model.state.running),
+      gain: () => Number(motor),
     },
   ]
   function outside(p: Position) {
@@ -230,9 +240,9 @@ export function visit(
     // 星軌儀在研究室內側。樓上和遠處不必提交每一片齒輪，時間仍繼續走。
     const p = camera.position
     const here = p.y < 5.2 && p.x < 3 && p.z < 9 && p.z > -12.1
-    model.root.visible = notes.visible = small.visible = here
-    if (here) model.tick(dt)
-    else if (model.state.running) model.state.angle += dt * model.state.speed
+    notes.visible = small.visible = here
+    if (motor) phase += dt * 0.67
+    displayModel(here, dt)
     fire.update(time, targets.fire)
   }
   function restore(s: SceneState) {
@@ -248,7 +258,8 @@ export function visit(
     casement = progress(s.leaf, targets.window)
     doors.entry = progress(s.front, targets.entry)
     doors.terrace = progress(s.back, targets.terrace)
-    model.restore({ running: s.motor !== false, angle: s.phase ?? 0, speed: 0.67 })
+    motor = s.motor !== false
+    phase = typeof s.phase === 'number' && Number.isFinite(s.phase) ? s.phase : 0
     apply()
   }
   function state(freeze = false) {
@@ -256,8 +267,8 @@ export function visit(
       ...climate.state,
       ...targets,
       ...scope.save(freeze),
-      motor: model.state.running,
-      phase: model.state.angle,
+      motor,
+      phase,
       ...(freeze ? { front: doors.entry, back: doors.terrace, leaf: casement } : {}),
     }
   }

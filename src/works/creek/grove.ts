@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { cos, instances, paint, random, sin, tau } from '../../engine/art'
+import { distances, partition } from '../../engine/regions'
 import { bank, dwelling, height, path } from './land'
 
 import { crossed, firMap, grassMap, type Tree } from '../../nature/foliage'
 export type { Tree } from '../../nature/foliage'
-export function grove(scene: T.Scene) {
+export function grove(scene: T.Object3D, lod: ReturnType<typeof distances>) {
   const r = random(382)
   const trees: Tree[] = []
   const add = (x: number, z: number, h: number, w: number) => {
@@ -62,7 +63,7 @@ export function grove(scene: T.Scene) {
     pines.castShadow = near
     pines.receiveShadow = false
     {
-      instances(
+      const trunks = instances(
         scene,
         new T.CylinderGeometry(0.39, 1, 1, 7),
         new T.MeshLambertMaterial({ color: '#69432c' }),
@@ -74,12 +75,15 @@ export function grove(scene: T.Scene) {
           c.setScalar(r() * 0.7 + 0.52)
         },
       )
+      trunks.name = near ? '近杉' : '遠杉'
+      const basic = new T.CylinderGeometry(0.39, 1, 1, 4, 1, true)
+      for (const cell of partition(trunks, near ? 22 : 21)) lod.add(cell, basic, 19)
     }
   }
   return nearby
 }
 
-export function undergrowth(scene: T.Scene) {
+export function undergrowth(scene: T.Object3D) {
   const r = random(912)
   const locations = []
   for (let j = 0; j < 8100; j++) {
@@ -108,7 +112,9 @@ export function undergrowth(scene: T.Scene) {
       c.setRGB(0.84 + r() * 0.15, 0.74 + r() * 0.24, 0.66 + r() * 0.31).multiplyScalar(0.6 + 0.64 * r())
     })
     grass.castShadow = false
-    clumps.push(grass)
+    grass.name = wild ? '野花' : '草叢'
+    if (wild) clumps.push(grass)
+    else clumps.push(...partition(grass, 16, 0.21))
   }
   return (factor: number) => {
     for (const g of clumps) g.count = Math.floor(g.instanceMatrix.count * factor)
@@ -116,7 +122,7 @@ export function undergrowth(scene: T.Scene) {
 }
 
 /** 初秋楓樹，每片葉叢使用帶透明遮罩的平面，枝幹為圓錐。 */
-export function maples(scene: T.Scene) {
+export function maples(scene: T.Object3D, lod: ReturnType<typeof distances>) {
   const rng = random(712)
   const texture = paint(384, 384, (c, w) => {
     c.translate(w / 2, w / 2)
@@ -188,6 +194,9 @@ export function maples(scene: T.Scene) {
   parts.castShadow = true
   parts.receiveShadow = true
   group.add(parts)
+  parts.name = '楓樹枝幹'
+  const simple = new T.CylinderGeometry(0.63, 1, 1, 4, 1, true)
+  for (const cell of partition(parts, 11)) lod.add(cell, simple, 18)
   const m = new T.MeshBasicMaterial({ side: T.DoubleSide, map: texture, alphaTest: 0.48 })
   instances(group, new T.PlaneGeometry(1, 1), m, points.length * 3, (i, obj, color) => {
     const p = points[Math.floor(i / 3)]

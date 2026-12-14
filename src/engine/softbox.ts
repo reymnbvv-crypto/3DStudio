@@ -1,10 +1,11 @@
 import * as T from 'three'
 import type { Context } from './artwork'
 
-/** 將燈箱和輪廓光繪製成 HDR 全景，保留黃銅的深色反射。 */
-export function studioHDR({ scene, onDispose }: Context) {
-  const width = 512,
-    height = 256
+const width = 512,
+  height = 256
+let panorama: Uint16Array | undefined
+
+function bake() {
   const data = new Uint16Array(width * height * 4)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -27,7 +28,13 @@ export function studioHDR({ scene, onDispose }: Context) {
       for (let c = 0; c < 4; c++) data[4 * (x + y * width) + c] = T.DataUtils.toHalfFloat(rgb[c])
     }
   }
-  const texture = new T.DataTexture(data, width, height, T.RGBAFormat, T.HalfFloatType)
+  return data
+}
+
+/** 只快取 1 MiB 的唯讀像素。各展間的 GPU 貼圖仍獨立釋放。 */
+export function studioHDR({ scene, onDispose }: Context) {
+  panorama ??= bake()
+  const texture = new T.DataTexture(panorama, width, height, T.RGBAFormat, T.HalfFloatType)
   texture.mapping = T.EquirectangularReflectionMapping
   texture.needsUpdate = true
   scene.environment = texture

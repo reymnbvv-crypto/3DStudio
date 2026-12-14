@@ -957,3 +957,30 @@
     height: 38px;
   }
 }
+
+.page-anchor {
+  scroll-margin-top: 20px;
+}
+.page-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-block: 25px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.page-turn select {
+  font: inherit;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--strong);
+}
+.page-turn .icon {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+}

@@ -11,6 +11,12 @@ export function createRenderer(canvas: HTMLCanvasElement, antialias = true) {
   renderer.shadowMap.type = T.PCFShadowMap
   return renderer
 }
+/** 每次載入使用獨立的畫布。換館時主動交還 WebGL context，避免依賴 GC 回收。 */
+export function releaseRenderer(renderer: T.WebGLRenderer) {
+  renderer.dispose()
+  if (!renderer.getContext().isContextLost() && renderer.extensions.has('WEBGL_lose_context'))
+    renderer.forceContextLoss()
+}
 export function placeCamera(camera: T.PerspectiveCamera, view: View, aspect: number) {
   camera.position.set(...view.eye)
   camera.up.set(0, 1, 0)
@@ -58,7 +64,15 @@ export function disposeTree(scene: T.Object3D) {
       assets.add(obj.shadow)
   })
   if (scene instanceof T.Scene && scene.background instanceof T.Texture) assets.add(scene.background)
-  for (const asset of assets) asset.dispose()
+  const images = new Set<ImageBitmap>()
+  for (const asset of assets) {
+    if (asset instanceof T.Texture && typeof ImageBitmap !== 'undefined') {
+      const list = Array.isArray(asset.image) ? asset.image : [asset.image]
+      for (const image of list) if (image instanceof ImageBitmap) images.add(image)
+    }
+    asset.dispose()
+  }
+  for (const image of images) image.close()
   scene.clear()
 }
 export interface Prepared {

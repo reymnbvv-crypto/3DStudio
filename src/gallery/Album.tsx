@@ -28,6 +28,7 @@ import {
 import { notify } from '../store'
 import { BackupButton } from '../backup/BackupButton'
 import { byId } from '../catalog'
+import { PageGrid } from './PageGrid'
 import './album.css'
 
 const stamp = (time: number) =>
@@ -344,18 +345,21 @@ export default function Album() {
         <BackupButton className="text-button" />
       </div>
       {photos.length > 0 ? (
-        <>
-          <div className="photo-roll">
-            {photos.map((item) => (
-              <Frame
-                key={item.id}
-                photo={item}
-                cover={covers[item.workId]?.id === item.id}
-                open={() => setId(item.id)}
-              />
-            ))}
-          </div>
-        </>
+        <PageGrid
+          className="photo-roll"
+          items={photos}
+          selected={idx}
+          key={JSON.stringify([selected, starred, category])}
+        >
+          {(item) => (
+            <Frame
+              key={item.id}
+              photo={item}
+              cover={covers[item.workId]?.id === item.id}
+              open={() => setId(item.id)}
+            />
+          )}
+        </PageGrid>
       ) : (
         <div className="empty">
           <Images size={46} strokeWidth={1.3} />

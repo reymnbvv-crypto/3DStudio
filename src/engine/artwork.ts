@@ -59,6 +59,8 @@ export interface Artwork {
   minDistance?: number
   world?: World
   actions?: Action[]
+  /** F3 編輯與離線統計時載入並保留所有分區。 */
+  pinSections?: (on: boolean) => void
   detail?: (level: 'low' | 'standard' | 'photo') => void
   tick?: (frame: Frame) => void
   /** 一般切換取目標狀態，攝影定格時另保存動態物件的當下角度。 */
