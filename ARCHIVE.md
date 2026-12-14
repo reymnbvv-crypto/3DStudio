@@ -95,3 +95,9 @@
 
 - 靜態合批保留索引，溪谷與高山草甸按區剔除，遠景降低面數，攝影恢復完整幾何。室內機械展件可按需載入，換館主動釋放 WebGL 環境。大廳與相簿每頁 24 件。
 - 45 項單元、30 項整合測試與 4 輪共 20 次換館檢查通過。詳見[效能測試](docs/PERFORMANCE.md)。
+
+## 第五階段 D｜模型與封面傳輸
+
+[8f0f993](https://github.com/reymnbvv-crypto/3DStudio/commit/8f0f993) 已推送到 main。[Pages 工作流程](https://github.com/reymnbvv-crypto/3DStudio/actions/runs/49219586963)部署後逐一核對 68 個公開檔案。
+
+- 建置時產生響應式封面與橫幅，按需無損壓縮內嵌 GLB。保留建模原檔與本機攝影封面。48 項單元和 12 項相關瀏覽器測試通過，詳見[效能測試](docs/PERFORMANCE.md)。

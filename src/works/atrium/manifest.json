@@ -11,8 +11,20 @@
   "modes": ["orbit", "fly", "photo", "walk"],
   "series": "初見之境",
   "related": ["observatory", "creek"],
-  "techniques": ["Blender 雕塑與 GLB 匯入", "階梯與樓板碰撞", "天窗光束", "實例化建築構件"],
+  "techniques": [
+    "Blender 雕塑與 GLB 匯入",
+    "階梯與樓板碰撞",
+    "天窗光束",
+    "實例化建築構件",
+    "三軸材質投射",
+    "版畫壁燈與夜展"
+  ],
   "history": [
+    {
+      "date": "2026-12-14",
+      "version": "1.0.0",
+      "summary": "新增夕照和夜展，版畫與雕塑各有燈光。可更換四款雕塑表面並指定旋轉角度。"
+    },
     {
       "date": "2026-12-14",
       "version": "1.0.0",

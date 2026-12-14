@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { ball, batch, box, cos, cyl, group, mat, mesh, pipe, sin, tau } from '../../engine/art'
-import { dialMap, lidMap } from './engraving'
+import { gearRim, shaft, screw } from '../mechanics'
+import { initialSeconds, pitch, trainLayout } from './train'
+import { dialMap, lidMap, plateMap } from './engraving'
 
 const metal = (color: string, roughness = 0.235) => mat(color, roughness, 0.91)
 function disc(p: T.Object3D, m: T.Material, r: number, z: number, h = 0.012, x = 0, y = 0, n = 128) {
@@ -22,30 +24,48 @@ function wheel(
   r: number,
   teeth: number,
   spokes = 6,
+  fitted = false,
 ) {
   const g = group(p, x, y, z)
-  const band = new T.Shape()
-  band.absarc(0, 0, r * 0.94, 0, tau, false)
-  const hole = new T.Path()
-  hole.absarc(0, 0, r * 0.77, 0, tau, true)
-  band.holes.push(hole)
-  const rim = new T.ExtrudeGeometry(band, {
-    curveSegments: 32,
-    depth: 0.008,
-    bevelThickness: 0.0015,
-    bevelSize: 0.001,
-    bevelSegments: 1,
-  })
-  mesh(g, rim, brass, 0, 0, -0.004)
-  ring(g, brass, r * 0.8, 0.002, 0.004, 0, 0, 64)
+
+  if (fitted) {
+    const rim = gearRim(teeth, r, 0.014, r * 0.217, false)
+      .rotateX(Math.PI / 2)
+      .rotateZ(Math.PI / 2)
+    mesh(g, rim, brass)
+    ring(g, brass, r * 0.821, 0.002, 0.007, 0, 0, 64)
+  } else {
+    const band = new T.Shape()
+    band.absarc(0, 0, r * 0.94, 0, tau, false)
+    const hole = new T.Path()
+    hole.absarc(0, 0, r * 0.77, 0, tau, true)
+    band.holes.push(hole)
+    const rim = new T.ExtrudeGeometry(band, {
+      curveSegments: 32,
+      depth: 0.008,
+      bevelThickness: 0.0015,
+      bevelSize: 0.001,
+      bevelSegments: 1,
+    })
+    mesh(g, rim, brass, 0, 0, -0.004)
+    ring(g, brass, r * 0.8, 0.002, 0.004, 0, 0, 64)
+    for (let i = 0; i < teeth; i++) {
+      const a = (i * tau) / teeth
+      box(
+        g,
+        brass,
+        r * 0.072,
+        (r * 2.7) / teeth,
+        0.008,
+        r * 0.96 * cos(a),
+        r * 0.96 * sin(a),
+        0,
+      ).rotation.z = a
+    }
+  }
   disc(g, brass, r * 0.24, 0, 0.012, 0, 0, 32)
   disc(g, steel, r * 0.16, 0.012, 0.008, 0, 0, 24)
   ball(g, red, r * 0.096, 0, 0, 0.015).scale.z = 0.55
-  for (let i = 0; i < teeth; i++) {
-    const a = (i * tau) / teeth
-    box(g, brass, r * 0.072, (r * 2.7) / teeth, 0.008, r * 0.96 * cos(a), r * 0.96 * sin(a), 0).rotation.z =
-      a
-  }
   for (let i = 0; i < spokes; i++) {
     const a = (i * tau) / spokes
     box(g, brass, r * 0.65, r * 0.072, 0.007, r * 0.49 * cos(a), r * 0.49 * sin(a), 0).rotation.z = a
@@ -88,9 +108,11 @@ export function makeWatch(parent: T.Object3D, detail = true) {
     ruby = mat('#8e1231', 0.15, 0.24)
   const glow = mat('#f9edca', 0.34, 0.2, { emissive: 0xa48038, emissiveIntensity: 0.3 })
   const body = group(parent)
+  body.name = detail ? '時光之心' : '旅行懷錶'
   const resolution = detail ? 2048 : 512
   const outer = lidMap(true, resolution)
   const shell = group(body)
+  shell.name = '錶殼與面盤'
   // 外殼、滾花與錶圈
   disc(shell, bronze, 0.994, 0, 0.253)
   for (const z of [-0.114, 0.114]) {
@@ -159,6 +181,9 @@ export function makeWatch(parent: T.Object3D, detail = true) {
   const hours = hand(body, gold, glow, 0.474, 0.04, 0.183)
   const minutes = hand(body, light, glow, 0.726, 0.029, 0.198)
   const seconds = group(body, 0, 0, 0.223)
+  hours.name = '時針'
+  minutes.name = '分針'
+  seconds.name = '秒針'
   box(seconds, light, 0.008, 1.013, 0.004, 0, 0.272, 0)
   ring(seconds, light, 0.032, 0.005, 0, 0, -0.194, 24)
   disc(shell, gold, 0.061, 0.209, 0.048)
@@ -186,6 +211,7 @@ export function makeWatch(parent: T.Object3D, detail = true) {
     glass.castShadow = false
   }
   // 兩面嵌花錶蓋，前蓋開啟時內面朝外。
+  const inlays = [dial.material]
   const hinge = group(body, -0.976, 0, 0.167)
   const lid = group(hinge, 0.976, 0, 0)
   disc(lid, gold, 0.967, 0.13, 0.062)
@@ -202,7 +228,10 @@ export function makeWatch(parent: T.Object3D, detail = true) {
       0,
       z + facing * 0.002,
     )
-    if (facing === -1) inset.rotation.y = Math.PI
+    if (facing === -1) {
+      inset.rotation.y = Math.PI
+      inlays.push(inset.material)
+    }
   }
   if (detail) {
     for (let i = 0; i < 96; i++) {
@@ -213,17 +242,44 @@ export function makeWatch(parent: T.Object3D, detail = true) {
   for (const i of [-1, 0, 1]) cyl(hinge, i ? gold : bronze, 0.045, 0.127, 0, i * 0.13, 0)
   // 背面機芯與固定夾板
   const back = group(body)
+  back.name = '背面機芯'
   back.rotation.y = Math.PI
+  if (detail) {
+    const plate = mesh(
+      back,
+      new T.CircleGeometry(0.813, 128),
+      mat('white', 0.45, 0.63, { map: plateMap(trainLayout) }),
+      0,
+      0,
+      0.144,
+    )
+    plate.name = '魚鱗紋底板'
+    plate.castShadow = false
+    ring(back, bronze, 0.663, 0.003, 0.147)
+    ring(back, light, 0.715, 0.003, 0.147)
+  }
   disc(back, dark, 0.867, 0.137)
   ring(back, light, 0.816, 0.009, 0.161)
-  const gears = [
-    [-0.24, 0.28, 0.355, 58, 1],
-    [0.291, 0.262, 0.187, 31, -1.87],
-    [0.095, -0.177, 0.302, 50, 1.16],
-    [-0.417, -0.252, 0.22, 36, -1.61],
-    [0.493, -0.079, 0.121, 20, -2.9],
-    [0.4, -0.49, 0.149, 25, -2.32],
-  ].map(([x, y, r, n, speed]) => ({ g: wheel(back, gold, steel, ruby, x, y, 0.17, r, n), speed }))
+  const bridges = group(back)
+  bridges.name = '機芯夾板'
+  const gears = trainLayout.map(({ x, y, teeth, angle, ratio, layer }, i) => {
+    const g = wheel(back, gold, steel, ruby, x, y, 0.17, pitch * teeth, teeth, 6, true)
+    g.name = '輪軸 ' + (i + 1) + ' · ' + teeth + ' 齒'
+    const spindle = group(back, x, y, 0.141)
+    spindle.rotation.x = Math.PI / 2
+    if (detail) {
+      disc(back, bronze, 0.035, 0.148, 0.006, x, y, 24)
+      ring(back, light, 0.035, 0.003, 0.153, x, y, 28)
+    }
+    const travel = 0.19 * layer
+    if (detail) {
+      shaft(spindle, steel, bronze, 0.015, 0, travel / 2, 0, travel)
+      screw(spindle, light, dark, 0.013, 0, travel, 0, i * 0.57)
+      batch(spindle)
+    }
+    spindle.visible = false
+    return { g, spindle, angle, ratio, travel }
+  })
   if (detail) {
     for (let i = 0; i < 16; i++) {
       const a = (tau * (i + 0.5)) / 16
@@ -233,28 +289,41 @@ export function makeWatch(parent: T.Object3D, detail = true) {
       disc(back, steel, 0.032, 0.172, 0.012, x, y, 24)
       box(back, dark, 0.051, 0.006, 0.004, x, y, 0.18).rotation.z = a
     }
-    for (const points of [
-      [
-        [-0.75, 0.08, 0.193],
-        [-0.48, 0.257, 0.193],
-        [-0.24, 0.28, 0.193],
-      ],
-      [
-        [0.14, 0.73, 0.193],
-        [0.13, 0.49, 0.193],
-        [0.291, 0.262, 0.193],
-      ],
-      [
-        [0.13, -0.747, 0.193],
-        [0.09, -0.445, 0.193],
-        [0.095, -0.177, 0.193],
-      ],
-    ] as [number, number, number][][]) {
-      pipe(back, bronze, 0.048, points, 24).scale.z = 0.97
-      const [x, y] = points[2]
-      disc(back, light, 0.076, 0.193, 0.038, x, y, 32)
-      ball(back, ruby, 0.038, x, y, 0.215).scale.z = 0.5
+    for (const [index, baseX, baseY, bendX, bendY] of [
+      [0, -0.75, 0.08, -0.48, 0.32],
+      [1, 0.14, 0.73, 0.13, 0.46],
+      [3, 0.13, -0.747, 0.09, -0.445],
+    ]) {
+      const { x, y } = trainLayout[index]
+      pipe(
+        bridges,
+        bronze,
+        0.032,
+        [
+          [baseX, baseY, 0.205],
+          [bendX, bendY, 0.205],
+          [x, y, 0.205],
+        ],
+        24,
+      ).scale.z = 0.97
+      disc(bridges, light, 0.061, 0.218, 0.034, x, y, 48)
+      ring(bridges, bronze, 0.051, 0.004, 0.235, x, y, 40)
+      ball(bridges, ruby, 0.036, x, y, 0.236).scale.z = 0.5
+      const head = group(bridges, baseX, baseY, 0.205)
+      head.rotation.x = Math.PI / 2
+      cyl(head, bronze, 0.045, 0.075, 0, -0.002, 0, 32)
+      screw(head, steel, dark, 0.032, 0, 0.039, 0, index * 0.81)
     }
+    batch(bridges)
+  }
+  function separate(amount: number) {
+    const f = detail ? T.MathUtils.clamp(amount, 0, 1) : 0
+    for (const part of gears) {
+      part.g.position.z = 0.17 + part.travel * f
+      part.spindle.visible = f > 0.001
+      part.spindle.scale.y = f + 0.029 / part.travel
+    }
+    bridges.position.z = 0.755 * f
   }
   // 後蓋鉸鏈
   const rearHinge = group(body, 0.978, 0, -0.159)
@@ -280,14 +349,22 @@ export function makeWatch(parent: T.Object3D, detail = true) {
     const k = snap ? 1 : 1 - Math.exp(-dt * 6)
     hinge.rotation.y = T.MathUtils.lerp(hinge.rotation.y, state.front ? 2.5 : 0, k)
     rearHinge.rotation.y = T.MathUtils.lerp(rearHinge.rotation.y, state.rear ? 2.44 : 0, k)
-    const t = 10 * 3600 + 9 * 60 + 29 + time
+    const t = initialSeconds + time
     seconds.rotation.z = (-t * tau) / 60
     minutes.rotation.z = (-t * tau) / 3600
     hours.rotation.z = (-t * tau) / 43200
     escapement.rotation.z = -Math.floor(time * 6) * 0.105
     balance.rotation.z = 0.73 * sin(time * 16)
-    for (const { g, speed } of gears) g.rotation.z = time * 0.23 * speed
+    for (const { g, angle, ratio } of gears) g.rotation.z = angle + time * 0.23 * ratio
   }
   update(0, 0, true)
-  return { body, hinge, rearHinge, state, update }
+  return {
+    body,
+    hinge,
+    rearHinge,
+    state,
+    update,
+    separate,
+    materials: { gold, light, bronze, steel, inlays },
+  }
 }

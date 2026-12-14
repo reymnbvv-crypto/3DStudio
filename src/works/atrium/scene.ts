@@ -1,18 +1,6 @@
 import * as T from 'three'
-import { beam } from '../../engine/beams'
-import {
-  batch,
-  box,
-  cyl,
-  group,
-  mat,
-  mesh,
-  shadow,
-  paint,
-  shadowMap,
-  studioLighting,
-  sunlight,
-} from '../../engine/art'
+import { exhibition } from './exhibition'
+import { batch, box, cyl, group, mat, mesh, shadow, paint, shadowMap } from '../../engine/art'
 import { noiseTexture, timber } from '../../engine/surfaces'
 import { loadModel } from '../../engine/model'
 import echo from './echo.glb?studio'
@@ -27,14 +15,6 @@ const build: Build = async (ctx) => {
   const sculpture = (await loadModel(ctx, echo)).scene
   sculpture.position.set(0.32, 0.7, -0.58)
   sculpture.rotation.y = -0.31
-  scene.background = new T.Color('#b0cee6')
-  scene.add(new T.HemisphereLight('#e6f3ff', '#ffe0ad', 0.36))
-  const sun = sunlight(scene, [6.1, 15, -6.3], '#ffebce', 6.76, 11)
-  sun.shadow.normalBias = 0.009
-  // 依天窗格柵和太陽方向配置散射體，避免穿越實心的樓板。
-  for (const z of [-3.6, -2.4, 0])
-    beam(scene, [3.27, 8.42, z], [-0.28, -0.38, z + 3.69], 0.59, '#ffe8bf', 0.043)
-  studioLighting(ctx, 0.31)
   report(0.49, '設置展間燈光')
   const rough = noiseTexture(421, 512)
   const stoneMap = paint(512, 512, (c, w, h) => {
@@ -170,16 +150,8 @@ const build: Build = async (ctx) => {
     0.024,
     0,
   ).rotation.x = -Math.PI / 2
-  const spot = new T.SpotLight('#ffdcad', 82, 12, 0.51, 0.7)
-  spot.position.set(-2, 6.95, 2.5)
-  spot.target.position.set(0.35, 2.45, -0.59)
-  scene.add(spot, spot.target)
-  const state = { lights: true, spin: true }
-  let cheap = false
-  const update = () => {
-    warm.emissiveIntensity = state.lights ? 2.1 : 0
-    spot.intensity = state.lights ? 82 : 0
-  }
+  const display = exhibition(ctx, sculpture, studies, concrete, marble, warm)
+  const { state, update } = display
   const close: View = { name: '回聲', eye: [-1.13, 1.45, 4.49], at: [0.25, 2.39, -0.6], fov: 49 }
   const main: View = { name: '中庭', eye: [-2.58, 1.64, 6.93], at: [0.53, 2.77, -1.09], fov: 55 }
   const world = atriumWorld()
@@ -211,6 +183,8 @@ const build: Build = async (ctx) => {
       close,
       { name: '樓梯', eye: [3.93, 1.67, 5.61], at: [4.61, 3.12, -2.7], fov: 61 },
       { name: '迴廊', eye: [2.32, 5.73, -5.06], at: [0, 2.13, 0.39], fov: 63 },
+      { name: '日晷系列', eye: [-4.01, 1.83, 2.13], at: [-6.78, 2.16, -0.27], fov: 52 },
+      { name: '交織的曲面', eye: [2.39, 1.94, 1.01], at: [0.61, 2.91, -0.48], fov: 37 },
     ],
     hero: { ...main, eye: [-2.78, 1.48, 7.15], at: [-3.08, 2.67, -1], fov: 42 },
     cover: { ...main, eye: [-2.2, 1.46, 7.07], at: [1, 2.71, -1.17], fov: 51 },
@@ -237,24 +211,11 @@ const build: Build = async (ctx) => {
         },
       },
     ],
-    detail: (level) => {
-      cheap = level === 'low'
-      sun.shadow.needsUpdate = true
-    },
-    tick: ({ dt }) => {
-      if (state.spin) {
-        sculpture.rotation.y += 0.121 * dt
-        if (!cheap && dt > 0) sun.shadow.needsUpdate = true
-      }
-    },
+    parameters: display.parameters,
+    detail: display.detail,
+    tick: display.tick,
     state: () => ({ ...state, angle: sculpture.rotation.y }),
-    restore: (s) => {
-      state.spin = s.spin !== false
-      state.lights = s.lights !== false
-      if (typeof s.angle === 'number') sculpture.rotation.y = s.angle
-      sun.shadow.needsUpdate = true
-      update()
-    },
+    restore: display.restore,
   }
 }
 export default build

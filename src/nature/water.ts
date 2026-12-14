@@ -65,13 +65,16 @@ export function water(ctx: Context, options: WaterOptions = {}) {
      float b=noise(p*vec2(4.,18.)+vec2(t*.21,-t*1.64))-.5;
      float c=noise(p*vec2(8.,33.)-vec2(t*.74,t*2.6))-.5;
      vec2 wave=vec2(b-.2*c, a+b*.63+c*.4);
+     if(flow==0)wave*=1.+(wind-.35)*.9;
      if(flow==1)wave=vec2(.53*b+.2*c,.17*a+.49*b-.08*c)*(.12+wind*1.95);
      if(flow==2)wave+=vec2(sin(.65*p.x+1.6*p.y+t),cos(p.y*3.-t*1.3))*(.24+wind*.62);
      if(drizzle>.0){
        vec2 cell=p*2.8;
-       float age=fract(t*1.75+hash(floor(cell)));
-       vec2 q=fract(cell)-.5;
-       float h=length(q)-age*.48;
+       float stepTime=t*1.75+hash(floor(cell));
+       float age=fract(stepTime);
+       vec2 seed=floor(cell)+floor(stepTime);
+       vec2 q=fract(cell)-.5+.32*(vec2(hash(seed),hash(seed-9.1))-.5);
+       float h=length(q)-age*.36;
        wave+=drizzle*q*exp(-h*h*610.)*(1.-age)*3.;
      }
      vec2 uv=reflection.xy/reflection.w;
@@ -80,12 +83,13 @@ export function water(ctx: Context, options: WaterOptions = {}) {
      vec3 dir=normalize(cameraPosition-world);
      float fresnel=.23+.72*pow(1.-clamp(dir.y+.12*a,0.,1.),2.);
      vec3 bed=vec3(.029,.116,.096)*(.48+noise(p*2.)*.5+b*.42);
+     if(flow==0)bed*=.14+.86*sunPower;
      if(flow!=0)bed=(flow==1?vec3(.028,.113,.115):vec3(.01,.055,.124))*(.31+.68*sunPower+.25*c);
      vec3 col=mix(bed,mirror*vec3(.83,.96,1.),fresnel);
      vec3 ray=reflect(-dir,normalize(vec3(wave.x*.18,1.,wave.y*.24)));
      float light=max(dot(ray,normalize(direction)),0.);
      col+=sunPower*vec3(1.,.74,.34)*(pow(light,160.)*.32+pow(light,1100.)*3.4);
-     col+=smoothstep(.61,.76,a+b*.5+c*.31)*.054;
+     col+=smoothstep(.61,.76,a+b*.5+c*.31)*.054*(.24+.76*sunPower);
      gl_FragColor=vec4(col,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>

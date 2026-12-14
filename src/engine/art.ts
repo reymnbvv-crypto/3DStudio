@@ -151,7 +151,7 @@ export function batch(parent: T.Object3D, mergeWindowPanes = false) {
   }
 }
 export function sunlight(
-  scene: T.Scene,
+  scene: T.Object3D,
   position: XYZ,
   color: string,
   power: number,
@@ -220,10 +220,10 @@ export const shadowMap = () =>
     c.fillStyle = gradient
     c.fillRect(0, 0, 128, 128)
   })
-export function instances(
+export function instances<M extends T.Material>(
   parent: T.Object3D,
   g: T.BufferGeometry,
-  m: T.Material,
+  m: M,
   count: number,
   make: (index: number, object: T.Object3D, color: T.Color) => void,
 ) {

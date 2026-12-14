@@ -8,7 +8,7 @@ export interface Shelter {
   max: XYZ
 }
 /** 以公尺為單位的相機周圍粒子。渲染分塊共用世界座標與亂數種子，避免接縫。 */
-export function air(scene: T.Scene, roofs: Shelter[] = [], seed = 937) {
+export function air(scene: T.Object3D, roofs: Shelter[] = [], seed = 937) {
   const rng = random(seed)
   const geometry = new T.InstancedBufferGeometry()
   geometry.setIndex([0, 1, 2, 0, 2, 3])
@@ -64,8 +64,8 @@ export function air(scene: T.Scene, roofs: Shelter[] = [], seed = 937) {
        vec2 span=vec2(.019);
        if(typeId==5){
          offset+=vec3(t*(wind*4.3+.21),-t*(10.+seed.z*4.),0.);
-         span=vec2(.009,.194);
-         fade=.51;
+         span=vec2(.013,.214);
+         fade=.67;
        }else if(typeId==6){
          offset+=vec3(t*wind*1.63+v*.22,-t*(.87+seed.z*.54),cos(t*.64+a)*.18);
          span=vec2(.021+seed.y*.028);
@@ -107,7 +107,7 @@ export function air(scene: T.Scene, roofs: Shelter[] = [], seed = 937) {
        }else if(typeId==3||typeId==4){
          k=1.-smoothstep(.02,.26,abs(vUv.x)+abs(vUv.y)*.53-.51);
          color=typeId==3?mix(vec3(.3,.066,.008),vec3(.98,.37,.01),shade):vec3(.95,.58,.78);
-       }else if(typeId==5){ k*=.66; color=vec3(.46,.66,.88); }
+       }else if(typeId==5){ k*=.76; color=vec3(.62,.77,1.); }
        if(typeId>2)color*=.38+.8*day;
        gl_FragColor=vec4(color,k*alpha);
        #include <tonemapping_fragment>

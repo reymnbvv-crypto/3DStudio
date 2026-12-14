@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { batch, box, cyl, group, mat, mesh, paint, random, shadow, shadowMap, vec } from '../../engine/art'
 import type { Build, View } from '../../engine/artwork'
-import { softbox } from './lighting'
+import { stageLights } from './lighting'
+import { movement } from './movement'
+import { finishing } from './finishing'
 import { makeWatch } from '../../models/watch/watch'
 
 function plinth(parent: T.Object3D) {
@@ -24,7 +26,7 @@ function plinth(parent: T.Object3D) {
   shadow(g, ao, 3, 1.95, 0, -1.167, -0.1, 0.95)
   shadow(g, ao, 5.75, 3.1, 0, -1.165, -0.43, 0.8)
   batch(g)
-  return g
+  return { base: g, stand: brass }
 }
 function chain(parent: T.Object3D) {
   const g = group(parent)
@@ -60,19 +62,31 @@ function chain(parent: T.Object3D) {
   }
   links.castShadow = true
   g.add(links)
-  return g
+  return { links: g, chain: links.material }
 }
 const build: Build = (ctx) => {
   const { scene } = ctx
   ctx.report(0.25, '雕刻錶盤')
   scene.background = new T.Color('#080e19')
   scene.fog = new T.FogExp2('#0a1120', 0.032)
-  softbox(ctx)
+  const lights = stageLights(ctx)
+  const drive = movement()
   const watch = makeWatch(scene)
   watch.state.rear = false
   watch.update(0, 0, true)
-  const base = plinth(scene),
-    links = chain(scene)
+  const { base, stand } = plinth(scene)
+  const { links, chain: metal } = chain(scene)
+  const look = finishing(watch, stand, metal)
+  let separation = 0
+  function spread(n: number) {
+    separation = n
+    links.visible = base.visible && n === 0
+    if (n > 0) {
+      watch.state.rear = true
+      watch.rearHinge.rotation.y = 2.44
+    }
+    watch.separate(n * 0.01)
+  }
   const map = paint(512, 512, (c, w, h) => {
     const rnd = random(45)
     c.fillStyle = '#1e3041'
@@ -101,27 +115,23 @@ const build: Build = (ctx) => {
   )
   wall.receiveShadow = false
   wall.castShadow = false
-  const key = new T.DirectionalLight('#ffe9c4', 1.33)
-  key.position.set(4, 7, 3)
-  const kicker = new T.PointLight('#80b6ff', 21)
-  kicker.position.set(1, 2, -4)
-  const edge = new T.PointLight('#ffc287', 6)
-  edge.position.set(-3, 0.5, 0.9)
-  scene.add(key, kicker, edge)
   const front: View = { name: '錶盤全貌', eye: [0.9, 0.76, 4.65], at: [-0.42, 0.1, 0], fov: 37 }
   const macro: View = { name: '擺輪特寫', eye: [0.46, -0.44, 1.04], at: [0, -0.255, 0.18], fov: 35 }
   const rear: View = { name: '背面機芯', eye: [-0.75, 0.38, -3.56], at: [0.18, 0, 0], fov: 42 }
   ctx.report(0.72, '組裝精密機芯')
   return {
     onView: (index) => {
-      watch.state.rear = index === 2
-      watch.state.front = index !== 2
+      watch.state.rear = index === 2 || index >= 4
+      watch.state.front = !watch.state.rear
+      spread(index === 5 ? 100 : 0)
     },
     views: [
       front,
       macro,
       rear,
       { name: '星軌錶蓋', eye: [-0.61, 0.69, 2.47], at: [-1.52, 0, -0.25], fov: 42 },
+      { name: '輪齒嚙合', eye: [-0.48, 0.66, -0.96], at: [-0.052, 0.247, -0.17], fov: 34 },
+      { name: '機芯分解', eye: [-2.28, 0.43, -2.99], at: [0.09, 0.15, -0.47], fov: 46 },
     ],
     cover: { name: '封面', eye: [1.22, 1.32, 3.13], at: [-0.11, 0.23, 0], fov: 32, roll: -0.29 },
     hero: { name: '橫幅', eye: [1.77, 0.85, 3.46], at: [-1.38, 0.06, 0.41], fov: 31, roll: -0.25 },
@@ -144,7 +154,10 @@ const build: Build = (ctx) => {
         label: '後錶蓋',
         object: watch.rearHinge,
         active: () => watch.state.rear,
-        run: () => (watch.state.rear = !watch.state.rear),
+        run: () => {
+          if (watch.state.rear) spread(0)
+          watch.state.rear = !watch.state.rear
+        },
         focus: rear,
       },
       {
@@ -153,23 +166,53 @@ const build: Build = (ctx) => {
         object: base,
         active: () => base.visible,
         run: () => {
-          base.visible = links.visible = !base.visible
+          base.visible = !base.visible
+          links.visible = base.visible && separation === 0
         },
       },
     ],
-    tick: ({ time, dt }) => watch.update(time, dt),
+    parameters: [
+      ...drive.parameters,
+      {
+        kind: 'range',
+        label: '背面機芯分解',
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: '%',
+        photo: true,
+        get: () => separation,
+        set: spread,
+        presets: { 組裝: 0, 分解: 100 },
+      },
+      ...look.controls,
+      lights.control,
+    ],
+    tick: ({ time, dt }) => watch.update(drive.tick(time), dt),
     state: (freeze) => ({
       ...watch.state,
+      ...drive.save(),
+      ...look.save(),
+      ...lights.save(),
+      separation,
       stand: base.visible,
       ...(freeze && { frontAngle: watch.hinge.rotation.y, rearAngle: watch.rearHinge.rotation.y }),
     }),
     restore: (state) => {
       watch.state.front = state.front !== false
       watch.state.rear = Boolean(state.rear)
-      base.visible = links.visible = state.stand !== false
+      base.visible = state.stand !== false
+      drive.restore(state)
+      look.restore(state)
+      lights.restore(state)
+      spread(
+        typeof state.separation === 'number' && Number.isFinite(state.separation)
+          ? T.MathUtils.clamp(state.separation, 0, 100)
+          : 0,
+      )
       watch.update(0, 0, true)
       if (typeof state.frontAngle === 'number') watch.hinge.rotation.y = state.frontAngle
-      if (typeof state.rearAngle === 'number') watch.rearHinge.rotation.y = state.rearAngle
+      if (!separation && typeof state.rearAngle === 'number') watch.rearHinge.rotation.y = state.rearAngle
     },
   }
 }

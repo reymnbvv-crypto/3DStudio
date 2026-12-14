@@ -81,6 +81,7 @@ export function keepsakes(scene: T.Scene, state: { lights: boolean; door: boolea
       zones: ['cabin'],
       item: {
         object: travel.root,
+        workId: 'horology',
         prepare: () => travel.update(true, 0),
         title: '旅人的懷錶',
         description:

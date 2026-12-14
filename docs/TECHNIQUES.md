@@ -52,9 +52,12 @@ export default build
 
 - [天候](../src/nature/weather.ts)的時刻以小時表示。風力、霧氣使用 0 至 100。天氣、飄散物的索引依序對應 `skies` 和 `particles`。`readWeather` 可整理缺值和範圍。時間循環每 4 分鐘走完一天。
 - [戶外光](../src/nature/outdoors.ts)整合[天穹](../src/nature/sky.ts)、日月主光、半球光、指數霧和[粒子](../src/nature/particles.ts)。用 `span` 控制陰影半寬，`target` 移動中心，`azimuth` 以弧度改變日照方向。`shelters` 的世界座標包圍盒可排除室內雨雪或飄散物。
+- 需要兩組天空時，傳入 `parent` 群組並自行切換 `scene.fog`。見[溪谷的舊作與新天空](../src/works/creek/seasons.ts)。[雨雪表面](../src/nature/coating.ts)的 `surface` 用世界位置、法線與避雨區決定濕潤或覆雪程度，`foliage` 讓實例化林木和陰影用同一組風場。雪在切換天候時即時顯示，沒有累積厚度。
 - [山巒](../src/nature/ridges.ts)以三層封閉山帶包圍場地。[植被](../src/nature/garden.ts)用 `conifers` 和 `meadow` 批次建立樹木、野花和草。草地回傳的函式接受 0 至 1 的顯示比例。使用固定種子讓重拍的位置一致。
 - [水面](../src/nature/water.ts)的 `kind` 依序為溪流、湖泊及海面。平面反射會多繪製一次場景，靜止時可共用結果。若場景不需要反射，將 `reflected.value` 設為 false。拍攝分塊時以整張的視錐決定反射。
 - [程序材質](../src/engine/materials.ts)的 `finishes` 按需產生 12 種表面。相同零件可共用材質，紋理在裝置上生成。玻璃和水晶採半透明加高光，沒有逐像素折射。可搭配[程序 HDR 燈箱](../src/engine/softbox.ts)。已掛載的網格與材質交由場景回收，額外的渲染目標或未掛載的備用材質需用 `ctx.onDispose` 回收。
+- [三軸投射](../src/engine/projection.ts)可直接用於沒有 UV 的靜態網格，例如 `triplanar(finishes.steel(), 1.4)`。三個方向依模型法線混合紋理，沿模型局部座標取樣。詳見[替換雕塑表面](../src/works/atrium/echo.ts)。[展場燈光](../src/works/atrium/exhibition.ts)將版畫壁燈投影在牆面和畫布上，集中照明另用聚光燈。
+- [共用齒相](../src/models/gearing.ts)與[懷錶軸位](../src/models/watch/train.ts)用齒數推算六輪的節圓、速比與相位。分解時輪組沿原軸分層展開，開啟後蓋並暫時隱藏錶鏈。可調整分解比例、轉速與方向。這些是幾何演示，未模擬摩擦與發條動力。
 - [作品介面](../src/engine/artwork.ts)的 `parameters` 支援範圍、選項與開關。保持標籤唯一。畫面使用時呼叫 `get` 及 `set`，作品自行定義資料的保存與還原。步行時可從手記的「調整場景」操作。
 
 ## 光影與效能

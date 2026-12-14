@@ -3,9 +3,10 @@ import { distances, partition, tiledGround } from '../../engine/regions'
 import { sin, cos, random, instances } from '../../engine/art'
 import { noiseTexture } from '../../engine/surfaces'
 
+import type { Coating } from '../../nature/coating'
 import { ease, bend, width, height, dwelling, path } from './land'
 import { circle, type Collider } from '../../explore/world'
-export function terrain(scene: T.Object3D, lod: ReturnType<typeof distances>) {
+export function terrain(scene: T.Object3D, lod: ReturnType<typeof distances>, coat: Coating) {
   const rng = random(163)
   const g = new T.PlaneGeometry(100, 100, 188, 188).rotateX(-Math.PI / 2)
   const pos = g.getAttribute('position')
@@ -25,7 +26,13 @@ export function terrain(scene: T.Object3D, lod: ReturnType<typeof distances>) {
   g.computeVertexNormals()
   const map = noiseTexture()
   map.repeat.set(24, 24)
-  tiledGround(scene, g, new T.MeshLambertMaterial({ map, vertexColors: true }), lod, [0, 46, 94, 142, 188])
+  tiledGround(
+    scene,
+    g,
+    coat.surface(new T.MeshLambertMaterial({ map, vertexColors: true })),
+    lod,
+    [0, 46, 94, 142, 188],
+  )
   const boulders: Collider[] = []
   const rock = new T.IcosahedronGeometry(1, 1)
   const rockColors = new Float32Array(rock.attributes.position.count * 3)
@@ -43,7 +50,7 @@ export function terrain(scene: T.Object3D, lod: ReturnType<typeof distances>) {
   }
   rock.setAttribute('color', new T.BufferAttribute(rockColors, 3))
   rock.computeVertexNormals()
-  const stone = new T.MeshLambertMaterial({ vertexColors: true })
+  const stone = coat.surface(new T.MeshLambertMaterial({ vertexColors: true }))
   const field = instances(scene, rock, stone, 735, (i, obj, c) => {
     let x, z, r
     if (i < 535) {

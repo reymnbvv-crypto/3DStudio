@@ -1,4 +1,5 @@
 import { cos, sin, paint, random, tau } from '../../engine/art'
+import { pitch } from './train'
 
 type Brush = CanvasRenderingContext2D
 const gold = '#f4d79b'
@@ -151,5 +152,56 @@ export function lidMap(front: boolean, size = 2048) {
     ring(c, 118)
     c.fillStyle = gold
     star(c, 98, 16)
+  })
+}
+
+/** 魚鱗紋底板。每一圈窩紋由弧線組成，在軸心周圍保留刻線。 */
+export function plateMap(axles: readonly { x: number; y: number; teeth: number }[]) {
+  return paint(1024, 1024, (c, w, h) => {
+    const rng = random(639)
+    c.fillStyle = '#102033'
+    c.fillRect(0, 0, w, h)
+    c.translate(w / 2, h / 2)
+    for (let j = -12; j <= 12; j++)
+      for (let i = -12; i <= 12; i++) {
+        c.save()
+        c.translate(i * 49 + (j % 2) * 25, j * 43)
+        const tan = c.createLinearGradient(-25, -28, 20, 36)
+        tan.addColorStop(0, '#13263b')
+        tan.addColorStop(0.47, '#374960')
+        tan.addColorStop(1, '#092032')
+        c.fillStyle = tan
+        c.beginPath()
+        c.arc(0, 0, 37, 0, tau)
+        c.fill()
+        for (let k = 0; k < 19; k++) ring(c, 2 * k + 1, 0.7, rng() > 0.5 ? '#bddfff24' : '#00021538')
+        c.restore()
+      }
+    for (const r of [403, 409, 449, 494, 502]) ring(c, r, 2, '#cab473a8')
+    const scale = 512 / 0.813
+    c.font = '19px Georgia, serif'
+    c.textAlign = 'center'
+    c.fillStyle = gold
+    for (const { x, y, teeth } of axles) {
+      c.save()
+      c.translate(x * scale, -y * scale)
+      ring(c, 25, 1, '#f1d78eae')
+      ring(c, 30, 1.4, '#f1d78eae')
+      ring(c, teeth * scale * pitch, 1.6, '#d8a7686b')
+      c.fillText(String(teeth) + ' T', 0, -38)
+      c.restore()
+    }
+    c.save()
+    c.translate(316, 108)
+    star(c, 21, 5)
+    c.rotate(Math.PI * 0.25)
+    star(c, 12, 3)
+    c.restore()
+    c.translate(-134, 300)
+    c.rotate(0.44)
+    c.font = 'bold 22px Georgia,serif'
+    c.fillText('A S T R A', 0, 0)
+    c.font = '16px Georgia,serif'
+    c.fillText('Nº   0 1', 0, 22)
   })
 }

@@ -4,10 +4,10 @@ import { glow, glowTexture } from '../../engine/surfaces'
 import { ease } from './land'
 
 const direction = vec(-0.27, 0.168, -1).normalize()
-export function horizon(scene: T.Scene) {
-  scene.fog = new T.FogExp2('#849699', 0.024)
+export function horizon(scene: T.Scene, layer: T.Group) {
+  const fog = new T.FogExp2('#849699', 0.024)
   const sky = mesh(
-    scene,
+    layer,
     new T.SphereGeometry(176, 48, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
@@ -39,6 +39,7 @@ export function horizon(scene: T.Scene) {
   )
   sky.castShadow = sky.receiveShadow = false
   sky.renderOrder = -99
+  const mountains: T.MeshLambertMaterial[] = []
   const rng = random(15436)
   for (let i = 0; i < 3; i++) {
     const radius = 50 + i * 22
@@ -77,10 +78,11 @@ export function horizon(scene: T.Scene) {
       }),
     )
     m.castShadow = m.receiveShadow = false
+    mountains.push(m.material)
   }
   const sprite = glowTexture()
-  glow(scene, sprite, '#ffc874', -10, 8, -31, 34, 0.64)
-  glow(scene, sprite, '#fff4a3', -6, 6.8, -12, 16, 0.87)
+  glow(layer, sprite, '#ffc874', -10, 8, -31, 34, 0.64)
+  glow(layer, sprite, '#fff4a3', -6, 6.8, -12, 16, 0.87)
   const halo = paint(256, 256, (c) => {
     const g = c.createRadialGradient(128, 128, 0, 128, 128, 128)
     g.addColorStop(0, '#fff8bd')
@@ -91,8 +93,8 @@ export function horizon(scene: T.Scene) {
     c.fillStyle = g
     c.fillRect(0, 0, 256, 256)
   })
-  glow(scene, halo, '#ffd789', -6.25, 7.51, -15, 6.4, 1)
-  glow(scene, sprite, '#ffa339', -6.16, 7.4, -14, 25, 0.7)
+  glow(layer, halo, '#ffd789', -6.25, 7.51, -15, 6.4, 1)
+  glow(layer, sprite, '#ffa339', -6.16, 7.4, -14, 25, 0.7)
   const shafts = paint(512, 512, (c, w, h) => {
     const r = random(433)
     for (let i = 0; i < 48; i++) {
@@ -115,7 +117,7 @@ export function horizon(scene: T.Scene) {
     c.fillRect(0, 0, w, h)
   })
   const rays = mesh(
-    scene,
+    layer,
     new T.PlaneGeometry(8, 15),
     new T.MeshBasicMaterial({
       map: shafts,
@@ -148,8 +150,12 @@ export function horizon(scene: T.Scene) {
       depthWrite: false,
     }),
   )
-  scene.add(dust)
-  return (t: number) => {
-    dust.position.set(0.3 * sin(t * 0.57), 0.2 * cos(t * 0.72), 0.4 * sin(t * 0.34))
+  layer.add(dust)
+  return {
+    fog,
+    mountains,
+    animate(t: number) {
+      dust.position.set(0.3 * sin(t * 0.57), 0.2 * cos(t * 0.72), 0.4 * sin(t * 0.34))
+    },
   }
 }

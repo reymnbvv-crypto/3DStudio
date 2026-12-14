@@ -113,7 +113,7 @@ export const skyFragment = `
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
  }`
-export function skyMesh(scene: T.Scene) {
+export function skyMesh(scene: T.Object3D) {
   const uniforms = {
     grain: { value: cloudNoise() },
     sun: { value: new T.Vector3() },

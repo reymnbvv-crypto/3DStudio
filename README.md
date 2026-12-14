@@ -10,9 +10,9 @@
 | --- | --- |
 | [雲海天文台](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory) | [沿步道上山](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory/walk)，讀值夜手札、調整風雪和時間、開天窗尋月 |
 | [星軌儀](https://reymnbvv-crypto.github.io/3DStudio/#/work/orrery) | 改變星位與傳動速度，拆開機座，從八個鏡位近看行星與齒輪 |
-| [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，打開木門、尋找地圖和懷錶 |
-| [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 程式生成的懷錶、星軌雕花、可開啟的錶蓋及機芯 |
-| [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | [走上二樓](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium/walk)，近看版畫與 Blender 製作的《回聲》GLB 雕塑 |
+| [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，選晨霧、秋雨、初雪或星夜流螢，走進木屋尋找地圖與旅行懷錶 |
+| [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 慢放、逆轉或停在指定時間，更換面盤，從背面分解六輪機芯 |
+| [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | [走上二樓](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium/walk)，切換夜展看版畫，替 Blender 製作的《回聲》試換拉絲鋼與銅綠 |
 
 ## 使用
 
@@ -30,6 +30,8 @@
 | 開發工具 | F3 或偏好設定底部。可查看資源統計，編輯場景、光源與步行範圍，複製參數，切換線框和法線 |
 
 點「作品資訊」可查看創作歷程與關聯作品、評分、寫筆記及加入清單。大廳支援多標籤和系列篩選。從「偏好設定」可[備份與還原](docs/COLLECTION.md)整份本機資料。
+
+想比較同一個鏡位的不同風貌，可先在「互動」調整展品，再按 P 切到「場景」。攝影時的改動會和照片或書籤一起保存，退出攝影會回到原狀。以《時光之心》為例，先切到「機芯分解」鏡位，用「背面機芯分解」滑桿逐層觀察，再試試松綠銀鋼與琥珀側光。
 
 [攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援星號與分類、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。可用「我的鏡位」匯出與匯入 JSON，重現同一版本的作品。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
 

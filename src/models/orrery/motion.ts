@@ -11,7 +11,4 @@ export const planets = [
 /** 行星以地球繞行一圈 96 秒等比例演示。尺寸、間距與高度經展示需求調整。 */
 export const revolution = (i: number, t: number) =>
   planets[i].phase + (t * Math.PI * 2) / (96 * planets[i].period)
-/** 共用節距的外嚙合齒輪，對接位置相差半個齒距。 */
-export function meshed(angle: number, driver: number, driven: number, direction: number) {
-  return direction + Math.PI + ((direction - angle) * driver - Math.PI) / driven
-}
+export { meshed } from '../gearing.ts'

@@ -6,6 +6,7 @@ import { skyMesh } from './sky'
 import { daylight, readWeather, weatherDefaults, weatherParameters, type Climate } from './weather'
 
 interface Landscape {
+  parent?: T.Object3D
   defaults?: Partial<Climate>
   target?: XYZ
   span?: number
@@ -30,7 +31,7 @@ const fill = C('#d1edff'),
 const soil = C('#967858'),
   cold = C('#545177')
 export function outdoors(ctx: Context, config: Landscape = {}) {
-  const { scene } = ctx,
+  const scene = config.parent ?? ctx.scene,
     target = config.target ?? [0, 0, 0]
   const initial = { ...weatherDefaults, ...config.defaults }
   const state = readWeather({}, initial)
@@ -41,7 +42,7 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
   ambient.name = '天空散射'
   scene.add(ambient)
   const fog = new T.FogExp2(0, 0)
-  scene.fog = fog
+  if (!config.parent) ctx.scene.fog = fog
   const airLayer = air(scene, config.shelters)
   const center = vec(...target),
     direction = vec(0, 0, 0)
@@ -105,6 +106,7 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
     sky,
     sun,
     ambient,
+    fog,
     wind,
     clock,
     update,

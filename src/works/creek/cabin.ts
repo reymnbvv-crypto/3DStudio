@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { ball, batch, beam, box, cyl, group, mat, paint, random } from '../../engine/art'
 import { glow, glowTexture, noiseTexture, timber } from '../../engine/surfaces'
+import type { Coating } from '../../nature/coating'
 import { deck } from './land'
 
-export function cabin(scene: T.Scene) {
+export function cabin(scene: T.Scene, coat: Coating) {
   const oak = timber(),
     rng = random(624)
   const wood = (color: string) => mat(color, 0.83, 0, { map: oak })
@@ -15,6 +16,7 @@ export function cabin(scene: T.Scene) {
   const iron = mat('#302c2a', 0.53, 0.57),
     slate = mat('#30373c', 0.84, 0.12)
   const stone = mat('#92897a', 0.9, 0, { map: noiseTexture(27, 256) })
+  for (const material of [stone, slate, log, frame, plank, ...cedar]) coat.surface(material)
   const glassMap = paint(256, 256, (c, w, h) => {
     const shade = c.createRadialGradient(w * 0.61, h * 0.55, 0, w * 0.5, h * 0.5, w * 0.72)
     shade.addColorStop(0, '#fff19f')

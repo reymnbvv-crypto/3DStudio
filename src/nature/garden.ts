@@ -6,7 +6,7 @@ import { crossed, firMap, grassMap, type Tree } from './foliage'
 import type { Outdoors } from './outdoors'
 
 // 使用實例的世界位置決定相位，根部保持固定。用同一段頂點程式處理陰影。
-function sway(material: T.Material, weather: Outdoors, amount: number) {
+export function sway(material: T.Material, weather: Outdoors, amount: number) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.breeze = weather.wind
     shader.uniforms.elapsed = weather.clock
@@ -50,7 +50,6 @@ export function conifers(parent: T.Object3D, weather: Outdoors, trees: Tree[], s
   })
   pines.name = '松針'
   pines.customDepthMaterial = depth
-  pines.addEventListener('dispose', () => depth.dispose())
   const trunks = instances(
     parent,
     new T.CylinderGeometry(0.33, 1, 1, 7),

@@ -1,9 +1,9 @@
 import { studioHDR } from '../../engine/softbox'
 import * as T from 'three'
 import { paint, random, tau } from '../../engine/art'
-import type { Context } from '../../engine/artwork'
+import type { Context, SceneState } from '../../engine/artwork'
 
-export function softbox(ctx: Context) {
+function softbox(ctx: Context) {
   studioHDR(ctx)
   const { scene } = ctx
   const rng = random(7234)
@@ -35,4 +35,42 @@ export function softbox(ctx: Context) {
   curtain.position.y = 3.3
   curtain.rotation.y = tau * 0.32
   scene.add(curtain)
+  return curtain
+}
+
+export function stageLights(ctx: Context) {
+  const { scene } = ctx
+  const curtain = softbox(ctx)
+  const key = new T.DirectionalLight('#ffe9c4', 1.33)
+  key.position.set(4, 7, 3)
+  const kicker = new T.PointLight('#80b6ff', 21)
+  kicker.position.set(1, 2, -4)
+  const edge = new T.PointLight('#ffc287', 6)
+  edge.position.set(-3, 0.5, 0.9)
+  scene.add(key, kicker, edge)
+  let index = 0
+  function set(i: number) {
+    index = i
+    scene.environmentIntensity = [1, 0.54, 0.76][i]
+    scene.environmentRotation.y = [0, 0.91, -0.46][i]
+    key.intensity = [1.33, 0.39, 1.79][i]
+    key.color.set(['#ffe9c4', '#f09964', '#c9e7ff'][i])
+    edge.intensity = [6, 25, 9][i]
+    edge.color.set(['#ffc287', '#ffb377', '#84d6ff'][i])
+    kicker.intensity = [21, 43, 37][i]
+    kicker.color.set(['#80b6ff', '#ffd597', '#d1fbff'][i])
+    curtain.material.color.set(['#ffffff', '#e99469', '#96d4ff'][i])
+  }
+  return {
+    control: {
+      kind: 'choice' as const,
+      label: '攝影棚燈',
+      choices: ['柔光', '琥珀側光', '冷調輪廓'],
+      photo: true,
+      get: () => index,
+      set,
+    },
+    save: () => ({ lighting: index }),
+    restore: (s: SceneState) => set(s.lighting === 1 || s.lighting === 2 ? s.lighting : 0),
+  }
 }

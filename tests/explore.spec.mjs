@@ -80,6 +80,39 @@ test('橋面、木門、進屋、攝影與重新進入作品會保留足跡和�
   expect((await saved(page)).found).toHaveLength(2)
 })
 
+test('舊步行紀錄延續原作暮色，天候跟隨手記，攝影另存構圖不改變探索', async ({ page }) => {
+  await startAt(page, 'creek', { x: 0, y: 1.03, z: 2.8, yaw: -1.1, pitch: 0.04 })
+  const settings = async () => {
+    await btn(page, '手記').click()
+    await page.getByText('調整場景', { exact: true }).click()
+  }
+  await settings()
+  await expect(btn(page, '原作暮色')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, '秋雨').click()
+  await expect(btn(page, '雨天')).toHaveAttribute('aria-pressed', 'true')
+  await expect
+    .poll(async () => (await saved(page)).scene)
+    .toMatchObject({ door: true, classic: false, sky: 3, wind: 75 })
+  await btn(page, '關閉面板').click()
+  await page.keyboard.press('p')
+  await btn(page, '場景').click()
+  await btn(page, '初雪').click()
+  await expect(btn(page, '下雪')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, '位置').click()
+  await btn(page, '構圖 A').click()
+  await btn(page, '場景').click()
+  await expect(btn(page, '秋雨')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, '星夜流螢').click()
+  await expect(btn(page, '螢火蟲')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, '返回作品').click()
+  await page.reload()
+  await opened(page)
+  await settings()
+  await expect(btn(page, '秋雨')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, '原作暮色').click()
+  await expect.poll(async () => (await saved(page)).scene).toMatchObject({ door: true, classic: true })
+})
+
 test('對準溪谷地圖與桌上懷錶，旋轉、放大、翻面後放回原處', async ({ page }) => {
   await startAt(page, 'creek', { x: 5.8, y: 1.269, z: -2.32, yaw: 0, pitch: 0 })
   await btn(page, '查看溪谷地圖').click()
@@ -98,6 +131,7 @@ test('對準溪谷地圖與桌上懷錶，旋轉、放大、翻面後放回原�
   await expect(btn(page, '拿起旅人的懷錶')).toBeVisible()
   await page.keyboard.press('e')
   await expect(page.locator('.examine h2')).toHaveText('旅人的懷錶')
+  await expect(link(page, '前往《時光之心》')).toHaveAttribute('href', '#/work/horology')
   await expect
     .poll(() => page.locator('canvas.surface').evaluate((el) => el.width / el.clientWidth))
     .toBeGreaterThanOrEqual(1)
