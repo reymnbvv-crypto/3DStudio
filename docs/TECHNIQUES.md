@@ -1,0 +1,58 @@
+# 技術展示場與共用素材
+
+從大廳的「偏好設定」或作品內的 F3 進入[技術展示場](https://reymnbvv-crypto.github.io/3DStudio/#/lab)。使用一般觀賞、飛行、鏡位和暫停操作。這個場地獨立載入，沒有作品卡片、收藏、瀏覽紀錄和相簿項目。離開即重設實驗參數。
+
+## 看出差別
+
+- 開「實驗設定」選中央試樣。試試拉絲鋼、銅綠和琺瑯，換到「中央試樣」觀察燈箱形狀和高光。也可點小球後按畫面中的採用按鈕。
+- 切到「湖上日落」選黃昏，改變風力、湖泊或海面，開關平面倒影。再下場雨，水面會產生雨圈。
+- 用「星空」選晴朗、星夜，開日夜循環看月亮、雲與星群移動。選定時刻會停止循環。暫停動畫可固定波紋及飄散物進行比較。
+- 用「水面與樹影」比較霧氣、雪花和樹影。日夜與氣候是美術設計的模擬，沒有地理定位與氣象資料。
+
+## 在作品內組裝環境
+
+在[作品建置函式](AUTHORING.md)呼叫下列模組。完整例子見[展示場](../src/lab/scene.ts)。單位為公尺，Y 軸朝上。
+
+```ts
+import { outdoors } from '../../nature/outdoors'
+import { water } from '../../nature/water'
+import type { Build } from '../../engine/artwork'
+
+const build: Build = (ctx) => {
+  const sky = outdoors(ctx, {
+    defaults: { hour: 17.5, wind: 25, sky: 0 },
+    span: 18,
+    shelters: [{ min: [-3, -1, -4], max: [3, 5, 4] }],
+  })
+  const lake = water(ctx, { kind: 1, width: 200, length: 200, y: -0.1 })
+  return {
+    views: [{ name: '暮光', eye: [3, 1.6, 4], at: [0, 1.9, -2] }],
+    parameters: sky.parameters,
+    state: () => ({ ...sky.state }),
+    restore: (s) => { sky.restore(s); lake.invalidate() },
+    detail: (level) => {
+      sky.detail(level)
+      lake.resize(level === 'low' ? 384 : 1024)
+    },
+    tick(frame) {
+      sky.update(frame)
+      lake.wind.value = sky.wind.value
+      lake.drizzle.value = sky.state.sky === 3 ? 1 : 0
+      lake.sunPower.value = sky.day
+      lake.direction.value.copy(sky.sun.position)
+      lake.tint.value.copy(sky.horizon)
+      lake.animate(frame.time)
+      // 相機靜止時會重用上一次倒影。環境改變時，可主動標記更新。
+      if (sky.state.cycle) lake.invalidate()
+    },
+  }
+}
+export default build
+```
+
+- [天候](../src/nature/weather.ts)的時刻以小時表示。風力、霧氣使用 0 至 100。天氣、飄散物的索引依序對應 `skies` 和 `particles`。`readWeather` 可整理缺值和範圍。時間循環每 4 分鐘走完一天。
+- [戶外光](../src/nature/outdoors.ts)整合[天穹](../src/nature/sky.ts)、日月主光、半球光、指數霧和[粒子](../src/nature/particles.ts)。用 `span` 控制陰影半寬，`target` 移動中心，`azimuth` 以弧度改變日照方向。`shelters` 的世界座標包圍盒可排除室內雨雪或飄散物。
+- [山巒](../src/nature/ridges.ts)以三層封閉山帶包圍場地。[植被](../src/nature/garden.ts)用 `conifers` 和 `meadow` 批次建立樹木、野花和草。草地回傳的函式接受 0 至 1 的顯示比例。使用固定種子讓重拍的位置一致。
+- [水面](../src/nature/water.ts)的 `kind` 依序為溪流、湖泊及海面。平面反射會多繪製一次場景，靜止時可共用結果。若場景不需要反射，將 `reflected.value` 設為 false。拍攝分塊時以整張的視錐決定反射。
+- [程序材質](../src/engine/materials.ts)的 `finishes` 按需產生 12 種表面。相同零件可共用材質，紋理在裝置上生成。玻璃和水晶採半透明加高光，沒有逐像素折射。可搭配[程序 HDR 燈箱](../src/engine/softbox.ts)。已掛載的網格與材質交由場景回收，額外的渲染目標或未掛載的備用材質需用 `ctx.onDispose` 回收。
+- [作品介面](../src/engine/artwork.ts)的 `parameters` 支援範圍、選項與開關。保持標籤唯一。畫面使用時呼叫 `get` 及 `set`，作品自行定義資料的保存與還原。步行時可從偏好設定調整。

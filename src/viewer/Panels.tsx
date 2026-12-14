@@ -20,6 +20,7 @@ import { Dialog, IconButton, Range, Toggle } from '../components'
 import { Journal, Places } from './ExploreUI'
 import { Preferences } from '../Settings'
 import { notify } from '../store'
+import { Parameters } from './Parameters'
 
 export const panelNames = {
   views: '預設鏡位',
@@ -103,6 +104,11 @@ function Debug({ studio }: { studio: Studio }) {
   }
   return (
     <div className="debug">
+      {!studio.work.lab && (
+        <a className="secondary" href="#/lab">
+          開啟技術展示場
+        </a>
+      )}
       <h3>
         <Activity size={16} /> 即時渲染
       </h3>
@@ -196,6 +202,7 @@ export function SidePanel({
 }: Props & { panel: Panel; openDebug: () => void }) {
   const { art } = studio.stage
   const [speed, setSpeed] = useState(studio.rig.speedFactor)
+  const title = studio.work.lab && panel === 'actions' ? '實驗設定' : panelNames[panel]
   const Icon = {
     journal: BookOpen,
     views: MapPin,
@@ -204,10 +211,10 @@ export function SidePanel({
     debug: Activity,
   }[panel]
   return (
-    <aside className="side-panel panel" aria-label={panelNames[panel]}>
+    <aside className="side-panel panel" aria-label={title}>
       <div className="panel-head">
         <Icon size={18} />
-        <h2>{panelNames[panel]}</h2>
+        <h2>{title}</h2>
         <IconButton title="關閉面板" icon={X} size={18} onClick={close} />
       </div>
       <div className="panel-body">
@@ -248,32 +255,34 @@ export function SidePanel({
         )}
         {panel === 'actions' && (
           <>
-            {art.actions?.map((action) => (
-              <div className="action" key={action.id}>
-                {action.active ? (
-                  <Toggle
-                    label={action.label}
-                    checked={action.active()}
-                    onChange={() => studio.act(action)}
-                  />
-                ) : (
-                  <button className="setting-row" onClick={() => studio.act(action)}>
-                    {action.label}
-                    <Hand size={18} />
-                  </button>
-                )}
-                {action.focus && (
-                  <IconButton
-                    title={'查看' + action.label}
-                    icon={Orbit}
-                    onClick={() => {
-                      studio.go(action.focus!)
-                      close()
-                    }}
-                  />
-                )}
-              </div>
-            ))}
+            {art.parameters && <Parameters controls={art.parameters} onChange={() => studio.changed()} />}
+            {!studio.work.lab &&
+              art.actions?.map((action) => (
+                <div className="action" key={action.id}>
+                  {action.active ? (
+                    <Toggle
+                      label={action.label}
+                      checked={action.active()}
+                      onChange={() => studio.act(action)}
+                    />
+                  ) : (
+                    <button className="setting-row" onClick={() => studio.act(action)}>
+                      {action.label}
+                      <Hand size={18} />
+                    </button>
+                  )}
+                  {action.focus && (
+                    <IconButton
+                      title={'查看' + action.label}
+                      icon={Orbit}
+                      onClick={() => {
+                        studio.go(action.focus!)
+                        close()
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
           </>
         )}
         {panel === 'settings' && (
@@ -291,6 +300,9 @@ export function SidePanel({
                   setSpeed(v)
                 }}
               />
+            )}
+            {studio.mode === 'walk' && art.parameters && (
+              <Parameters controls={art.parameters} onChange={() => studio.changed()} />
             )}
             <Preferences />
             <button className="setting-row debug-link" onClick={openDebug}>

@@ -15,6 +15,7 @@ export interface Manifest {
   modes: Mode[]
 }
 export interface Work extends Manifest {
+  lab?: boolean
   cover: string
   hero: string
   load: () => Promise<{ default: Build }>
@@ -34,4 +35,21 @@ export const works: Work[] = Object.values(entries)
     return { ...m, cover, hero: covers[dir + 'hero.webp'] || cover, load: loaders[dir + 'scene.ts'] }
   })
   .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+/** 展示場使用同一套觀賞器，獨立於收藏、最近開啟及正式作品清單。 */
+export const laboratory: Work = {
+  id: 'studio-lab',
+  lab: true,
+  title: '技術展示場',
+  subtitle: '材質與環境',
+  description: '在同一組光線下比較材質、天候和倒影。',
+  category: 'scene',
+  tags: [],
+  order: 0,
+  version: '1.0.0',
+  created: '2026-12-14',
+  modes: ['orbit', 'fly'],
+  cover: './studio.svg',
+  hero: './studio.svg',
+  load: () => import('./lab/scene'),
+}
 export const byId = (id: string) => works.find((x) => x.id === id)

@@ -2,7 +2,7 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { byId } from './catalog'
+import { byId, laboratory } from './catalog'
 import { Gallery, Empty, sections, type Section } from './gallery/Gallery'
 import { Toast } from './components'
 import { useLocal } from './store'
@@ -13,7 +13,7 @@ function App() {
   const { settings } = useLocal()
   const [, page, id] = route.split('/')
   const section = (page || 'home') as Section
-  const work = page === 'work' ? byId(id) : undefined
+  const work = page === 'lab' ? laboratory : page === 'work' ? byId(id) : undefined
   useEffect(() => {
     const navigate = () => {
       setRoute(location.hash)
@@ -30,7 +30,7 @@ function App() {
     <>
       {work ? (
         <Suspense fallback={<Empty title="載入觀賞器…" />}>
-          <Viewer key={work.id} work={work} />
+          <Viewer key={work.lab ? '@lab' : work.id} work={work} />
         </Suspense>
       ) : Object.hasOwn(sections, section) ? (
         <Gallery section={section} />

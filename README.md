@@ -4,7 +4,7 @@
 
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
-[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [進度與驗證](PROGRESS.md)
+[作品大廳](https://reymnbvv-crypto.github.io/3DStudio/) · [步行探索](docs/EXPLORING.md) · [靜態攝影](docs/PHOTOGRAPHY.md) · [新增作品](docs/AUTHORING.md) · [技術展示場](docs/TECHNIQUES.md) · [進度與驗證](PROGRESS.md)
 
 | 作品 | 特色 |
 | --- | --- |
@@ -30,6 +30,8 @@
 [攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援查看照片、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
 
 [步行探索](docs/EXPLORING.md)支援轉向、跑跳、近距離互動、空間音效和本機續走。點右上角喇叭可開啟音效，手機可同時用搖桿移動與另一指轉向。
+
+從偏好設定或 F3 前往[技術展示場](https://reymnbvv-crypto.github.io/3DStudio/#/lab)，試用材質、日夜、雨雪、風與水面倒影。組裝方法見[共用素材指南](docs/TECHNIQUES.md)。
 
 若畫面不順，請降低陰影解析度與渲染倍率上限。預設畫質會在每秒幀數太低時降低即時解析度與細節。選擇「自訂」可固定手動參數。
 

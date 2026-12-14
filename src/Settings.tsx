@@ -102,6 +102,9 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="偏好設定" onClose={onClose}>
       <Preferences />
+      <a href="#/lab" className="secondary lab-link">
+        開啟技術展示場
+      </a>
     </Dialog>
   )
 }

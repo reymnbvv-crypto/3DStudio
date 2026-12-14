@@ -18,6 +18,7 @@ import {
   Play,
   RotateCcw,
   Send,
+  SlidersHorizontal,
   Settings,
   X,
 } from 'lucide-react'
@@ -159,7 +160,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
           </div>
         </div>
         <div className="top-controls panel">
-          {tour ? <WalkTools tour={tour} /> : <Favorite id={work.id} />}
+          {tour ? <WalkTools tour={tour} /> : !work.lab && <Favorite id={work.id} />}
           <IconButton
             title={s.paused ? '播放動畫' : '暫停動畫'}
             icon={s.paused ? Play : Pause}
@@ -269,10 +270,23 @@ function Overlay({ studio: s }: { studio: Studio }) {
               手記
             </button>
           ) : (
-            !!stage.art.actions?.length && (
-              <button className="mode" aria-pressed={panel === 'actions'} onClick={() => toggle('actions')}>
-                <Hand />
-                互動
+            (!!stage.art.actions?.length || !!stage.art.parameters?.length) && (
+              <button
+                className={work.lab ? 'mode photo-button' : 'mode'}
+                aria-pressed={panel === 'actions'}
+                onClick={() => toggle('actions')}
+              >
+                {work.lab ? (
+                  <>
+                    <SlidersHorizontal />
+                    實驗設定
+                  </>
+                ) : (
+                  <>
+                    <Hand />
+                    互動
+                  </>
+                )}
               </button>
             )
           )}
@@ -330,7 +344,7 @@ export default function Viewer({ work }: { work: Work }) {
     Studio.open(work, ref.current!, controller.signal, report, update)
       .then((s) => {
         if (controller.signal.aborted) return
-        remember(work.id)
+        if (!work.lab) remember(work.id)
         if (s.explorer && location.hash.split('/')[3] === 'walk') s.setMode('walk')
         ready(s)
         ref.current?.focus()

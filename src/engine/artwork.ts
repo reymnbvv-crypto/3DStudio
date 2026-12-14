@@ -25,7 +25,29 @@ export interface Action {
   run: () => void
 }
 export type SceneState = Record<string, boolean | number>
+/** 數值及選項由作品管理，同一組控制器可給互動面板與靜態攝影使用。 */
+export type Parameter = {
+  label: string
+  get: () => number
+  set: (value: number) => void
+  section?: string
+  photo?: boolean
+} & (
+  | {
+      kind: 'range'
+      min: number
+      max: number
+      step?: number
+      unit?: string
+      display?: (value: number) => string
+      presets?: Record<string, number>
+    }
+  | { kind: 'choice'; choices: readonly string[] }
+  | { kind: 'toggle' }
+)
+
 export interface Artwork {
+  parameters?: Parameter[]
   views: View[]
   onView?: (index: number) => void
   hero?: View

@@ -441,6 +441,11 @@ export class Studio {
       this.#redraw()
     }
   }
+  changed() {
+    this.explorer?.markAction()
+    this.invalidate()
+    this.#redraw()
+  }
   act(action: Action) {
     this.explorer?.markAction()
     action.run()

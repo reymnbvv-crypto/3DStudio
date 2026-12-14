@@ -1,0 +1,51 @@
+.parameters {
+  padding-bottom: 12px;
+  font-size: 13px;
+}
+.parameter h3 {
+  margin: 16px 0 10px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.parameter:first-child h3 {
+  margin-top: 0;
+  padding-top: 2px;
+  border: none;
+}
+.parameter .choices {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 9px 0 12px;
+}
+.parameter .choices button {
+  flex: 1 0 auto;
+  font-size: 12.5px;
+  padding: 8px 7px;
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #c8cdd1;
+  transition: background 0.2s;
+}
+.parameter .choices button:hover {
+  background: #ffffff14;
+}
+.parameter .choices button[aria-pressed='true'] {
+  background: #193c34;
+  color: var(--mint);
+  border-color: #82f6cb61;
+}
+.parameter .range {
+  margin: 11px 0;
+}
+.parameter .setting-row {
+  justify-content: space-between;
+}
+.parameter .switch {
+  flex-shrink: 0;
+}
