@@ -103,6 +103,25 @@ export function checkDimensions(width: number, height: number, samples: number, 
   if (width * height > maxPixels) throw Error('超出裝置的照片像素預算，請縮小尺寸或調整比例。')
   if (!sampleCounts.includes(samples)) throw Error('不支援的採樣次數。')
 }
+/** 切換到預設時保留有效的自訂值，清掉還沒輸入完或超出範圍的舊值。 */
+export function presetEdge(size: Options['size'], edge: number) {
+  return size !== 'custom' && (!Number.isInteger(edge) || edge < 64 || edge > 8192) ? sizes[size] : edge
+}
+
+/** 舊版允許在尺寸尚未填好時儲存書籤。只調整重拍用的尺寸，原圖保持原樣。 */
+export function reopenShot(shot: Shot): Shot {
+  const o = shot.options
+  if (!Number.isFinite(o.edge) || (o.size !== 'custom' && o.size !== 'eight')) return shot
+  const options = { ...o, edge: Math.round(o.edge) }
+  const { width, height } = dims(options)
+  try {
+    checkDimensions(width, height, options.samples)
+  } catch {
+    options.size = 'quick'
+    options.edge = sizes.quick
+  }
+  return { ...shot, options }
+}
 export function lensFov(focal: number, ratio: number) {
   return (360 / Math.PI) * Math.atan(18 / (Math.max(1, ratio) * focal))
 }

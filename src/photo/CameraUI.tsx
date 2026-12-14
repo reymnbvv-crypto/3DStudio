@@ -41,6 +41,7 @@ import {
   guides,
   looks,
   ratios,
+  reopenShot,
   sampleCounts,
   seconds,
   type Options,
@@ -196,7 +197,7 @@ function Viewmarks({
           <div className="saved-view" key={entry.id}>
             <button
               onClick={() => {
-                session.restore(entry.shot)
+                session.restore(reopenShot(entry.shot))
                 onLoad()
                 close()
               }}
@@ -496,6 +497,7 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
   const { width, height } = dims(o)
   let invalid = ''
   try {
+    if (o.size === 'custom' && !Number.isInteger(o.edge)) throw Error('自訂長邊需輸入整數像素。')
     checkDimensions(width, height, o.samples, maxPixels())
   } catch (err) {
     invalid = (err as Error).message

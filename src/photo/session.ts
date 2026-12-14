@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { readShot } from './recipe'
 import { PhotoLights } from './lamps'
 import { originalEffects, readEffects } from '../engine/effects'
 import { store } from '../store'
@@ -9,7 +10,17 @@ import type { Rig } from '../engine/rig'
 import { solidHit } from '../engine/renderer'
 import { Darkroom } from './darkroom'
 import { expose, estimate, type CaptureProgress } from './expose'
-import { baseOptions, focalFromFov, lensFov, ratios, type Photo, type Options, type Shot } from './options'
+import {
+  baseOptions,
+  focalFromFov,
+  lensFov,
+  presetEdge,
+  ratios,
+  reopenShot,
+  type Photo,
+  type Options,
+  type Shot,
+} from './options'
 
 export class CameraSession {
   readonly studio: Studio
@@ -48,7 +59,7 @@ export class CameraSession {
       effects: { ...store().settings.effects },
       ratio,
       focal: T.MathUtils.clamp(Math.round(focalFromFov(camera.fov, ratios[ratio]) * 10) / 10, 8, 200),
-      focus: Number(camera.position.distanceTo(rig.target).toFixed(2)),
+      focus: Math.max(0.01, Number(camera.position.distanceTo(rig.target).toFixed(2))),
     }
     this.#returnTo = this.start = this.snapshot()
     this.#alternate = this.start
@@ -67,7 +78,7 @@ export class CameraSession {
     }
   }
   loadInitial(shot: Shot) {
-    this.restore(shot)
+    this.restore(reopenShot(shot))
     this.#alternate = this.start = this.snapshot()
   }
   compare(side: 'A' | 'B') {
@@ -88,6 +99,7 @@ export class CameraSession {
   update(patch: Partial<Options>) {
     const before = this.options
     this.options = { ...before, ...patch }
+    this.options.edge = presetEdge(this.options.size, this.options.edge)
     if (patch.effects) this.studio.applyLighting(patch.effects)
     const camera = this.rig.camera
     camera.rotateZ(T.MathUtils.degToRad(this.options.roll - before.roll))
@@ -131,9 +143,9 @@ export class CameraSession {
   }
   private async render<T>(run: (shot: Shot, signal: AbortSignal) => Promise<T>): Promise<T> {
     if (this.busy) throw Error('照片仍在輸出。')
+    const shot = readShot(this.snapshot())
     const cancel = (this.#cancel = new AbortController())
     const s = this.studio
-    const shot = this.snapshot()
     s.controls.reset()
     s.controls.enabled = false
     s.suspended = true

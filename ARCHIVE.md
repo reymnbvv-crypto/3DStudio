@@ -101,3 +101,10 @@
 [8f0f993](https://github.com/reymnbvv-crypto/3DStudio/commit/8f0f993) 已推送到 main。[Pages 工作流程](https://github.com/reymnbvv-crypto/3DStudio/actions/runs/49219586963)部署後逐一核對 68 個公開檔案。
 
 - 建置時產生響應式封面與橫幅，按需無損壓縮內嵌 GLB。保留建模原檔與本機攝影封面。48 項單元和 12 項相關瀏覽器測試通過，詳見[效能測試](docs/PERFORMANCE.md)。
+
+## 第五階段 D｜初見之境三件舊作
+
+[299fd64](https://github.com/reymnbvv-crypto/3DStudio/commit/299fd64) 已推送到 main。[Pages 工作流程](https://github.com/reymnbvv-crypto/3DStudio/actions/runs/49223370855)部署後逐一核對 70 個公開檔案。
+
+- 《靜謐之境》加入四種天候預設和旅行懷錶入口，《光影藝廊》提供夜展和三軸投射材質，《時光之心》支援六輪機芯分解、走時與面盤調整。保留舊的鏡位索引與存檔版本。
+- 50 項單元、34 項瀏覽器測試與兩輪換館檢查通過。三件作品分別定格還原後逐像素相同。另驗證九張 4× 試拍與相簿重複合併。

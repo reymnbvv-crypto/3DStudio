@@ -1,5 +1,5 @@
 import type { Photo, PhotoRecord } from '../photo/options'
-import { dims } from '../photo/options.ts'
+import { dims, reopenShot } from '../photo/options.ts'
 import type { Bookmark } from '../photo/library'
 import { readScene, readShot } from '../photo/recipe.ts'
 import type { Journal } from '../explore/journal'
@@ -73,7 +73,7 @@ function reference(v: unknown, max: number) {
 function photoRecord(raw: unknown): FileRecord {
   const v = object(raw)
   if (!isKey(v.id) || !isWorkId(v.workId)) invalid()
-  const shot = readShot(v.shot)
+  const shot = readShot(v.shot, 'photo')
   const { width, height } = dims(shot.options)
   const original = reference(v.original, 170000000),
     preview = reference(v.preview, 2400000)
@@ -163,7 +163,8 @@ export async function pack(data: Archive, report: Report = () => {}, signal?: Ab
     report(photos.length, data.photos.length)
   }
   signal?.throwIfAborted()
-  return bundle(records({ ...data, photos }), files)
+  const bookmarks = data.bookmarks.map((b) => ({ ...b, shot: reopenShot(b.shot) }))
+  return bundle(records({ ...data, photos, bookmarks }), files)
 }
 
 export async function unpack(

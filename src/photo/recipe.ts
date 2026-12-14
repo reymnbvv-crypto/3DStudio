@@ -1,6 +1,16 @@
 import { readEffects, originalEffects } from '../engine/effects.ts'
 import type { SceneState, XYZ } from '../engine/artwork'
-import { checkDimensions, dims, guides, looks, ratios, sizes, type Options, type Shot } from './options.ts'
+import {
+  checkDimensions,
+  dims,
+  guides,
+  looks,
+  presetEdge,
+  ratios,
+  sizes,
+  type Options,
+  type Shot,
+} from './options.ts'
 
 export interface Lighting {
   enabled: boolean
@@ -58,18 +68,21 @@ export function readScene(value: unknown): SceneState {
 }
 
 /** 鏡位檔和備份共用驗證。既有書籤缺少燈具及光圈模式時採用舊效果。 */
-export function readShot(value: unknown): Shot {
+export function readShot(value: unknown, source: 'recipe' | 'photo' = 'recipe'): Shot {
   const shot = object(value),
     v = object(shot.view),
     o = object(shot.options)
   const eye = xyz(v.eye),
     at = xyz(v.at)
   if (eye.every((n, i) => n === at[i])) invalid()
+  const size = entry({ ...sizes, custom: 0 }, o.size)
+  if (typeof o.edge !== 'number' || !Number.isFinite(o.edge)) invalid()
+  // 舊版照片可能以小數長邊分別四捨五入寬、高。相簿還會比對原圖實際尺寸。
   const settings = {
     effects: readEffects(o.effects, originalEffects),
     ratio: entry(ratios, o.ratio),
-    size: entry({ ...sizes, custom: 0 }, o.size),
-    edge: numeric(o.edge, 0, 8192),
+    size,
+    edge: numeric(presetEdge(size, o.edge), 0, source === 'photo' ? 8192.5 : 8192),
     samples: numeric(o.samples, 1, 64),
     format: entry({ png: 1, jpeg: 1 }, o.format),
     focal: numeric(o.focal, 8, 1200),
@@ -88,7 +101,7 @@ export function readShot(value: unknown): Shot {
   } satisfies Options
   const { width, height } = dims(settings)
   checkDimensions(width, height, settings.samples)
-  if (settings.size === 'custom' && !Number.isInteger(settings.edge)) invalid()
+  if (source !== 'photo' && size === 'custom' && !Number.isInteger(settings.edge)) invalid()
   return {
     view: {
       eye,

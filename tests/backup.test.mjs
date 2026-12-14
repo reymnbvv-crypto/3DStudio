@@ -135,3 +135,21 @@ test('本機偏好和探索數值限制在支援的範圍內', () => {
   assert.equal(s.bogus, undefined)
   assert.throws(() => parseJournal({ ...journal, pose: { ...journal.pose, x: Infinity } }))
 })
+
+test('舊相簿保留小數像素拍成的原圖，過大的舊書籤保留構圖並換為有效輸出', async () => {
+  const photo = archive.photos[0]
+  const old = { ...photo, shot: { ...photo.shot, options: { ...photo.shot.options, edge: 800.2 } } }
+  const bookmarks = [
+    { ...archive.bookmarks[0], shot: { ...shot, options: { ...shot.options, edge: 9999 } } },
+  ]
+  const result = await unpack(await pack({ ...archive, photos: [old], bookmarks }))
+  assert.deepEqual(await result.photos[0].original.arrayBuffer(), await photo.original.arrayBuffer())
+  assert.equal(result.photos[0].shot.options.edge, 800.2)
+  assert.equal(result.bookmarks[0].shot.options.size, 'quick')
+  assert.equal(result.bookmarks[0].shot.options.edge, 960)
+  assert.deepEqual(result.bookmarks[0].shot.view, { ...shot.view, fov: 50 })
+  assert.deepEqual(result.bookmarks[0].shot.scene, shot.scene)
+  assert.equal(bookmarks[0].shot.options.edge, 9999)
+  const mismatch = { ...old, shot: { ...old.shot, options: { ...old.shot.options, edge: 801.2 } } }
+  await assert.rejects(pack({ ...archive, photos: [mismatch] }))
+})

@@ -52,3 +52,15 @@ test('拒絕異常的鏡位、輸出量、數字和原型欄位', () => {
   assert.throws(() => readScene(JSON.parse('{"__proto__":2}')))
   assert.throws(() => readScene({ hour: Infinity }))
 })
+
+test('預設輸出清除停用的無效自訂值，自訂尺寸仍須為範圍內的整數', () => {
+  for (const edge of [-1, 0, 9999, 960.5]) {
+    const shot = { ...legacy, options: { ...baseOptions, size: 'quick', edge } }
+    assert.equal(readShot(shot).options.edge, 960)
+    assert.equal(decodeRecipe(encodeRecipe(work, shot), work).options.edge, 960)
+    assert.throws(() => readShot({ ...shot, options: { ...shot.options, size: 'custom' } }))
+  }
+  assert.equal(readShot({ ...legacy, options: { ...baseOptions, edge: 1047 } }).options.edge, 1047)
+  for (const edge of [null, '960', NaN, Infinity])
+    assert.throws(() => readShot({ ...legacy, options: { ...baseOptions, edge } }))
+})
