@@ -1,3 +1,4 @@
+import { downloadBlob } from '../download'
 import { useEffect, useState } from 'react'
 import type { Photo, PhotoRecord, Shot } from './options'
 import { notify } from '../store'
@@ -124,17 +125,13 @@ export const bookmarks = (workId: string) =>
     items.sort((a, b) => b.created - a.created),
   )
 export function saveFile(photo: PhotoRecord, original: Blob) {
-  const url = URL.createObjectURL(original)
-  const a = document.createElement('a')
-  a.href = url
-  a.download =
+  const name =
     photo.workId +
     '-' +
     new Date(photo.created).toISOString().replace(/[-:T]/g, '').slice(0, 14) +
     '.' +
     (photo.shot.options.format === 'jpeg' ? 'jpg' : 'png')
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 30000)
+  downloadBlob(original, name)
 }
 interface Cover {
   id: string

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { PhotoLights } from './lamps'
 import { originalEffects, readEffects } from '../engine/effects'
 import { store } from '../store'
 import { libraryId } from './library'
@@ -7,15 +8,19 @@ import type { Mode } from '../catalog'
 import type { Rig } from '../engine/rig'
 import { solidHit } from '../engine/renderer'
 import { Darkroom } from './darkroom'
-import { expose, type CaptureProgress } from './expose'
+import { expose, estimate, type CaptureProgress } from './expose'
 import { baseOptions, focalFromFov, lensFov, ratios, type Photo, type Options, type Shot } from './options'
 
 export class CameraSession {
   readonly studio: Studio
   readonly rig: Rig
   readonly previous: { mode: Mode; speed: number; auto: boolean; paused: boolean; index: number }
-  readonly start: Shot
+  readonly #returnTo: Shot
+  start: Shot
   readonly #pass: Darkroom
+  readonly #lights: PhotoLights
+  side: 'A' | 'B' = 'B'
+  #alternate: Shot
   #cancel?: AbortController
   #disposed = false
   #refineAt = Infinity
@@ -27,6 +32,7 @@ export class CameraSession {
     const rig = (this.rig = studio.rig)
     const camera = rig.camera
     this.#pass = new Darkroom(studio.renderer)
+    this.#lights = new PhotoLights(studio.stage.scene)
     this.previous = {
       mode: studio.mode,
       speed: rig.speedFactor,
@@ -43,7 +49,8 @@ export class CameraSession {
       focal: T.MathUtils.clamp(Math.round(focalFromFov(camera.fov, ratios[ratio]) * 10) / 10, 8, 200),
       focus: Number(camera.position.distanceTo(rig.target).toFixed(2)),
     }
-    this.start = this.snapshot()
+    this.#returnTo = this.start = this.snapshot()
+    this.#alternate = this.start
     studio.setMode('photo')
     studio.paused = true
     studio.stage.scene.overrideMaterial = null
@@ -57,6 +64,20 @@ export class CameraSession {
       time: this.time,
       options: { ...this.options },
     }
+  }
+  loadInitial(shot: Shot) {
+    this.restore(shot)
+    this.#alternate = this.start = this.snapshot()
+  }
+  compare(side: 'A' | 'B') {
+    if (this.side === side) return
+    const current = this.snapshot()
+    this.restore(this.#alternate)
+    this.#alternate = current
+    this.side = side
+  }
+  copyToOther() {
+    this.#alternate = this.snapshot()
   }
   setPrecision(enabled: boolean) {
     this.precise = enabled
@@ -103,32 +124,25 @@ export class CameraSession {
       width * height <= 900_000 &&
       Math.max(width, height) * 2 <= renderer.capabilities.maxTextureSize
     const scale = refine && canRefine ? 2 : 1
+    this.#lights.sync(stage.camera, this.options.lights)
     this.#pass.draw(stage.scene, stage.camera, this.options, width * scale, height * scale)
     this.#refineAt = canRefine && !refine ? performance.now() + 270 : Infinity
   }
-  async capture(progress: (p: CaptureProgress) => void): Promise<Photo> {
+  private async render<T>(run: (shot: Shot, signal: AbortSignal) => Promise<T>): Promise<T> {
     if (this.busy) throw Error('照片仍在輸出。')
     const cancel = (this.#cancel = new AbortController())
     const s = this.studio
     const shot = this.snapshot()
-    const created = Date.now()
     s.controls.reset()
     s.controls.enabled = false
     s.suspended = true
     try {
       s.applyQuality(true)
       s.stage.art.tick?.({ time: this.time, dt: 0, camera: this.rig.camera })
-      const data = await expose(s.renderer, s.stage, shot.options, cancel.signal, progress)
+      this.#lights.sync(this.rig.camera, shot.options.lights)
+      const data = await run(shot, cancel.signal)
       cancel.signal.throwIfAborted()
-      return {
-        id: libraryId(),
-        workId: s.work.id,
-        title: s.work.title,
-        version: s.work.version,
-        created,
-        shot,
-        ...data,
-      }
+      return data
     } finally {
       this.#cancel = undefined
       if (!this.#disposed) {
@@ -137,6 +151,27 @@ export class CameraSession {
         s.applyQuality()
       }
     }
+  }
+  async capture(progress: (p: CaptureProgress) => void): Promise<Photo> {
+    const { renderer, stage, work } = this.studio
+    return this.render(async (shot, signal) => {
+      const created = Date.now()
+      const data = await expose(renderer, stage, shot.options, signal, progress)
+      return {
+        id: libraryId(),
+        workId: work.id,
+        title: work.title,
+        version: work.version,
+        created,
+        shot,
+        ...data,
+      }
+    })
+  }
+  async estimate(progress: (p: CaptureProgress) => void) {
+    return this.render((shot, signal) =>
+      estimate(this.studio.renderer, this.studio.stage, shot.options, signal, progress),
+    )
   }
   get busy() {
     return !!this.#cancel
@@ -148,8 +183,8 @@ export class CameraSession {
     const s = this.studio
     this.setPrecision(false)
     this.rig.speedFactor = this.previous.speed
-    this.rig.go(this.start.view, true)
-    s.stage.art.restore?.(this.start.scene)
+    this.rig.go(this.#returnTo.view, true)
+    s.stage.art.restore?.(this.#returnTo.scene)
     s.setDisplay(s.display)
     s.paused = this.previous.paused
     s.viewIndex = this.previous.index
@@ -160,6 +195,7 @@ export class CameraSession {
   dispose() {
     this.#disposed = true
     this.cancel()
+    this.#lights.dispose()
     this.#pass.dispose()
   }
 }

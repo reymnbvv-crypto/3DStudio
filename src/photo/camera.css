@@ -512,3 +512,127 @@
     font-size: 11px;
   }
 }
+
+.camera-tabs {
+  padding-inline: 10px;
+  gap: 4px;
+}
+.camera-tabs button {
+  font-size: 14px;
+  white-space: nowrap;
+  min-width: 0;
+  letter-spacing: 0.035em;
+}
+.camera-stage .exif {
+  gap: clamp(8px, 1.38vw, 20px);
+}
+.ab-switch {
+  display: inline-flex;
+  background: #20272b;
+  border-radius: 7px;
+  padding: 2px;
+  pointer-events: auto;
+  align-items: center;
+}
+.ab-switch button {
+  padding: 4px 11px;
+  border-radius: 5px;
+  line-height: 18px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.ab-switch button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #0d221a;
+}
+.photo-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.photo-values label {
+  color: var(--muted);
+  font-size: 12px;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.photo-values input {
+  background: #0d1216;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 6px;
+}
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 16px 0 10px;
+}
+.photo-actions .secondary {
+  flex: 1;
+  padding: 8px 10px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.transfer {
+  margin-block: 16px;
+  padding-block: 1px 10px;
+  border-block: 1px solid var(--line);
+}
+.transfer p {
+  font-size: 13px;
+  margin: 0;
+  color: var(--muted);
+}
+.transfer [role='alert'] {
+  color: #ffc085;
+  margin-top: 6px;
+}
+.camera-scroll .measure {
+  width: 100%;
+  margin-top: 9px;
+}
+.estimate-result {
+  border: 1px solid #94e2c539;
+  border-radius: 9px;
+  color: var(--mint);
+  background: #21332d;
+  font-size: 13px;
+  padding: 10px 13px;
+  margin-top: 12px;
+  line-height: 1.55;
+}
+.camera-scroll .light-patterns {
+  margin-top: 13px;
+}
+.camera-scroll .light-patterns button {
+  font-size: 13px;
+}
+@media (max-width: 380px), (max-height: 540px) and (orientation: landscape) {
+  .camera-stage .exif {
+    gap: 8px;
+  }
+  .ab-switch {
+    padding: 1px;
+  }
+  .ab-switch button {
+    padding: 2px 8px;
+  }
+  .camera-tabs button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .camera-stage .exif {
+    height: 31px;
+  }
+  .frame-slot {
+    top: 31px;
+  }
+}

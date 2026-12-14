@@ -1,3 +1,6 @@
+import { SceneControls } from './SceneControls'
+import { PositionControls } from './PositionControls'
+import { Transfer } from './Transfer'
 import { EffectControls } from '../viewer/EffectControls'
 import { originalEffects } from '../engine/effects'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
@@ -7,6 +10,8 @@ import {
   Camera,
   Check,
   CircleHelp,
+  Copy,
+  Clock3,
   Download,
   Focus,
   Images,
@@ -58,7 +63,7 @@ function Menu<T extends string>({
   return (
     <label className="menu setting-row">
       <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
         {(Object.keys(values) as T[]).map((v) => (
           <option key={v} value={v}>
             {values[v]}
@@ -170,6 +175,13 @@ function Viewmarks({
             儲存鏡位
           </button>
         </form>
+        <Transfer
+          session={session}
+          onLoad={() => {
+            onLoad()
+            close()
+          }}
+        />
         {error && <p role="alert">{error}</p>}
         {list.map((entry) => (
           <div className="saved-view" key={entry.id}>
@@ -216,7 +228,7 @@ function Viewmarks({
     </Dialog>
   )
 }
-const tabs = { lens: '鏡頭', tone: '調色', output: '輸出' }
+const tabs = { lens: '鏡頭', pose: '位置', scene: '場景', tone: '調色', output: '輸出' }
 const sizeLabels = {
   quick: '快速 · 960',
   hd: 'Full HD · 1920',
@@ -230,8 +242,14 @@ function Editor({
   tab,
   onChange,
   refresh,
+  probe,
+  estimate,
+  invalid,
 }: {
   session: CameraSession
+  probe: () => void
+  estimate: string
+  invalid: string
   tab: keyof typeof tabs
   onChange: (o: Partial<Options>) => void
   refresh: () => void
@@ -240,6 +258,26 @@ function Editor({
   const maxFocus = Math.max(10, session.rig.camera.far * 0.8)
   const { width, height } = dims(o)
   const approximate = width * height * o.samples
+  if (tab === 'pose')
+    return (
+      <>
+        <PositionControls session={session} refresh={() => onChange({})} />
+        <h3>比較構圖</h3>
+        <button
+          className="secondary"
+          onClick={() => {
+            session.copyToOther()
+            notify('已將目前構圖複製到另一組')
+          }}
+        >
+          <Copy size={15} />將 {session.side} 複製到 {session.side === 'A' ? 'B' : 'A'}
+        </button>
+        <p className="helper">
+          取景框上方可切換 A、B。A 從進入時的畫面開始，兩組各自保留構圖、場景和攝影設定，直到離開攝影模式。
+        </p>
+      </>
+    )
+  if (tab === 'scene') return <SceneControls session={session} onChange={onChange} />
   if (tab === 'lens')
     return (
       <>
@@ -254,15 +292,15 @@ function Editor({
         <Menu label="構圖輔助" values={guides} value={o.grid} onChange={(grid) => onChange({ grid })} />
         <Range
           label="焦距"
-          value={o.focal}
-          unit=" mm"
-          min={8}
-          max={200}
-          step={0.1}
-          onChange={(focal) => onChange({ focal })}
+          value={Math.log(o.focal)}
+          display={o.focal + ' mm'}
+          min={Math.log(8)}
+          max={Math.log(1200)}
+          step={0.001}
+          onChange={(v) => onChange({ focal: Number(Math.exp(v).toFixed(1)) })}
         />
-        <div className="stops">
-          {[14, 24, 35, 50, 85, 135].map((mm) => (
+        <div className="stops focal-stops">
+          {[14, 24, 35, 50, 85, 135, 300, 600].map((mm) => (
             <button key={mm} aria-pressed={o.focal === mm} onClick={() => onChange({ focal: mm })}>
               {mm}
             </button>
@@ -285,6 +323,23 @@ function Editor({
           unit="%"
           onChange={(depth) => onChange({ depth })}
         />
+        {o.depth > 0 && (
+          <>
+            <Menu
+              label="景深方式"
+              values={{ screen: '即時散景', aperture: '光圈取樣' }}
+              value={o.lens ?? 'screen'}
+              onChange={(lens) => onChange({ lens })}
+            />
+            {o.lens === 'aperture' && (
+              <p className="helper">
+                {o.samples === 1
+                  ? '1× 使用即時散景。改用 4× 以上可啟動光圈取樣。'
+                  : '預覽使用即時散景。拍攝時相機會從光圈內多個位置取樣，16× 以上邊緣較平滑。'}
+              </p>
+            )}
+          </>
+        )}
         <Range
           label="對焦距離"
           min={-2}
@@ -395,6 +450,16 @@ function Editor({
         ))}
       </div>
       <p className="helper">增加取樣次數能改善細線和物件邊緣。先以 4× 試拍，確認構圖後再提高。</p>
+      <button className="secondary measure" onClick={probe} disabled={!!invalid}>
+        <Clock3 size={16} />
+        試算拍攝時間
+      </button>
+      {estimate && (
+        <p className="estimate-result" role="status">
+          {estimate}
+        </p>
+      )}
+      <p className="helper">用兩塊小區域估算，不儲存照片。裝置負載、構圖和編碼時間都會影響實際速度。</p>
       {approximate > 68_000_000 && (
         <p className="camera-warning">
           這組設定需處理約 {(approximate / 1000000).toFixed(0)} 百萬個取樣，可能需要較長時間。拍攝中可取消。
@@ -409,6 +474,7 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
   const [tab, setTab] = useState<keyof typeof tabs>('lens')
   const [dialog, setDialog] = useState<'help' | 'bookmarks'>()
   const [progress, setProgress] = useState<CaptureProgress>()
+  const [estimate, setEstimate] = useState('')
   const [last, setLast] = useState<Photo>()
   const [error, setError] = useState('')
   const [failed, setFailed] = useState(false)
@@ -427,6 +493,7 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
   }
   const change = (patch: Partial<Options>) => {
     s.update(patch)
+    setEstimate('')
     setError('')
     refresh()
   }
@@ -435,6 +502,30 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
     if (!saving) {
       cancelState(true)
       s.cancel()
+    }
+  }
+  async function probe() {
+    if (progress || s.busy || invalid || dialog) return
+    setError('')
+    setEstimate('')
+    try {
+      const result = await s.estimate(setProgress)
+      if (alive.current)
+        setEstimate(
+          '估計約 ' +
+            seconds(result.minimum) +
+            ' 至 ' +
+            seconds(result.maximum) +
+            '，共 ' +
+            result.total +
+            ' 次分塊渲染。',
+        )
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') notify('已取消試算')
+      else setError(e instanceof Error ? e.message : '暫時無法試算。')
+    } finally {
+      setProgress(undefined)
+      cancelState(false)
     }
   }
   async function take() {
@@ -503,6 +594,8 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
               onClick={() => {
                 s.restore(s.start)
                 s.setPrecision(false)
+                setEstimate('')
+                setError('')
                 refresh()
               }}
             />
@@ -516,6 +609,24 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
       <div className="camera-stage">
         <Viewfinder session={s} />
         <div className="exif">
+          <div className="ab-switch" role="group" aria-label="比較構圖">
+            {(['A', 'B'] as const).map((side) => (
+              <button
+                key={side}
+                disabled={!!progress}
+                aria-pressed={s.side === side}
+                aria-label={'構圖 ' + side}
+                onClick={() => {
+                  s.compare(side)
+                  setEstimate('')
+                  setError('')
+                  refresh()
+                }}
+              >
+                {side}
+              </button>
+            ))}
+          </div>
           <b>{o.focal} mm</b>
           <span>EV {o.ev.toFixed(1)}</span>
           <span>{o.ratio}</span>
@@ -557,7 +668,15 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
           ))}
         </div>
         <div className="camera-scroll" key={tab}>
-          <Editor session={s} tab={tab} onChange={change} refresh={refresh} />
+          <Editor
+            session={s}
+            tab={tab}
+            onChange={change}
+            refresh={refresh}
+            probe={probe}
+            estimate={estimate}
+            invalid={invalid}
+          />
         </div>
         <div className="shutter">
           {(invalid || error) && <p role="alert">{invalid || error}</p>}
@@ -584,14 +703,22 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
                 {progress.eta > 0 ? ' · 約剩 ' + seconds(progress.eta) : ''}
               </span>
               <button className="secondary" disabled={canceling || saving} onClick={cancel}>
-                取消拍攝
+                {progress.phase.includes('測量') ? '取消試算' : '取消拍攝'}
               </button>
             </div>
           </div>
         </div>
       )}
       {dialog === 'bookmarks' && (
-        <Viewmarks session={s} close={() => setDialog(undefined)} onLoad={refresh} />
+        <Viewmarks
+          session={s}
+          close={() => setDialog(undefined)}
+          onLoad={() => {
+            setEstimate('')
+            setError('')
+            refresh()
+          }}
+        />
       )}
       {dialog === 'help' && (
         <Dialog title="攝影說明" onClose={() => setDialog(undefined)}>
@@ -600,6 +727,11 @@ export default function CameraUI({ session: s }: { session: CameraSession }) {
             <p>
               進入攝影模式時場景會暫停。拖曳轉向，右鍵平移，配合 WASD、Q 和 E
               選擇位置。觸控可用雙指平移或捏合縮放。按「精密運鏡」減慢移動。可以點選主體對焦，用景深模糊背景。
+            </p>
+            <h3>比較兩個版本</h3>
+            <p>
+              在取景框上方切換
+              A、B。選「位置」可輸入座標或複製目前版本，在「場景」調整天候或三點打光。兩組構圖只保留到離開攝影模式，想日後重拍可用「我的鏡位」儲存或匯出。
             </p>
             <h3>拍攝靜態照片</h3>
             <p>

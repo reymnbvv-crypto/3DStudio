@@ -72,6 +72,14 @@ const fragment = `
      col=col*vec3(1.22,.96,.76)+vec3(.018,.009,.003);
    }else if(look==3){
      col=vec3(smoothstep(.005,.98,light));
+   }else if(look==4){
+     col=col*vec3(.79,1.02,1.19)+vec3(.001,.008,.017)*(1.-light);
+   }else if(look==5){
+     vec3 faded=mix(vec3(light),col,.83);
+     col=(.92*faded+.021)*vec3(1.065,1.,.92)+vec3(.006,.008,.017)*pow(1.-light,2.);
+   }else if(look==6){
+     float l=dot(col,vec3(.352,.556,.092));
+     col=vec3(.007+.961*smoothstep(0.,1.,sqrt(max(l,0.))*.47+.53*l))*vec3(1.014,1.002,.964);
    }
    col=(col-.18)*contrast+.18;
    vec2 d=(pos-.5)*1.41421356;
@@ -165,7 +173,7 @@ export class Darkroom {
     u.focus.value = opt.focus
     u.radius.value = blurRadius(opt, width, height)
     u.vignette.value = opt.vignette * 0.01
-    u.look.value = { natural: 0, cinema: 1, warm: 2, mono: 3 }[opt.look]
+    u.look.value = { natural: 0, cinema: 1, warm: 2, mono: 3, cool: 4, film: 5, silver: 6 }[opt.look]
     u.phase.value = phase
     try {
       renderer.setRenderTarget(this.#input)

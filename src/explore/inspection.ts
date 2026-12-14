@@ -85,7 +85,7 @@ export class Eyepiece {
     this.optics = optics
     this.#initial = optics.orientation()
   }
-  draw(renderer: T.WebGLRenderer) {
+  sync(renderer: T.WebGLRenderer) {
     const { width, height } = renderer.domElement
     const { yaw, pitch } = this.optics.orientation()
     const cam = this.camera
@@ -95,7 +95,10 @@ export class Eyepiece {
     cam.position.set(...this.optics.origin)
     cam.translateZ(-2.28)
     cam.updateProjectionMatrix()
-    renderer.render(this.scene, cam)
+    return cam
+  }
+  draw(renderer: T.WebGLRenderer) {
+    renderer.render(this.scene, this.sync(renderer))
   }
   rotate(dx: number, dy: number) {
     const { yaw, pitch } = this.optics.orientation()

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
+  Camera,
   Target,
   Check,
   Circle,
@@ -262,6 +263,12 @@ export function Examine({ tour }: { tour: Explorer }) {
             <summary>閱讀全文</summary>
             <div tabIndex={0}>{item.item.transcript}</div>
           </details>
+        )}
+        {optics && tour.studio.work.modes.includes('photo') && (
+          <button className="related-work" onClick={() => tour.photoThroughScope()}>
+            <Camera size={15} />
+            轉入攝影
+          </button>
         )}
         {related && (
           <a className="related-work" href={'#/work/' + related.id}>

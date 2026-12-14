@@ -1,3 +1,4 @@
+import type { Lighting } from './recipe'
 import type { Effects } from '../engine/effects'
 import type { SceneState, View } from '../engine/artwork'
 
@@ -11,11 +12,21 @@ export const ratios = {
   '9:16': 9 / 16,
 }
 export const guides = { off: '無', thirds: '三分法', golden: '黃金比例', center: '中心十字' }
-export const looks = { natural: '原色', cinema: '電影', warm: '暖調', mono: '黑白' }
+export const looks = {
+  natural: '原色',
+  cinema: '電影',
+  warm: '暖調',
+  cool: '冷調',
+  film: '柔霧底片',
+  silver: '銀鹽黑白',
+  mono: '黑白',
+}
 export const sizes = { quick: 960, hd: 1920, qhd: 2560, uhd: 3840, eight: 7680 }
 export const sampleCounts = [1, 4, 8, 16, 32, 64]
 export interface Options {
   effects?: Effects
+  lights?: Lighting
+  lens?: 'screen' | 'aperture'
   ratio: keyof typeof ratios
   size: keyof typeof sizes | 'custom'
   edge: number
@@ -35,6 +46,7 @@ export interface Options {
 }
 export const baseOptions: Options = {
   ratio: '16:9',
+  lens: 'screen',
   size: 'hd',
   edge: 1920,
   samples: 4,

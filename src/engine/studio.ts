@@ -421,7 +421,7 @@ export class Studio {
     this.releasePost()
     this.closeDraft()
     this.photo = new CameraSession(this)
-    if (shot) this.photo.restore(shot)
+    if (shot) this.photo.loadInitial(shot)
     this.#redraw()
   }
   endPhoto() {

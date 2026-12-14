@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { focalFromFov } from '../photo/options'
 import type { Studio } from '../engine/studio'
 import { journalKey, readJournal, type Journal } from './journal'
 import { notify, store } from '../store'
@@ -245,6 +246,28 @@ export class Explorer {
     this.#discover(task.id)
     this.save()
     this.#redraw()
+  }
+  photoThroughScope() {
+    const view = this.inspection
+    const s = this.studio
+    if (!(view instanceof Eyepiece) || !s.work.modes.includes('photo')) return
+    const cam = view.sync(s.renderer)
+    const at = cam.position.clone().addScaledVector(cam.getWorldDirection(direction), 100)
+    this.putBack()
+    s.beginPhoto()
+    const session = s.photo
+    if (!session) return
+    const shot = session.snapshot()
+    shot.view = { name: view.item.title, eye: cam.position.toArray(), at: at.toArray(), fov: cam.fov }
+    // 延續目鏡的垂直視角，另以攝影模式的輸出比例裁切。
+    shot.options.focal = T.MathUtils.clamp(
+      Number(focalFromFov(cam.fov, session.aspect).toFixed(1)),
+      8,
+      1200,
+    )
+    shot.options.focus = session.rig.camera.far * 0.8
+    session.loadInitial(shot)
+    s.invalidate()
   }
   putBack() {
     if (!this.inspection) return
