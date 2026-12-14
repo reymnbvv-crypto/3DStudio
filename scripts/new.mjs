@@ -45,8 +45,9 @@ writeFileSync(
   join(dir, 'scene.ts'),
   model
     ? `import { modelExhibit } from '../../engine/modelExhibit'
+import model from './model.glb?studio'
 
-export default modelExhibit(new URL('./model.glb', import.meta.url).href, {
+export default modelExhibit(model, {
   kind: '${category}',
 })
 `

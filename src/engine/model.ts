@@ -10,7 +10,19 @@ export async function loadModel(ctx: Context, url: string) {
   ctx.signal.throwIfAborted()
   // Vite 可能把很小的單檔模型轉為 data URL，這類網址無法用作相對路徑的基準。
   const base = /^(data|blob):/.test(response.url) ? document.baseURI : new URL('.', response.url).href
-  const file = await new GLTFLoader().parseAsync(content, base)
+  const loader = new GLTFLoader()
+  if (content.byteLength >= 20) {
+    const length = new DataView(content).getUint32(12, true)
+    if (
+      length <= content.byteLength - 20 &&
+      /"(EXT|KHR)_meshopt_compression"/.test(new TextDecoder().decode(new Uint8Array(content, 20, length)))
+    ) {
+      const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
+      ctx.signal.throwIfAborted()
+      loader.setMeshoptDecoder(MeshoptDecoder)
+    }
+  }
+  const file = await loader.parseAsync(content, base)
   if (ctx.signal.aborted) {
     disposeTree(file.scene)
     ctx.signal.throwIfAborted()

@@ -93,6 +93,9 @@
   align-items: center;
   touch-action: pan-y;
 }
+.hero > picture {
+  display: contents;
+}
 .hero-image,
 .hero::before,
 .hero::after,

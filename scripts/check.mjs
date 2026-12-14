@@ -71,7 +71,11 @@ export function checkWork(dir, id) {
   for (const file of readdirSync(dir, { recursive: true }).filter((p) => p.endsWith('.ts'))) {
     const path = join(dir, file)
     const code = readFileSync(path, 'utf8')
-    for (const [, asset] of code.matchAll(/new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g)) {
+    const assets = [
+      ...code.matchAll(/new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g),
+      ...code.matchAll(/from\s+['"]([^'"]+\.glb)\?studio['"]/g),
+    ]
+    for (const [, asset] of assets) {
       const source = resolve(dirname(path), asset)
       if (!existsSync(source)) throw Error(id + ' 找不到素材 ' + asset)
       if (extname(source).toLowerCase() === '.glb') {

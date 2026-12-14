@@ -15,6 +15,7 @@ import {
 } from '../../engine/art'
 import { noiseTexture, timber } from '../../engine/surfaces'
 import { loadModel } from '../../engine/model'
+import echo from './echo.glb?studio'
 import type { Build, View } from '../../engine/artwork'
 import { furnishing, prints } from './exhibits'
 
@@ -23,7 +24,7 @@ import { tread, rise, first, steps } from './layout'
 const build: Build = async (ctx) => {
   const { scene, report } = ctx
   report(0.22, '載入《回聲》雕塑')
-  const sculpture = (await loadModel(ctx, new URL('./echo.glb', import.meta.url).href)).scene
+  const sculpture = (await loadModel(ctx, echo)).scene
   sculpture.position.set(0.32, 0.7, -0.58)
   sculpture.rotation.y = -0.31
   scene.background = new T.Color('#b0cee6')

@@ -50,7 +50,7 @@ npm run dev
 
 ## 用 Codex 加入作品
 
-在專案內建立作品，支援以程式建模，或把現有的單檔 GLB 加入收藏館。以下兩個指令擇一執行。第二種做法需先把自己的模型放在 `incoming/paper-moon.glb`，會自動安排大小、燈光和四個鏡位。
+在專案內建立作品，支援以程式建模，或把現有的單檔 GLB 加入收藏館。以下兩個指令擇一執行。第二種做法需先把自己的模型放在 `incoming/paper-moon.glb`，會自動安排大小、燈光和四個鏡位。支援一般及 Meshopt 壓縮的 GLB，正式建置也會替適合的模型做無損壓縮，保留專案裡的原檔。
 
 ```sh
 npm run work:new -- paper-moon object 紙月

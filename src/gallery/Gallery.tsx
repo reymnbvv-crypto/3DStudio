@@ -142,7 +142,17 @@ function Hero({ index, setIndex }: { index: number; setIndex: (index: number) =>
         start.current = null
       }}
     >
-      <img key={work.id} className="hero-image" src={work.hero} fetchPriority="high" alt="" />
+      <picture key={work.id}>
+        {work.mobileHero && <source media="(max-width: 720px)" srcSet={work.mobileHero} />}
+        <img
+          className="hero-image"
+          src={work.hero}
+          srcSet={work.heroSet}
+          sizes="(max-width: 720px) 1350px, (max-width: 1050px) 1000px, (min-width: 2050px) 1860px, 92vw"
+          fetchPriority="high"
+          alt=""
+        />
+      </picture>
       <div className="hero-inner">
         <span className="featured">
           <Sparkles size={16} fill="currentColor" />
@@ -255,7 +265,15 @@ function Card({ work, onInfo, cover }: { work: Work; onInfo: () => void; cover?:
     <article className="work-card">
       <a href={workUrl(work.id)} aria-label={'開啟' + work.title}>
         <div className="thumb">
-          <img alt={work.subtitle} src={photo ?? work.cover} loading="lazy" draggable="false" />
+          <img
+            alt={work.subtitle}
+            src={photo ?? work.cover}
+            srcSet={photo ? undefined : work.coverSet}
+            sizes="(max-width: 565px) 96vw, (max-width: 960px) 46vw, (min-width: 1850px) 620px, 31vw"
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+          />
           {rating > 0 && (
             <span className="work-rating" aria-label={'評分 ' + rating + ' 星'}>
               <Star size={12} fill="currentColor" />

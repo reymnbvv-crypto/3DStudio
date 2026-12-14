@@ -76,8 +76,9 @@ npm run dev
 
 ```ts
 import { modelExhibit } from '../../engine/modelExhibit'
+import model from './model.glb?studio'
 
-export default modelExhibit(new URL('./model.glb', import.meta.url).href, {
+export default modelExhibit(model, {
   kind: 'object',
   front: Math.PI / 2,
   clip: 0,
@@ -85,7 +86,8 @@ export default modelExhibit(new URL('./model.glb', import.meta.url).href, {
 })
 ```
 
-- 採用 glTF 2.0 的 GLB，內嵌網格、材質和貼圖。匯入時先檢查標頭、頂點、相依檔案與常見壓縮格式。建置時再檢查作品內用 `new URL` 靜態引用的 GLB。請避免依賴 Draco、Meshopt 或 KTX2 解碼器，並在瀏覽器檢查材質和動畫是否完整。
+- 採用 glTF 2.0 的 GLB，內嵌網格、材質和貼圖。匯入時先檢查標頭、頂點、相依檔案與常見壓縮格式。建置時再檢查作品內用 `?studio` 或 `new URL` 靜態引用的 GLB。支援一般模型與使用 EXT 或 KHR Meshopt 的模型。請避免需要 Draco 或 KTX2 解碼器的檔案，在瀏覽器檢查材質和動畫是否完整。
+- 新作品範本以 `?studio` 匯入。開發伺服器讀入原檔，正式建置會嘗試[無損壓縮網格與貼圖](PERFORMANCE.md)，不需要額外上傳。原本的 `new URL` 寫法可繼續使用原檔。既有作品要採用自動壓縮，在模組頂層匯入 GLB 並把網址交給 `loadModel` 或 `modelExhibit`。
 - 如果要走進匯入的建築，請保留真實尺度，在自訂場景中載入模型，再依下方的步行規格建立動線。一般展示範本只建立展台周圍的地面和碰撞區。
 
 ## 把模型放入自訂場景

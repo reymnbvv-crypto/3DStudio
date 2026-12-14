@@ -4,9 +4,8 @@ import { test, expect, btn, link, opened, light, layout } from './browser.mjs'
 test('大廳的網址、輪播、篩選、收藏、說明與偏好設定', async ({ page }) => {
   await page.goto('./')
   const cards = page.locator('.work-card')
-  await expect(cards).toHaveCount(
-    readdirSync('src/works', { withFileTypes: true }).filter((d) => d.isDirectory()).length,
-  )
+  const total = readdirSync('src/works', { withFileTypes: true }).filter((d) => d.isDirectory()).length
+  await expect(cards).toHaveCount(Math.min(24, total))
   for (const width of [1440, 1024, 811, 721, 640, 621, 620, 566, 430, 390, 320]) {
     await page.setViewportSize({ width, height: 760 })
     await layout(page)
@@ -20,8 +19,7 @@ test('大廳的網址、輪播、篩選、收藏、說明與偏好設定', async
   }
   await page.setViewportSize({ width: 1280, height: 780 })
   const featured = link(page, '進入作品')
-  const size = await cards.count()
-  for (let i = 0; i < size && (await featured.getAttribute('href')) !== '#/work/creek'; i++) {
+  for (let i = 0; i < total && (await featured.getAttribute('href')) !== '#/work/creek'; i++) {
     await btn(page, '下一件').click()
   }
   await expect(link(page, '步行探索')).toHaveAttribute('href', '#/work/creek/walk')
@@ -84,11 +82,15 @@ test('長標題和長說明不會將小螢幕撐寬或遮住作品資訊按鈕',
 test('在同一分頁切換作品、鏡位與模式，並載入 GLB', async ({ page }) => {
   await light(page)
   await page.setViewportSize({ width: 768, height: 495 })
-  let glb = 0
+  let glb = 0,
+    decoder = 0
   page.on('response', (r) => {
     if (r.url().includes('.glb') && r.ok()) glb++
+    if (r.url().includes('meshopt_decoder') && r.ok()) decoder++
   })
   await page.goto('./')
+  await expect(page.locator('.hero-image')).toBeVisible()
+  expect([glb, decoder]).toEqual([0, 0])
   for (const [title, view, action] of [
     ['時光之心', '背面機芯', '後錶蓋'],
     ['光影藝廊', '樓梯', '旋轉雕塑'],
@@ -124,7 +126,7 @@ test('在同一分頁切換作品、鏡位與模式，並載入 GLB', async ({ p
     await link(page, '回作品大廳').click()
     await expect(page.locator('canvas')).toHaveCount(0)
   }
-  expect(glb).toBe(1)
+  expect([glb, decoder]).toEqual([1, 1])
   await link(page, '最近開啟').click()
   await expect(page.locator('.work-card').first()).toContainText('靜謐之境')
   await btn(page, '清除開啟紀錄').click()
@@ -156,5 +158,28 @@ test.describe('手機觸控模擬', () => {
     await layout(page)
     await link(page, '回作品大廳').tap()
     await expect(page.locator('.hero .heart')).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+test.describe('封面解析度', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  test('手機只請求一份符合畫面比例的橫圖和一份卡片圖片，沒有預載模型', async ({ page }) => {
+    await page.goto('./')
+    const banner = page.locator('.hero-image')
+    const card = link(page, '開啟雲海天文台').locator('.thumb img')
+    await card.scrollIntoViewIfNeeded()
+    const url = (locator) =>
+      locator.evaluate(async (img) => {
+        await img.decode()
+        return img.currentSrc
+      })
+    expect(await url(banner)).toMatch(/hero-mobile-.*\.webp$/)
+    expect(await url(card)).toMatch(/cover-896-.*\.webp$/)
+    const files = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name))
+    expect(files.filter((s) => /\.glb|meshopt_decoder|three-[^.]+\.js/.test(s))).toEqual([])
+    expect(files.filter((s) => s.includes('/hero-'))).toHaveLength(1)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect.poll(() => url(banner)).not.toMatch(/hero-mobile-/)
+    await layout(page)
   })
 })
