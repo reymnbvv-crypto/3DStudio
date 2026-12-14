@@ -3,6 +3,7 @@ import { dims, reopenShot } from '../photo/options.ts'
 import type { Bookmark } from '../photo/library'
 import { readScene, readShot } from '../photo/recipe.ts'
 import type { Journal } from '../explore/journal'
+import { validEvents } from '../explore/journal.ts'
 import { isKey, isWorkId, readCollection, type Collection } from '../gallery/personal.ts'
 import { readSettings, type Settings } from '../settingsData.ts'
 import { bundle, fingerprint, readIndex } from './binary.ts'
@@ -62,7 +63,26 @@ export function parseJournal(v: unknown): Journal {
     yaw: coordinate(p.yaw),
     pitch: coordinate(p.pitch ?? 0),
   }
-  return { version: version(journal.version), pose, scene: readScene(journal.scene), found }
+  const result: Journal = {
+    version: version(journal.version),
+    pose,
+    scene: readScene(journal.scene),
+    found,
+  }
+  if (journal.game !== undefined) {
+    const game = object(journal.game)
+    if (!Array.isArray(game.notes) || game.notes.length > 500) invalid()
+    result.game = {
+      version: created(game.version),
+      values: readScene(game.values),
+      notes: game.notes.map((n) => text(n, 4096)),
+    }
+    if (game.events !== undefined) {
+      if (!validEvents(game.events)) invalid()
+      result.game.events = game.events.map(({ id, at, actor, value }) => ({ id, at, actor, value }))
+    }
+  }
+  return result
 }
 function reference(v: unknown, max: number) {
   const r = object(v)

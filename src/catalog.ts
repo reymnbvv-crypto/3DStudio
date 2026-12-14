@@ -17,6 +17,7 @@ export interface Manifest {
   created: string
   order: number
   modes: Mode[]
+  walkLink?: { start: string; resume: string }
 }
 export interface Work extends Manifest {
   lab?: boolean

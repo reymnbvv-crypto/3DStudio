@@ -41,6 +41,8 @@ async function profile(dir, work, level) {
       typeof view?.name !== 'string' ||
       !count(shot.calls) ||
       !count(shot.triangles) ||
+      (shot.frameMs !== undefined && !count(shot.frameMs)) ||
+      (shot.runtime !== undefined && typeof shot.runtime !== 'boolean') ||
       ![view.fov ?? 50, view.roll ?? 0, shot.time ?? 2.4].every(Number.isFinite) ||
       ![view.eye, view.at].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))
     )
@@ -69,6 +71,8 @@ async function load(dir, id, detail, compare) {
       (shot.time ?? 2.4) === (second.time ?? 2.4) &&
       shot.width === second.width &&
       shot.height === second.height &&
+      !!shot.runtime === !!second.runtime &&
+      isDeepStrictEqual(shot.state, second.state) &&
       isDeepStrictEqual(shot.view, second.view)
     return { ...shot, other: matched ? second : undefined }
   })

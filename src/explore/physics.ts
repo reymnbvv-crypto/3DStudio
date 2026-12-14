@@ -136,8 +136,21 @@ export class Walker {
     this.grounded = true
     return true
   }
+  /** 門扇重新就位、家具移動或潮升時，先在相同樓層搜尋最近的乾燥空位。 */
+  placeNearby(p: Position) {
+    for (let j = 1; j <= 8; j++)
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * i) / 8
+        if (this.place({ x: p.x + 0.2 * j * Math.cos(a), y: p.y, z: p.z + 0.2 * j * Math.sin(a) }))
+          return true
+      }
+    return false
+  }
   recover() {
-    if (!this.place(this.#safe)) this.place(this.world.start)
+    if (!this.place(this.#safe)) {
+      const dry = this.world.refuge?.(this.#safe)
+      if (!dry || !this.place(dry)) this.place(this.world.start)
+    }
     this.onRecover?.()
   }
   jump() {

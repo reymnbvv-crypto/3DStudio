@@ -11,7 +11,14 @@ export class Soundscape {
   #master?: GainNode
   #noise?: AudioBuffer
   #timers: number[] = []
-  #levels: { source: Sound; node: GainNode; last: number }[] = []
+  #levels: {
+    source: Sound
+    node: GainNode
+    last: number
+    filter?: BiquadFilterNode
+    pan: PannerNode
+    previous: Vector3
+  }[] = []
   #failed = false
   #active = false
   readonly #listenerPosition = new Vector3(Infinity, Infinity, Infinity)
@@ -60,8 +67,22 @@ export class Soundscape {
       pan.positionZ.value = s.at[2]
       const group = ctx.createGain()
       group.gain.value = s.gain ? 0 : s.volume
-      if (s.gain) this.#levels.push({ source: s, node: group, last: 0 })
-      group.connect(pan).connect(master)
+      const filter = s.cutoff ? ctx.createBiquadFilter() : undefined
+      if (s.gain || filter || s.position)
+        this.#levels.push({
+          source: s,
+          node: group,
+          last: group.gain.value,
+          filter,
+          pan,
+          previous: new Vector3(...s.at),
+        })
+      if (filter) {
+        filter.type = 'lowpass'
+        filter.Q.value = 0.4
+        group.connect(filter).connect(pan)
+      } else group.connect(pan)
+      pan.connect(master)
       if (s.type === 'birds') {
         const chirp = () => {
           if (ctx.state !== 'running') return
@@ -71,6 +92,42 @@ export class Soundscape {
           this.#tone(group, f * 1.27, f * 1.5, 0.09, 0.032, 0.33)
         }
         this.#timers.push(window.setInterval(chirp, 5700 + Math.random() * 5400))
+      } else if (s.type === 'gulls') {
+        const call = () => {
+          if (ctx.state !== 'running' || group.gain.value < 0.005) return
+          const start = 764 + Math.random() * 167
+          for (let i = 0; i < 3; i++) {
+            const f = start - i * 70
+            this.#tone(group, f, f * 1.48, 0.103, 0.093, i * 0.396)
+            this.#tone(group, f * 1.45, f * 0.811, 0.331, 0.079, i * 0.396 + 0.091)
+            this.#tone(group, f * 2.87, f * 1.512, 0.302, 0.028, i * 0.396 + 0.095)
+          }
+        }
+        this.#timers.push(window.setInterval(call, 10600 + Math.random() * 6400))
+      } else if (s.type === 'horn' || s.type === 'motor') {
+        const horn = s.type === 'horn'
+        const voices = horn
+          ? [
+              [114, 0.24],
+              [145, 0.173],
+              [228, 0.11],
+              [345, 0.052],
+              [436, 0.031],
+            ]
+          : [
+              [49, 0.107],
+              [98, 0.059],
+              [196, 0.031],
+              [393, 0.012],
+            ]
+        for (const [hz, level] of voices) {
+          const osc = ctx.createOscillator(),
+            amp = ctx.createGain()
+          osc.frequency.value = hz
+          amp.gain.value = level
+          osc.connect(amp).connect(group)
+          osc.start()
+        }
       } else if (s.type === 'clock') {
         let tick = false
         this.#timers.push(
@@ -98,7 +155,37 @@ export class Soundscape {
           source.start(0, Math.random() * 2)
           lfo.start()
         }
-        if (s.type === 'stream') {
+        if (s.type === 'surf') {
+          bed(264, 1.1, 0.688)
+          bed(1300, 0.65, 0.841)
+          bed(4840, 0.23, 1.013)
+        } else if (s.type === 'boil') {
+          bed(2380, 0.57, 1.06)
+          this.#timers.push(
+            window.setInterval(() => {
+              if (ctx.state === 'running' && group.gain.value > 0.003)
+                this.#tone(group, 490 + 120 * Math.random(), 946, 0.081, 0.062)
+            }, 166),
+          )
+        } else if (s.type === 'radio') {
+          bed(2970, 0.044, 0.786)
+          // 一小段原創的三拍旋律。起音錯開，模仿木弦經舊收音機窄頻喇叭的質地。
+          const notes = [
+            62, 69, 73, 76, 73, 69, 59, 66, 69, 73, 69, 66, 55, 62, 71, 74, 69, 66, 57, 64, 69, 73, 76, 69,
+            54, 62, 69, 73, 74, 73, 55, 62, 67, 71, 66, 62, 52, 59, 66, 69, 67, 64, 57, 64, 67, 69, 64, 61,
+          ]
+          let j = 0
+          this.#timers.push(
+            window.setInterval(() => {
+              if (ctx.state !== 'running' || group.gain.value < 0.002) return
+              const f = 440 * 2 ** ((notes[j] - 69) / 12)
+              this.#tone(group, f, f * 0.995, 0.862, 0.17)
+              this.#tone(group, f * 2, f * 1.99, 0.396, 0.049, 0.006)
+              if (j % 6 === 0) this.#tone(group, f * 0.5, f * 0.498, 1.23, 0.224)
+              j = (j + 1) % notes.length
+            }, 305),
+          )
+        } else if (s.type === 'stream') {
           bed(980, 0.74, 0.67)
           bed(4400, 0.27, 0.9)
         } else if (s.type === 'leaves') {
@@ -185,6 +272,19 @@ export class Soundscape {
       this.#tap(677, 0.56, 0.2)
       this.#tone(this.#master!, 261, 119, 0.64, 0.05)
       this.#tone(this.#master!, 103, 54, 0.15, 0.095, 0.41)
+    } else if (type === 'ceramic') {
+      this.#tap(893, 0.22, 0.087)
+      this.#tone(this.#master!, 1483, 1474, 0.291, 0.065)
+      this.#tone(this.#master!, 2251, 2242, 0.197, 0.032, 0.009)
+    } else if (type === 'keys') {
+      for (let j = 0; j < 6; j++)
+        this.#tone(this.#master!, 1798 + j * 393, 1806 + j * 393, 0.183, 0.042, j * 0.048)
+    } else if (type === 'paper') {
+      this.#tap(2386, 0.255, 0.34)
+    } else if (type === 'water') {
+      this.#tap(2043, 0.26, 1.18)
+      for (let j = 0; j < 7; j++)
+        this.#tone(this.#master!, 534 + j * 33, 872 + j * 41, 0.108, 0.021, j * 0.118 + 0.2)
     } else if (type === 'pick') {
       this.#tone(this.#master!, 690, 805, 0.29, 0.08)
       this.#tone(this.#master!, 1035, 1100, 0.41, 0.046, 0.095)
@@ -197,6 +297,21 @@ export class Soundscape {
       d = camera.getWorldDirection(direction)
     // 人物站定後，門窗、天氣和火源仍可能改變。
     for (const layer of this.#levels) {
+      const at = layer.source.position?.(p)
+      if (
+        at &&
+        Math.hypot(layer.previous.x - at.x, layer.previous.y - at.y, layer.previous.z - at.z) > 0.055
+      ) {
+        layer.previous.set(at.x, at.y, at.z)
+        layer.pan.positionX.setTargetAtTime(at.x, ctx.currentTime, 0.052)
+        layer.pan.positionY.setTargetAtTime(at.y, ctx.currentTime, 0.052)
+        layer.pan.positionZ.setTargetAtTime(at.z, ctx.currentTime, 0.052)
+      }
+      if (layer.filter && layer.source.cutoff) {
+        const hz = layer.source.cutoff(p)
+        if (Number.isFinite(hz) && Math.abs(layer.filter.frequency.value - hz) > 10)
+          layer.filter.frequency.setTargetAtTime(hz, ctx.currentTime, 0.169)
+      }
       const value = layer.source.volume * (layer.source.gain?.(p) ?? 1)
       if (!Number.isFinite(value) || Math.abs(value - layer.last) < 0.001) continue
       const gain = layer.node.gain
@@ -227,5 +342,9 @@ export class Soundscape {
     this.#levels = []
     void this.#context?.close().catch(() => {})
     this.#context = this.#noise = this.#master = undefined
+  }
+  resume() {
+    if (this.#active && this.#context?.state === 'suspended')
+      void this.#context.resume().catch(() => this.#unavailable())
   }
 }

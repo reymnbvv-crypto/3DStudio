@@ -1,0 +1,169 @@
+[
+  {
+    "name": "dock",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "南碼頭望塔 ・ 16:20",
+      "eye": [0, 3.24, 70.8],
+      "at": [0, 15, 1],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": false,
+      "hour": 16.333333333333332,
+      "beacon": false,
+      "sky": 0,
+      "wind": 32,
+      "mist": 18
+    },
+    "runtime": true
+  },
+  {
+    "name": "rain",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "雨天廚房 ・ 16:40",
+      "eye": [-10.18, 11.78, 4.368],
+      "at": [-12.682, 11.39, 3.59],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": true,
+      "hour": 16.666666666666668,
+      "beacon": false,
+      "sky": 3,
+      "wind": 69,
+      "mist": 61
+    },
+    "runtime": true
+  },
+  {
+    "name": "balcony",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "平台看家 ・ 18:28",
+      "eye": [5.12, 38.62, -29.96],
+      "at": [-5.49, 11.83, 2],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": true,
+      "hour": 18.466666666666665,
+      "beacon": true,
+      "sky": 0,
+      "wind": 41,
+      "mist": 19
+    },
+    "runtime": true
+  },
+  {
+    "name": "night",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "夜間西窗 ・ 22:00",
+      "eye": [-10.18, 11.78, 4.368],
+      "at": [-12.682, 11.39, 3.59],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": true,
+      "hour": 22,
+      "beacon": true,
+      "sky": 0,
+      "wind": 39,
+      "mist": 18
+    },
+    "runtime": true
+  },
+  {
+    "name": "storm",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "風暴中的碼頭 ・ 08:48",
+      "eye": [0, 3.24, 70.8],
+      "at": [0, 15, 1],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": true,
+      "hour": 8.8,
+      "beacon": true,
+      "sky": 3,
+      "wind": 97,
+      "mist": 79
+    },
+    "runtime": true
+  },
+  {
+    "name": "lantern",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "燈室 ・ 21:30",
+      "eye": [4.28, 38.62, -32.49],
+      "at": [6.2, 38.74, -34.13],
+      "fov": 66
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": true,
+      "hour": 21.5,
+      "beacon": true,
+      "wind": 43,
+      "mist": 15
+    },
+    "runtime": true
+  },
+  {
+    "name": "postbox",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "紅門邊的信箱與石牆 ・ 15:30",
+      "eye": [-4.89, 11.7, 7.77],
+      "at": [-4.84, 11.41, 6.809],
+      "fov": 62
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": false,
+      "hour": 15.5,
+      "beacon": false,
+      "sky": 0,
+      "wind": 36,
+      "mist": 16
+    },
+    "runtime": true
+  },
+  {
+    "name": "study",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "書房的舊相機與記事簿 ・ 12:00",
+      "eye": [-9.56, 11.78, 0.363],
+      "at": [-9.33, 11.51, -2.5],
+      "fov": 71
+    },
+    "time": 2.4,
+    "state": {
+      "lamp": false,
+      "hour": 12,
+      "beacon": false,
+      "sky": 0,
+      "wind": 35,
+      "mist": 18
+    },
+    "runtime": true
+  }
+]

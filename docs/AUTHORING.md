@@ -118,7 +118,8 @@ world 範本提供能立刻測試的地板、展台、步行地點、雕塑互�
 | colliders | wall 建立牆、欄杆和家具，circle 建立柱體。上下界為絕對高度。旋轉門需同步更新碰撞中心和 Y 軸角度。 |
 | encounters | 定義準心目標 at、作用距離 reach、容許偏差 width，皆以公尺計。id 對應 actions，也可提供 item 指向一個能拿起的群組。zones 限制活動區，guard 可回傳無法執行的原因。 |
 | discoveries | id 應保持唯一，使用 zone 或 action 指定手記的觸發條件。 |
-| sounds | 設定音源位置 at、參考距離 range 和相對音量 volume。內建 stream、leaves、birds、clock 與 room。 |
+| sounds | 設定音源位置 at、參考距離 range 和相對音量 volume。可依聽者所在區域調整 gain 和 cutoff。音源種類見 [Sound](../src/explore/world.ts)。 |
+| game | 選用的 [WalkGame](../src/explore/world.ts) 可在進出步行時讀寫獨立狀態。參考[守塔人生活](../src/works/lighthouse/session.ts)。 |
 
 角色半徑 0.235 m，站立高度 1.78 m，蹲下 1.12 m，最大台階高差 0.275 m。地形網格和行走高度應共用同一個函式。可參考[溪谷地形](../src/works/creek/land.ts)、[開門與階梯](../src/works/creek/world.ts)和[上下層動線](../src/works/atrium/world.ts)。
 
@@ -126,6 +127,8 @@ world 範本提供能立刻測試的地板、展台、步行地點、雕塑互�
 - 在 F3 勾選「顯示碰撞範圍」。綠框是牆與柱，橙圈是互動目標。這些線不會進入攝影成品。碰撞採簡化幾何，匯入 GLB 後仍需為步行建立可通行區和障礙。
 - 製作封面和開啟作品時都會檢查步行地點、碰撞體、互動和手記。修改場地或存檔結構時更新 version，避免採用過期位置。角色落地和薄牆遮擋的測試見 [walk.test.mjs](../tests/walk.test.mjs)。
 - 驗收時依[步行操作指南](EXPLORING.md)實走，每條動線來回一次，確認跳躍、重訪、拿起放回、手記、觸控和進出攝影都正常。
+
+需要讓遊戲在攝影時暫停並於返回時還原，可以在 `world.game` 提供 `enter`、`leave`、`save` 和 `accepts`。遊戲狀態另有格式版號。用 `values` 存數值和開關，文字及操作另存於 `notes` 和 `events`，避免寫入鏡位。以 `Action.walkOnly` 排除觀賞時無法使用的操作，用 `Encounter.available` 決定準心當下是否顯示。可在 manifest 設定 `walkLink.start` 和 `walkLink.resume` 更換進入與續玩的文字。
 
 ## 作品驗收
 
@@ -153,6 +156,8 @@ npm run test:e2e -- works.spec.mjs --grep "作品 / fold /"
 
 - `atrium-profile.json` 包含節點、實例、幾何、材質、紋理、面數較高的網格，各鏡位的構圖、繪製次數、三角形和耗時。實景繪製包含陰影、反射等額外通道，也包含首次編譯和讀回成本。共用幾何的面數和單幀的繪製面數應分開解讀。
 - `atrium-views.webp` 依序排列橫幅、封面、各預設鏡位，最多列出前 80 張。每個視角另有獨立的 WebP。
+
+若要鎖定時間、天候和燈火，將環境變數 `STUDIO_SHOTS` 指向[自訂鏡位 JSON](../scripts/lighthouse-views.json)。每張可填 `state`，套用在作品的初始狀態上。設 `runtime: true` 會保留作品本身的分區策略，額外記錄暖機後單幀的 `frameMs`。離線比較只會配對場景狀態與分區方式都相同的鏡位，有計時資料時會在「場景統計」列出該幀的毫秒數。
 
 若需比較低畫質、一般和拍照細節，或確認連續換館時資源釋放，請見[觀賞效能與壓力測試](PERFORMANCE.md)。
 

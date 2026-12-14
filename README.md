@@ -9,6 +9,7 @@
 | 作品 | 特色 |
 | --- | --- |
 | [雲海天文台](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory) | [沿步道上山](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory/walk)，讀值夜手札、調整風雪和時間、開天窗尋月 |
+| [海的另一盞燈](https://reymnbvv-crypto.github.io/3DStudio/#/work/lighthouse) | [擔任守塔人](https://reymnbvv-crypto.github.io/3DStudio/#/work/lighthouse/walk)，從碼頭散步回家，開窗煮咖啡、為菜園澆水、登塔點燈、寫日記並住到隔晨。詳見[灰岬生活指南](docs/LIGHTHOUSE.md) |
 | [星軌儀](https://reymnbvv-crypto.github.io/3DStudio/#/work/orrery) | 改變星位與傳動速度，拆開機座，從八個鏡位近看行星與齒輪 |
 | [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，選晨霧、秋雨、初雪或星夜流螢，走進木屋尋找地圖與旅行懷錶 |
 | [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 慢放、逆轉或停在指定時間，更換面盤，從背面分解六輪機芯 |

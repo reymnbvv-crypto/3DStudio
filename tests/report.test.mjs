@@ -30,8 +30,20 @@ test('舊報告、未知細節、無效統計和尺寸不同的圖片皆說明�
     { resources: {} },
     { shots: [photo.shots[0], photo.shots[0]] },
     { shots: [{ ...photo.shots[0], width: 161 }] },
+    { shots: [{ ...photo.shots[0], frameMs: -1 }] },
+    { shots: [{ ...photo.shots[0], runtime: 'false' }] },
   ]) {
     await write('photo', { ...photo, ...changes })
     await assert.rejects(buildReport(options), /npm run inspect -- river --detail=photo/)
+  }
+})
+
+test('比對鏡位會排除不同的天候狀態或載入方式', async () => {
+  const { options, photo, write } = await exampleReport()
+  const shot = photo.shots[0]
+  for (const changes of [{ state: { hour: 18.25 } }, { runtime: true }]) {
+    await write('photo', { ...photo, shots: [{ ...shot, ...changes }] })
+    const result = await buildReport(options)
+    assert.equal(result.matched, 0)
   }
 })

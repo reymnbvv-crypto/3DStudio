@@ -51,9 +51,14 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
     lastSky = -1
   const wind = { value: 0 },
     clock = { value: 0 }
-  const update = ({ time, dt }: Pick<Frame, 'dt' | 'time'>) => {
+  const update = (
+    { time, dt }: Pick<Frame, 'dt' | 'time'>,
+    front?: { veil: number; haze: number; rain: number; drift: number },
+  ) => {
     if (state.cycle) state.hour = (state.hour + dt * 0.1) % 24
-    const { x, y, z, day, veil, haze: mist, twilight: glow } = daylight(state, config.azimuth)
+    const light = daylight(state, config.azimuth)
+    const { x, y, z, day, twilight: glow } = light
+    const { veil, haze: mist } = front ?? light
     u.sun.value.set(x, y, z)
     u.moon.value.set(-0.56 - 0.34 * x, 0.4 - 0.45 * y, -0.83 - 0.24 * z).normalize()
     u.day.value = day
@@ -61,7 +66,8 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
     u.cover.value = veil
     u.rotation.value = ((state.hour - 22) * Math.PI) / 12
     u.seconds.value = clock.value = time
-    u.wind.value = wind.value = state.wind * 0.01
+    wind.value = state.wind * 0.01
+    u.wind.value = front && time > 0 ? front.drift / time : wind.value
     u.horizon.value
       .copy(dawn)
       .lerp(haze, day)
@@ -88,7 +94,10 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
       .lerp(cream, day)
       .lerp(gold, glow * 0.93)
     sun.intensity = (0.54 + (3.42 - 0.54) * day) * (1 - veil * 0.87)
-    if (Math.abs(lastAngle - state.hour) > (state.cycle && dt > 0 ? 0.028 : 0) || lastSky !== state.sky) {
+    if (
+      Math.abs(lastAngle - state.hour) > ((state.cycle || front) && dt > 0 ? 0.028 : 0) ||
+      lastSky !== state.sky
+    ) {
       direction.copy(u.moon.value).lerp(u.sun.value, day)
       direction.y = Math.max(0.15, direction.y)
       sun.position.copy(center).addScaledVector(direction.normalize(), (config.span ?? 28) * 1.78)
@@ -98,7 +107,7 @@ export function outdoors(ctx: Context, config: Landscape = {}) {
       lastAngle = state.hour
       lastSky = state.sky
     }
-    airLayer(state, time, day, low)
+    airLayer(state, time, day, low, front?.rain, front?.drift)
   }
   update({ time: 0, dt: 0 })
   return {

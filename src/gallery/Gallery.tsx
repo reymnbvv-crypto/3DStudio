@@ -105,7 +105,7 @@ function Header({ section }: { section: Section }) {
 function WalkLink({ work }: { work: Work }) {
   const [resume, setResume] = useState(false)
   useEffect(() => {
-    const update = () => setResume(!!readJournal(work))
+    const update = () => setResume(!!(readJournal(work) || readJournal(work, true)?.game))
     update()
     window.addEventListener('storage', update)
     window.addEventListener('3dstudio:restored', update)
@@ -117,7 +117,7 @@ function WalkLink({ work }: { work: Work }) {
   return (
     <a className="secondary walk-link" href={workUrl(work.id) + '/walk'}>
       <Footprints size={17} />
-      {resume ? '繼續探索' : '步行探索'}
+      {resume ? (work.walkLink?.resume ?? '繼續探索') : (work.walkLink?.start ?? '步行探索')}
     </a>
   )
 }

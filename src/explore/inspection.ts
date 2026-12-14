@@ -9,6 +9,7 @@ export class Inspection {
   readonly camera = new T.PerspectiveCamera(36, 1, 0.01, 80)
   readonly pivot = new T.Group()
   readonly #originalVisible: boolean
+  readonly #arrange?: () => void
   readonly #releases: (() => void)[] = []
   zoom = 1
   constructor(item: Artifact, renderer: T.WebGLRenderer, environment: T.Texture | null) {
@@ -28,6 +29,7 @@ export class Inspection {
     this.pivot.add(model)
     this.pivot.rotation.x = item.tilt ?? 0
     this.scene.add(this.pivot)
+    this.#arrange = item.arrange?.(this.scene, this.pivot)
     if (environment) this.scene.environment = environment
     else
       studioLighting(
@@ -52,6 +54,7 @@ export class Inspection {
     const aspect = (this.camera.aspect = width / height)
     this.camera.position.set(0, -0.13, Math.max(4.75, 3.98 / aspect) / this.zoom)
     this.camera.updateProjectionMatrix()
+    this.#arrange?.()
     renderer.render(this.scene, this.camera)
   }
   rotate(dx: number, dy: number) {

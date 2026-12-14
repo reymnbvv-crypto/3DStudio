@@ -56,8 +56,17 @@ try {
         }
         const { profileScene } = await import('/src/editor/profile.ts')
         renderer.info.autoReset = false
-        window.capture = ({ view, width, height, time = 2.4 }) => {
+        const initial = art.state?.()
+        let restored = false
+        window.capture = ({ view, width, height, time = 2.4, state, runtime = false }) => {
           renderer.setSize(width, height)
+          if (state || restored) {
+            if (!art.restore || !initial) throw Error('這件作品沒有可還原的場景參數。')
+            art.restore({ ...initial, ...state })
+            restored = !!state
+          }
+          // 預設完整載入。驗收實際遊戲視角時可使用作品自己的距離與遮擋分區。
+          art.pinSections?.(!runtime)
           const index = art.views.findIndex((v) => v.name === view.name)
           art.onView?.(index)
           art.tick?.({ camera, time, dt: 2 })
@@ -65,7 +74,20 @@ try {
           art.tick?.({ camera, time, dt: 0 })
           renderer.info.reset()
           renderer.render(scene, camera)
-          return { pixels: renderer.domElement.toDataURL('image/png'), ...renderer.info.render }
+          let frameMs
+          if (runtime) {
+            const gl = renderer.getContext()
+            const pixel = new Uint8Array(4)
+            const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+            sync()
+            const start = performance.now()
+            art.tick?.({ camera, time, dt: 0 })
+            renderer.info.reset()
+            renderer.render(scene, camera)
+            sync()
+            frameMs = Math.round(performance.now() - start)
+          }
+          return { pixels: renderer.domElement.toDataURL('image/png'), ...renderer.info.render, frameMs }
         }
         window.cleanup = () => {
           dispose()
@@ -98,7 +120,7 @@ try {
         throw Error('封面檔名或尺寸無效，請檢查 STUDIO_SHOTS。')
       const start = performance.now()
       const factor = small ? 0.5 : 1.5
-      const { pixels, calls, triangles } = await page.evaluate((shot) => window.capture(shot), {
+      const { pixels, calls, triangles, frameMs } = await page.evaluate((shot) => window.capture(shot), {
         ...shot,
         width: Math.round(shot.width * factor),
         height: Math.round(shot.height * factor),
@@ -115,6 +137,9 @@ try {
           name: shot.name,
           view: shot.view,
           time: shot.time ?? 2.4,
+          state: shot.state,
+          runtime: shot.runtime,
+          frameMs,
           image: out,
           width: Math.round(shot.width * factor),
           height: Math.round(shot.height * factor),

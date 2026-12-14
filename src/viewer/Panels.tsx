@@ -114,7 +114,13 @@ function Debug({ studio }: { studio: Studio }) {
     )
   return (
     <div className="debug">
-      <button className="secondary editor-launch" onClick={() => setEditing(true)}>
+      <button
+        className="secondary editor-launch"
+        onClick={() => {
+          if (studio.mode === 'walk' && tour?.world.game) studio.setMode('orbit')
+          setEditing(true)
+        }}
+      >
         編輯場景
       </button>
       {!studio.work.lab && (
@@ -297,32 +303,34 @@ export function SidePanel({
           <>
             {art.parameters && <Parameters controls={art.parameters} onChange={() => studio.changed()} />}
             {!studio.work.lab &&
-              art.actions?.map((action) => (
-                <div className="action" key={action.id}>
-                  {action.active ? (
-                    <Toggle
-                      label={action.label}
-                      checked={action.active()}
-                      onChange={() => studio.act(action)}
-                    />
-                  ) : (
-                    <button className="setting-row" onClick={() => studio.act(action)}>
-                      {action.label}
-                      <Hand size={18} />
-                    </button>
-                  )}
-                  {action.focus && (
-                    <IconButton
-                      title={'查看' + action.label}
-                      icon={Orbit}
-                      onClick={() => {
-                        studio.go(action.focus!)
-                        close()
-                      }}
-                    />
-                  )}
-                </div>
-              ))}
+              art.actions
+                ?.filter((a) => !a.walkOnly)
+                .map((action) => (
+                  <div className="action" key={action.id}>
+                    {action.active ? (
+                      <Toggle
+                        label={action.label}
+                        checked={action.active()}
+                        onChange={() => studio.act(action)}
+                      />
+                    ) : (
+                      <button className="setting-row" onClick={() => studio.act(action)}>
+                        {action.label}
+                        <Hand size={18} />
+                      </button>
+                    )}
+                    {action.focus && (
+                      <IconButton
+                        title={'查看' + action.label}
+                        icon={Orbit}
+                        onClick={() => {
+                          studio.go(action.focus!)
+                          close()
+                        }}
+                      />
+                    )}
+                  </div>
+                ))}
           </>
         )}
         {panel === 'settings' && (

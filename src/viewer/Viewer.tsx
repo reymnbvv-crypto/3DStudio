@@ -57,6 +57,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
   const { work, stage } = s
   const orbit = s.mode === 'orbit'
   const tour = s.mode === 'walk' ? s.explorer : undefined
+  const Status = tour?.world.game?.Status
   const change = (mode: 'walk' | 'orbit' | 'fly') => {
     s.setMode(mode)
     setPanel(undefined)
@@ -68,6 +69,24 @@ function Overlay({ studio: s }: { studio: Studio }) {
     return () => document.removeEventListener('pointerlockchange', pointerChanged)
   }, [])
   const toggle = (name: Panel) => setPanel((p) => (p === name ? undefined : name))
+  useEffect(() => {
+    if (!tour?.world.game) return
+    const game = tour.world.game
+    game.openNotebook = () => {
+      tour.studio.controls.unlock()
+      hide(false)
+      setPanel('journal')
+    }
+    tour.reading = !!panel || help
+    if (tour.reading) {
+      s.controls.reset()
+      tour.player.stop()
+    }
+    return () => {
+      tour.reading = false
+      game.openNotebook = undefined
+    }
+  }, [tour, panel, help])
   const reset = () => {
     if (tour) tour.travel()
     else s.preset(0)
@@ -79,7 +98,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
     return () => document.removeEventListener('fullscreenchange', onFull)
   }, [])
   useEffect(() => {
-    s.controls.enabled = !help
+    s.controls.enabled = !help && !(tour?.world.game && panel)
     s.controls.reset()
     function key(e: KeyboardEvent) {
       if (help || e.repeat || e.altKey || e.ctrlKey || e.metaKey || editing(e.target)) return
@@ -105,7 +124,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
           if (tour) tour.activate()
           break
         case 'KeyL':
-          if (tour) void s.controls.toggleLock()
+          if (tour && !tour.reading) void s.controls.toggleLock()
           break
         case 'KeyJ':
           if (tour) {
@@ -136,14 +155,15 @@ function Overlay({ studio: s }: { studio: Studio }) {
         case 'Space':
           if (e.target instanceof HTMLButtonElement) return
           e.preventDefault()
-          if (tour) tour.player.jump()
-          else s.togglePaused()
+          if (tour) {
+            if (!tour.reading) tour.player.jump()
+          } else s.togglePaused()
           break
       }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [s, help, tour])
+  }, [s, help, tour, panel])
   if (hidden)
     return (
       <IconButton className="reveal-ui glass" icon={Eye} title="顯示介面" onClick={() => hide(false)} />
@@ -151,6 +171,7 @@ function Overlay({ studio: s }: { studio: Studio }) {
   return (
     <div className={tour ? 'viewer-ui walking' : 'viewer-ui'}>
       {tour && !panel && <Reticle tour={tour} />}
+      {tour && !panel && Status && <Status tour={tour} open={() => toggle('journal')} />}
       <div className="viewer-top">
         <div className="work-id">
           <Back />

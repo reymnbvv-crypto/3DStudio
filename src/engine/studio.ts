@@ -434,6 +434,7 @@ export class Studio {
   }
   togglePaused() {
     this.paused = !this.paused
+    if (this.paused && this.mode === 'walk' && this.explorer?.world.game) this.explorer.save()
     this.#meterStart = 0
     this.#frames = 0
     this.invalidate()
@@ -488,7 +489,7 @@ export class Studio {
       let next: Action | undefined,
         closest = Infinity
       for (const action of actions) {
-        if (!action.object?.visible) continue
+        if (action.walkOnly || !action.object?.visible) continue
         const hit = ray.intersectObject(action.object, true).find(solidHit)
         if (hit && hit.distance < closest) {
           closest = hit.distance

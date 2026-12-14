@@ -1,5 +1,8 @@
 import type { Object3D } from 'three'
-import type { XYZ } from '../engine/artwork'
+import type { ComponentType } from 'react'
+import type { SceneState, XYZ } from '../engine/artwork'
+import type { Explorer } from './explorer'
+import type { Motion } from './physics'
 
 export type Surface = 'stone' | 'wood' | 'soil' | 'carpet' | 'water'
 export interface Floor {
@@ -70,11 +73,27 @@ export interface Discovery {
   action?: string
 }
 export interface Sound {
-  type: 'stream' | 'leaves' | 'room' | 'clock' | 'birds' | 'fire' | 'wind' | 'rain'
+  type:
+    | 'stream'
+    | 'leaves'
+    | 'room'
+    | 'clock'
+    | 'birds'
+    | 'fire'
+    | 'wind'
+    | 'rain'
+    | 'surf'
+    | 'gulls'
+    | 'horn'
+    | 'radio'
+    | 'motor'
+    | 'boil'
   at: XYZ
   volume: number
   range: number
   gain?: (listener: Position) => number
+  cutoff?: (listener: Position) => number
+  position?: (listener: Position) => Position
 }
 export interface Optics {
   origin: XYZ
@@ -91,6 +110,8 @@ export interface Artifact {
   optics?: Optics
   /** 可能從地點直接抵達，先確保按需載入的細節已就緒。 */
   prepare?: () => void
+  /** 額外擺設只借用原場景的幾何、材質，傳回的函式會在拖曳、翻面或縮放時更新。 */
+  arrange?: (scene: Object3D, pivot: Object3D) => () => void
   object: Object3D
   title: string
   description: string
@@ -102,17 +123,45 @@ export interface Encounter {
   at: XYZ | (() => XYZ)
   reach: number
   width: number
-  cue?: 'door' | 'switch' | 'pick'
+  cue?: 'door' | 'switch' | 'pick' | 'keys' | 'ceramic' | 'paper' | 'water'
   item?: Artifact
   zones?: string[]
   guard?: (p: Position) => string | undefined
+  available?: () => boolean
+}
+/** 遊戲進度與鏡位畫面分開。只在步行時交給作品，拍照不會攜帶私人文字。 */
+export interface GameSave {
+  version: number
+  values: SceneState
+  notes: string[]
+  events?: GameEvent[]
+}
+export interface GameEvent {
+  id: string
+  actor: string
+  at: number
+  value: boolean | number
+}
+export interface WalkGame {
+  accepts: (save: GameSave) => boolean
+  enter: (tour: Explorer, save?: GameSave) => void
+  leave: () => void
+  save: () => GameSave
+  assist?: (input: Motion, dt: number) => void
+  stopAssist?: () => void
+  openNotebook?: () => void
+  Status?: ComponentType<{ tour: Explorer; open: () => void }>
+  Notebook?: ComponentType<{ tour: Explorer; close: () => void }>
 }
 export interface World {
+  game?: WalkGame
   start: Pose
   limits: { minX: number; maxX: number; minZ: number; maxZ: number }
   colliders: Collider[]
   /** 同一區域存在多層地板時，用腳底高度決定當前樓層。 */
   floor: (x: number, z: number, feetY: number) => Floor
+  /** 漲潮等環境變化蓋過最後的安全落點時，優先就近回到高地。 */
+  refuge?: (p: Position) => Position
   encounters?: Encounter[]
   fallLimit?: number
   places?: Place[]

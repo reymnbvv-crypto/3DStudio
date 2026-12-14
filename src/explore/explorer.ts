@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { focalFromFov } from '../photo/options'
 import type { Studio } from '../engine/studio'
-import { journalKey, readJournal, type Journal } from './journal'
+import { journalKey, readJournal, resumeGame, saveGame, type Journal } from './journal'
 import { notify, store } from '../store'
 import type { Walker } from './physics'
 import { checkWorld } from './check'
@@ -22,13 +22,16 @@ export class Explorer {
   readonly #key: string
   readonly #redraw: () => void
   #saved?: Journal
+  #notice?: string
   #entered = false
   #changed = false
   #error = false
   #last = 0
   #zone?: string
+  #lastLabel?: string
   #crouch = false
   #running = false
+  reading = false
   focused?: Encounter
   inspection?: Inspection | Eyepiece
   constructor(studio: Studio, world: World, signal: AbortSignal, redraw: () => void) {
@@ -37,10 +40,16 @@ export class Explorer {
     this.world = world
     this.player = checkWorld(studio.stage.art)
     this.audio = new Soundscape(world.sounds ?? [])
+    window.addEventListener('pointerdown', () => this.audio.resume(), { signal, passive: true })
+    window.addEventListener('keydown', () => this.audio.resume(), { signal })
     this.player.onStep = (material, power) => this.audio.step(material, power)
     this.player.onRecover = () => notify('已回到最近的安全位置')
     this.#key = journalKey(studio.work.id)
-    this.#saved = readJournal(studio.work)
+    if (world.game) {
+      const { entry, message } = resumeGame(studio.work, world.game.accepts)
+      this.#saved = entry
+      this.#notice = message
+    } else this.#saved = readJournal(studio.work)
     for (const entry of world.discoveries ?? [])
       if (this.#saved?.found.includes(entry.id)) this.found.add(entry.id)
     window.addEventListener('pagehide', () => this.save(), { signal })
@@ -64,6 +73,9 @@ export class Explorer {
   }
   get running() {
     return this.#running
+  }
+  get unsaved() {
+    return this.#error
   }
   toggleCrouch() {
     this.#crouch = !this.#crouch
@@ -99,9 +111,11 @@ export class Explorer {
     )
     const changed = next !== this.focused || this.#zone !== p.floor.zone
     this.focused = next
+    const label = this.label
     this.#zone = p.floor.zone
     this.audio.listen(this.camera)
-    if (changed) {
+    if (changed || label !== this.#lastLabel) {
+      this.#lastLabel = label
       if (p.grounded) this.#discover()
       this.#redraw()
     }
@@ -119,41 +133,68 @@ export class Explorer {
     const s = this.studio
     s.viewIndex = -1
     this.updateSound()
-    if (!fromPhoto) {
+    const game = this.world.game
+    game?.enter(this, this.#saved?.game)
+    if (!fromPhoto || game) {
       const saved = this.#saved
-      if (!this.#entered && !this.#changed && saved?.scene) s.stage.art.restore?.(saved.scene)
+      if (!game && !this.#entered && !this.#changed && saved?.scene) s.stage.art.restore?.(saved.scene)
       const useSaved = !!saved && this.player.place(saved.pose)
-      if (!useSaved) this.player.place(this.world.start)
-      this.#face(useSaved ? saved.pose : this.world.start)
-      if (!this.#entered && useSaved) notify('已回到上次探索的位置')
+      if (!useSaved) {
+        if (saved && game) {
+          const dry = this.world.refuge?.(saved.pose)
+          if (!this.player.placeNearby(saved.pose) && (!dry || !this.player.place(dry)))
+            this.player.place(this.world.start)
+          this.#notice = '原站位已被擋住，已保留進度並移到安全位置。'
+        } else this.player.place(this.world.start)
+      }
+      this.#face(saved && (useSaved || game) ? saved.pose : this.world.start)
+      if (!this.#entered && useSaved && !game) notify('已回到上次探索的位置')
     } else this.#sync()
     this.#entered = true
+    if (this.#notice) notify(this.#notice)
+    if (game && (!this.#saved || this.#notice || this.#saved.version !== s.work.version)) this.save()
+    this.#notice = undefined
     s.canvas.focus({ preventScroll: true })
   }
   leave(forPhoto = false) {
+    this.world.game?.stopAssist?.()
     this.save()
+    this.world.game?.leave()
     this.studio.controls.unlock()
     if (!forPhoto) this.#crouch = this.#running = false
     this.audio.enable(false, 0)
     this.focused = undefined
   }
   save() {
-    if (this.studio.mode !== 'walk' || !this.#entered) return
+    if (this.studio.mode !== 'walk' || !this.#entered) return false
+    const game = this.world.game
     this.#saved = {
       version: this.studio.work.version,
       pose: this.pose,
-      scene: this.studio.stage.art.state?.() ?? {},
+      scene: game ? {} : (this.studio.stage.art.state?.() ?? {}),
+      ...(game ? { game: game.save() } : {}),
       found: [...this.found],
     }
     this.#last = performance.now()
     try {
-      localStorage.setItem(this.#key, JSON.stringify(this.#saved))
+      if (game) saveGame(this.studio.work, this.#saved, game.accepts)
+      else localStorage.setItem(this.#key, JSON.stringify(this.#saved))
+      if (this.#error) {
+        this.#error = false
+        this.#redraw()
+      }
+      return true
     } catch {
-      if (!this.#error) notify('無法寫入探索紀錄，此次位置只會留到離開作品。')
-      this.#error = true
+      if (!this.#error) {
+        this.#error = true
+        notify('無法寫入探索紀錄。請檢查儲存空間與瀏覽器權限。')
+        this.#redraw()
+      }
+      return false
     }
   }
   travel(place?: Place) {
+    this.world.game?.stopAssist?.()
     const target = place?.pose ?? this.world.start
     if (!this.player.place(target)) {
       notify('該位置目前無法站立。')
@@ -179,12 +220,12 @@ export class Explorer {
   }
   step(dt: number, dirty = false) {
     const { controls } = this.studio
-    if (!controls.enabled || this.inspection) return
+    if (!controls.enabled || this.inspection || this.reading) return
     const { walkSpeed, motion, bob } = store().settings
     const key = (code: string) => Number(controls.down.has(code))
     const moving = this.player.moving
     const last = this.player.eye
-    this.player.step(dt, {
+    const input = {
       right: key('KeyD') - key('KeyA') + controls.stick.x,
       forward: key('KeyW') - key('KeyS') + controls.stick.y,
       yaw: facing(this.camera).y,
@@ -192,7 +233,9 @@ export class Explorer {
       crouch: this.#crouch || !!key('KeyC'),
       speed: walkSpeed,
       bob: motion ? bob / 100 : 0,
-    })
+    }
+    this.world.game?.assist?.(input, dt)
+    this.player.step(dt, input)
     if (
       !this.studio.paused ||
       dirty ||
@@ -204,19 +247,21 @@ export class Explorer {
     )
       this.#sync()
     if (this.player.grounded) this.#discover()
-    if (performance.now() - this.#last > 3500 && (moving || this.player.moving)) this.save()
+    if (performance.now() - this.#last > 3500 && (moving || this.player.moving || this.world.game))
+      this.save()
   }
   get label() {
     const l = this.focused?.label
     return typeof l === 'function' ? l() : l
   }
   activate() {
+    this.world.game?.stopAssist?.()
     if (this.inspection) {
       this.putBack()
       return
     }
     const s = this.studio
-    if (s.mode !== 'walk' || !s.controls.enabled) return
+    if (s.mode !== 'walk' || !s.controls.enabled || this.reading) return
     this.#sync()
     const task = this.focused
     if (!task) {
@@ -279,12 +324,13 @@ export class Explorer {
     this.studio.controls.enabled = true
     this.studio.canvas.focus({ preventScroll: true })
     this.updateSound()
-    this.audio.cue('pick')
+    this.audio.cue(this.focused?.cue === 'paper' ? 'paper' : 'pick')
     this.#sync()
     this.#redraw()
   }
   dispose() {
     this.save()
+    if (this.studio.mode === 'walk') this.world.game?.leave()
     this.studio.controls.unlock()
     this.inspection?.dispose()
     this.audio.dispose()

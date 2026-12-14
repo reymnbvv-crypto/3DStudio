@@ -21,7 +21,8 @@ import { Parameters } from './Parameters'
 import { byId } from '../catalog'
 import type { Explorer } from '../explore/explorer'
 import { IconButton } from '../components'
-import { configure, useLocal } from '../store'
+import { WalkButton } from './WalkButton'
+import { configure, store, useLocal } from '../store'
 import './explore.css'
 
 export function WalkTools({ tour }: { tour: Explorer }) {
@@ -54,11 +55,11 @@ export function Reticle({ tour }: { tour: Explorer }) {
     <div className={'reticle' + (text ? ' available' : '')}>
       <i />
       {text && (
-        <button className="interact panel" aria-label={text} onClick={() => tour.activate()}>
+        <WalkButton className="interact panel" aria-label={text} run={() => tour.activate()}>
           <kbd>E</kbd>
           <Hand size={16} />
           {text}
-        </button>
+        </WalkButton>
       )}
     </div>
   )
@@ -66,9 +67,11 @@ export function Reticle({ tour }: { tour: Explorer }) {
 
 export function Journal({ tour, close }: { tour: Explorer; close: () => void }) {
   const entries = tour.world.discoveries ?? []
-  const parameters = tour.studio.stage.art.parameters
+  const parameters = tour.world.game ? undefined : tour.studio.stage.art.parameters
+  const Notes = tour.world.game?.Notebook
   return (
     <div className="journal">
+      {Notes && <Notes tour={tour} close={close} />}
       {!!parameters?.length && (
         <details className="walk-parameters">
           <summary>調整場景</summary>
@@ -149,15 +152,37 @@ export function Examine({ tour }: { tour: Explorer }) {
   const last = useRef(new Map<number, { x: number; y: number }>())
   const update = () => tour.studio.invalidate()
   const returnItem = () => tour.putBack()
+  const turning = useRef(0)
+  function stopTurn() {
+    cancelAnimationFrame(turning.current)
+    turning.current = 0
+  }
+  useEffect(() => stopTurn, [item])
   const flip = () => {
-    item.rotate(Math.PI, 0)
-    update()
+    if (!item.item.arrange || !store().settings.motion) {
+      item.rotate(Math.PI, 0)
+      update()
+      return
+    }
+    if (turning.current) return
+    const start = performance.now()
+    let previous = 0
+    const turn = (now: number) => {
+      const f = Math.min(1, Math.max(0, (now - start) / 465))
+      const angle = Math.PI * f * f * (3 - 2 * f)
+      item.rotate(angle - previous, 0)
+      previous = angle
+      update()
+      turning.current = f === 1 ? 0 : requestAnimationFrame(turn)
+    }
+    turning.current = requestAnimationFrame(turn)
   }
   const zoom = (multiplier: number) => {
     item.magnify(multiplier)
     update()
   }
   const reset = () => {
+    stopTurn()
     item.reset()
     update()
   }
@@ -209,6 +234,7 @@ export function Examine({ tour }: { tour: Explorer }) {
         className="handling"
         onPointerDown={(e) => {
           last.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          stopTurn()
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {

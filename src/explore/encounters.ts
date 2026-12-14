@@ -39,6 +39,7 @@ export function closest(world: World, eye: Position, forward: Position, zone?: s
   let current: Encounter | undefined,
     best = Infinity
   for (const e of world.encounters ?? []) {
+    if (e.available && !e.available()) continue
     if (e.zones && (!zone || !e.zones.includes(zone))) continue
     const [x, y, z] = typeof e.at === 'function' ? e.at() : e.at
     const dx = x - eye.x,

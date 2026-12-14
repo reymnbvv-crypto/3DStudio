@@ -1,0 +1,374 @@
+.keeper {
+  position: absolute;
+  left: var(--gutter);
+  top: calc(max(var(--gutter), env(safe-area-inset-top)) + 66px);
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+  max-width: calc(100% - var(--gutter) * 2);
+  font-size: 13px;
+  color: #eff7ed;
+  text-shadow: 0 2px 5px #06100e;
+}
+.keeper-time,
+.keeper-held,
+.keeper-time span,
+.keeper-held button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.keeper-time,
+.keeper-held,
+.keeper-caption:not(:empty) {
+  background: #102020ce;
+  border: 1px solid #f0faf326;
+  border-radius: 13px;
+  box-shadow: 0 4px 17px #0d1d211f;
+}
+.keeper-time {
+  padding: 9px 13px;
+  gap: 12px;
+}
+.keeper-time span {
+  gap: 5px;
+}
+.keeper-time strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #fff7db;
+  font-weight: 550;
+}
+.keeper-time svg {
+  color: #9edac8;
+}
+.keeper-place {
+  letter-spacing: 0.09em;
+  padding-left: 5px;
+  font-weight: 550;
+  text-shadow:
+    0 1px 4px #041714,
+    0 1px 10px #000;
+}
+.keeper-caption:not(:empty) {
+  padding: 6px 10px;
+}
+.keeper-held {
+  padding: 4px 5px 4px 12px;
+  gap: 6px;
+}
+.keeper-held button {
+  background: #fbf5da18;
+  border-radius: 9px;
+  min-height: 35px;
+  padding: 4px 9px;
+}
+.keeper-held span {
+  color: #ffe8c9;
+  margin-right: 3px;
+}
+.keeper-held button:hover,
+.keeper-time:hover {
+  background: #23453f;
+}
+
+.side-panel:has(.keeper-notes) {
+  width: min(358px, calc(100% - var(--gutter) * 2));
+}
+.keeper-notes {
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  --sea: #a3e4d3;
+  --paper: #f7ecd6;
+  font-size: 14px;
+}
+.keeper-notes header,
+.keeper-notes nav,
+.keeper-notes summary,
+.keeper-notes button,
+.keeper-notes header > span,
+.keeper-notes label,
+.keeper-presets {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.keeper-notes header,
+.keeper-notes label {
+  justify-content: space-between;
+}
+.keeper-notes header {
+  background: linear-gradient(110deg, #275249a8, #233c434d);
+  border: 1px solid #ffffff1c;
+  border-radius: 12px;
+  padding: 17px 15px;
+  color: var(--paper);
+}
+.keeper-notes header span {
+  color: var(--sea);
+  font-size: 13px;
+}
+.keeper-notes header strong {
+  display: block;
+  font-weight: 500;
+  font-size: 18px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.keeper-notes nav {
+  margin: 15px 0 11px;
+  padding: 4px;
+  background: #050f154d;
+  border: 1px solid #ffffff10;
+  border-radius: 13px;
+}
+.keeper-notes button {
+  min-height: 38px;
+  flex: 1;
+  justify-content: center;
+  border-radius: 9px;
+  color: #eaf4f4;
+  line-height: 1.5;
+}
+.keeper-notes button[aria-pressed='true'] {
+  background: #315047;
+  color: #b6ffec;
+}
+.keeper-notes button:not(:disabled):hover {
+  color: #fff;
+  background: #648e8661;
+}
+.keeper-notes dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+  padding: 7px 4px 14px;
+  line-height: 1.42;
+  font-size: 13px;
+}
+.keeper-notes dl div {
+  display: contents;
+}
+.keeper-notes dt {
+  color: #b9c9ca;
+}
+.keeper-notes dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #f9ebd5;
+}
+.keeper-notes details {
+  border-top: 1px solid var(--line);
+  padding: 4px;
+}
+.keeper-notes summary {
+  min-height: 39px;
+  color: var(--sea);
+  cursor: pointer;
+  list-style: none;
+}
+.keeper-notes summary:after {
+  content: '＋';
+  margin-left: auto;
+}
+.keeper-notes details[open] summary:after {
+  content: '−';
+}
+.keeper-notes p {
+  margin: 8px 0;
+  line-height: 1.81;
+  color: #c4d2d8;
+}
+.keeper-notes label {
+  min-height: 42px;
+  color: #eef4f4;
+}
+.keeper-notes input[type='range'] {
+  flex: 1;
+  min-width: 60px;
+  max-width: 64%;
+  accent-color: var(--sea);
+}
+.keeper-notes input[type='time'] {
+  padding: 6px 10px;
+  color: var(--strong);
+  background: #ffffff13;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 16px;
+  color-scheme: dark;
+}
+.keeper-notes .keeper-setting {
+  width: 100%;
+  justify-content: space-between;
+  padding: 3px 1px;
+  font-size: 14px;
+}
+.keeper-setting span {
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff50;
+  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+}
+.keeper-setting[aria-checked='true'] span {
+  color: #173a34;
+  background: var(--sea);
+}
+.keeper-diary textarea {
+  width: 100%;
+  box-sizing: border-box;
+  color: #27342d;
+  user-select: text;
+  font:
+    16px/1.87 Georgia,
+    'Noto Serif TC',
+    serif;
+  height: 168px;
+  display: block;
+  resize: vertical;
+  min-height: 96px;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: repeating-linear-gradient(transparent 0 28.9px, #75522d30 29px 30px) 0 12px/100% 30px
+    var(--paper);
+}
+.keeper-diary textarea::placeholder {
+  color: #645746cb;
+}
+.keeper-counter {
+  color: #c5d1d0;
+  font-size: 12px;
+  margin: 6px 3px 12px;
+  text-align: right;
+}
+.keeper-diary article {
+  margin: 12px 0 0;
+  border-left: 2px solid #88d7bb73;
+  padding-left: 11px;
+  user-select: text;
+}
+.keeper-diary article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--paper);
+  font-size: 14px;
+}
+.keeper-notes time {
+  display: block;
+  font-size: 12px;
+  color: var(--sea);
+  font-variant-numeric: tabular-nums;
+}
+.keeper-notes .keeper-primary,
+.keeper-notes .keeper-cancel {
+  width: 100%;
+  min-height: 42px;
+}
+.keeper-notes .keeper-primary {
+  background: var(--sea);
+  font-weight: 600;
+  color: #18322a;
+}
+.keeper-notes .keeper-primary:disabled {
+  opacity: 0.5;
+}
+.keeper-notes .keeper-primary:not(:disabled):hover {
+  background: #c1feee;
+  color: #15342d;
+}
+.keeper-notes .keeper-cancel {
+  margin-top: 6px;
+}
+.keeper-notes .keeper-back {
+  margin: 10px 0;
+  color: var(--sea);
+}
+.keeper-rest h4 {
+  font-size: 16px;
+}
+.keeper-presets {
+  margin: 12px 0;
+}
+.keeper-presets button {
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 0 4px;
+}
+.keeper-rest p {
+  margin: 10px 0 14px;
+}
+@media (pointer: coarse), (max-width: 720px) {
+  .keeper {
+    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 54px);
+    gap: 5px;
+  }
+  .keeper .keeper-held kbd {
+    display: none;
+  }
+  .keeper-time {
+    min-height: 38px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .keeper-time strong {
+    font-size: 16px;
+  }
+  .keeper-held button {
+    min-height: 38px;
+  }
+}
+@media (max-height: 540px) {
+  .keeper {
+    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 53px);
+    gap: 4px;
+    font-size: 12px;
+  }
+  .keeper-time {
+    padding: 5px 9px;
+    gap: 8px;
+    min-height: 30px;
+  }
+  .keeper-time strong {
+    font-size: 14px;
+  }
+  .keeper-held {
+    padding: 2px 4px 2px 8px;
+  }
+  .keeper-held button {
+    min-height: 32px;
+    padding: 1px 5px;
+  }
+  .keeper-caption {
+    position: fixed;
+    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 54px);
+    right: var(--gutter);
+    max-width: calc(100% - 229px);
+  }
+}
+@media (max-height: 420px) {
+  /* 端著杯子走到旋梯時，樓梯和物品各有按鈕。橫向並排，保留左手搖桿的完整範圍。 */
+  .keeper {
+    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 46px);
+    grid-template-columns: auto auto;
+  }
+  .keeper-time {
+    grid-column: 1 / -1;
+  }
+  .keeper-place {
+    display: none;
+  }
+}
+@media (max-height: 420px) and (max-width: 365px) {
+  .keeper-held button svg {
+    display: none;
+  }
+}
+@media (max-height: 450px) {
+  .side-panel:has(.keeper-notes) {
+    width: min(358px, 100%);
+  }
+}

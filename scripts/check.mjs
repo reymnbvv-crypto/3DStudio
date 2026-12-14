@@ -23,6 +23,8 @@ export function checkManifest(entry, id) {
   if (!validVersion(entry.version)) fail('版本須為 x.y.z')
   if (!validDate(entry.created)) fail('創作日期無效')
   if (entry.series !== undefined && !words(entry.series)) fail('系列名稱無效')
+  if (entry.walkLink !== undefined && (!words(entry.walkLink?.start) || !words(entry.walkLink?.resume)))
+    fail('請設定步行和續玩連結文字')
   for (const field of ['techniques', 'related']) {
     const data = entry[field]
     if (

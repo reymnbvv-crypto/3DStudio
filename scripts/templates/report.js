@@ -38,6 +38,9 @@ function showStats() {
   }
   row(table, '繪製次數', 'calls')
   row(table, '三角形', 'triangles')
+  const timed = shot.frameMs !== undefined || shot.other?.frameMs !== undefined
+  if (timed) row(table, '暖機單幀', 'frameMs', (n) => (n === undefined ? '—' : fmt(n) + ' ms'))
+  el('timing').hidden = !timed
   add(add(list, 'tr'), 'th', '整體資源').colSpan = compare ? 3 : 2
   row(list, '網格', 'meshes')
   row(list, '實例', 'instances')

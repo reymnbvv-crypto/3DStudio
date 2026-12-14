@@ -33,6 +33,7 @@ export function air(scene: T.Object3D, roofs: Shelter[] = [], seed = 937) {
       forceSinglePass: true,
       uniforms: {
         seconds: { value: 0 },
+        traveled: { value: 0 },
         wind: { value: 0 },
         typeId: { value: 1 },
         day: { value: 1 },
@@ -45,6 +46,7 @@ export function air(scene: T.Object3D, roofs: Shelter[] = [], seed = 937) {
       },
       vertexShader: `
      uniform float seconds;
+     uniform float traveled;
      uniform float wind;
      uniform int typeId;
      attribute vec4 seed;
@@ -63,7 +65,7 @@ export function air(scene: T.Object3D, roofs: Shelter[] = [], seed = 937) {
        float fade=1.;
        vec2 span=vec2(.019);
        if(typeId==5){
-         offset+=vec3(t*(wind*4.3+.21),-t*(10.+seed.z*4.),0.);
+         offset+=vec3(traveled*4.3+t*.21,-t*(10.+seed.z*4.),0.);
          span=vec2(.013,.214);
          fade=.67;
        }else if(typeId==6){
@@ -128,16 +130,17 @@ export function air(scene: T.Object3D, roofs: Shelter[] = [], seed = 937) {
   }
   const rain = make(true),
     dust = make(false)
-  return (w: Climate, t: number, day: number, low: boolean) => {
+  return (w: Climate, t: number, day: number, low: boolean, intensity = 1, drift = t * w.wind * 0.01) => {
     for (const field of [rain, dust]) {
       const type = field === rain ? (w.sky >= 3 ? w.sky + 2 : 0) : w.scatter
       field.visible = type !== 0
       if (!field.visible) continue
       field.geometry.instanceCount = Math.round(
-        (low ? 0.48 : 1) * (field === rain ? 2400 : type < 3 ? 560 : 400),
+        (low ? 0.48 : 1) * (field === rain ? 2400 * intensity : type < 3 ? 560 : 400),
       )
       const u = field.material.uniforms
       u.seconds.value = t
+      u.traveled.value = drift
       u.wind.value = w.wind * 0.01
       u.day.value = day
       u.typeId.value = type

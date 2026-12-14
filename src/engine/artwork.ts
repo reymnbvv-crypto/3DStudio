@@ -18,6 +18,7 @@ export interface Frame {
 export interface Action {
   id: string
   label: string
+  walkOnly?: boolean
   /** 指定可直接點選的節點。省略時僅由互動面板或步行目標觸發。 */
   object?: Object3D
   focus?: View
