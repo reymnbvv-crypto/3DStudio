@@ -29,6 +29,8 @@ export const skyFragment = `
  uniform sampler2D grain;
  uniform vec3 sun;
  uniform vec3 moon;
+ uniform sampler2D lunar;
+ uniform bool detailed;
  uniform float day;
  uniform float dusk;
  uniform float cover;
@@ -77,9 +79,25 @@ export const skyFragment = `
      float c=cos(rotation),s=sin(rotation);
      vec3 moving=vec3(c*d.x+s*d.z,d.y,c*d.z-s*d.x);
      vec3 light=galaxy(moving)*smoothstep(.0,.24,d.y)*stars;
-     float disk=smoothstep(.9996,.99966,md);
-     float craters=field(d.xy*1.45);
-     light+=vec3(.57,.75,1.)*((1.3+craters*2.4)*disk+.19*pow(md,225.)+.028*pow(md,14.));
+     if(detailed){
+       vec3 right=normalize(cross(moon,vec3(0.,1.,0.)));
+       vec2 v=vec2(dot(d,right),dot(d,cross(right,moon)))/.027;
+       float r=length(v);
+       float edge=max(.001,fwidth(r));
+       if(md>.999 && r<1.+edge) {
+         float disk=1.-smoothstep(1.-edge,1.+edge,r);
+         vec3 sampleMap=texture2D(lunar,v*.49+.5).rgb;
+         vec3 n=normalize(vec3(v+(.51*sampleMap.gb-.255),sqrt(max(0.,1.-r*r))));
+         float lit=max(0.,dot(n,normalize(vec3(-.63,.21,.83))));
+         vec3 body=mix(vec3(.049,.078,.158),vec3(1.62,1.76,1.9),pow(lit,.63))*sampleMap.r;
+         light=mix(light,body-rgb,disk);
+       }
+       light+=vec3(.14,.25,.47)*(.19*pow(md,850.)+.038*pow(md,21.));
+     }else{
+       float disk=smoothstep(.9996,.99966,md);
+       float craters=field(d.xy*1.45);
+       light+=vec3(.57,.75,1.)*((1.3+craters*2.4)*disk+.19*pow(md,225.)+.028*pow(md,14.));
+     }
      rgb+=light*(1.-day)*(1.-cover);
    }
    vec2 uv=d.xz/(.15+alt)*.014+vec2(wind*seconds*.00014,seconds*.000023);
@@ -100,6 +118,8 @@ export function skyMesh(scene: T.Scene) {
     grain: { value: cloudNoise() },
     sun: { value: new T.Vector3() },
     moon: { value: new T.Vector3() },
+    lunar: { value: null as T.Texture | null },
+    detailed: { value: false },
     day: { value: 1 },
     dusk: { value: 0 },
     cover: { value: 0 },

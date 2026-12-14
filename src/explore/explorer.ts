@@ -6,7 +6,7 @@ import type { Walker } from './physics'
 import { checkWorld } from './check'
 import { Soundscape } from './sound'
 import { closest } from './encounters'
-import { Inspection } from './inspection'
+import { Inspection, Eyepiece } from './inspection'
 import type { Encounter, World, Pose, Place } from './world'
 
 const direction = new T.Vector3()
@@ -29,7 +29,7 @@ export class Explorer {
   #crouch = false
   #running = false
   focused?: Encounter
-  inspection?: Inspection
+  inspection?: Inspection | Eyepiece
   constructor(studio: Studio, world: World, signal: AbortSignal, redraw: () => void) {
     this.studio = studio
     this.#redraw = redraw
@@ -231,7 +231,9 @@ export class Explorer {
       s.controls.reset()
       s.controls.unlock()
       s.controls.enabled = false
-      this.inspection = new Inspection(task.item, s.renderer, s.stage.scene.environment)
+      this.inspection = task.item.optics
+        ? new Eyepiece(task.item, task.item.optics, s.stage.scene)
+        : new Inspection(task.item, s.renderer, s.stage.scene.environment)
       s.resize()
       this.updateSound()
     } else {
@@ -247,6 +249,7 @@ export class Explorer {
   putBack() {
     if (!this.inspection) return
     this.inspection.dispose()
+    this.save()
     this.inspection = undefined
     this.studio.resize()
     this.studio.controls.reset()

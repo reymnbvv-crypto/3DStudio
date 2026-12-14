@@ -323,3 +323,122 @@
     top: 17px;
   }
 }
+
+.examine .related-work {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin: 3px auto;
+  background: #0d2422cc;
+}
+.eyepiece {
+  position: absolute;
+  pointer-events: none;
+  width: 79vmin;
+  height: 79vmin;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid #e7ca9655;
+  box-shadow:
+    0 0 0 4px #091116,
+    0 0 0 5px #c1976447,
+    0 0 0 100vmax #03070af5,
+    inset 0 0 5vmin #091116a8;
+}
+.eyepiece:before,
+.eyepiece:after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 0.5px) 0;
+  background: linear-gradient(90deg, #ccdce099 0 13%, transparent 13% 87%, #ccdce099 87% 100%);
+}
+.eyepiece:after {
+  transform: rotate(90deg);
+}
+.observing footer {
+  padding-top: 12px;
+}
+@media (max-width: 410px) {
+  .observing .turn {
+    padding: 8px 6px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .observing .panel {
+    gap: 0;
+  }
+}
+
+.walk-parameters {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+}
+.walk-parameters summary {
+  color: var(--mint);
+  cursor: pointer;
+  font-size: 14px;
+  padding-block: 6px;
+}
+
+.examine .transcript {
+  pointer-events: auto;
+  width: min(368px, 100%);
+  margin: 0 auto;
+  touch-action: pan-y;
+  font-size: 14px;
+}
+.transcript summary {
+  color: var(--mint);
+  padding: 8px;
+  cursor: pointer;
+}
+.transcript[open] {
+  padding: 4px 18px 14px;
+  background: #101c25fa;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.transcript div {
+  text-align: start;
+  white-space: pre-line;
+  overflow: auto;
+  max-height: min(52dvh, 465px);
+  line-height: 1.67;
+  user-select: text;
+}
+@media (max-height: 570px) {
+  .transcript div {
+    max-height: 36dvh;
+  }
+}
+
+.examine footer:has(.transcript[open]) {
+  background: linear-gradient(transparent, #071019f7 12%);
+}
+.examine footer:has(.transcript[open]) p {
+  display: none;
+}
+@media (max-height: 490px) and (min-width: 560px) {
+  .examine footer:has(.related-work) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding-top: 8px;
+  }
+  .examine .related-work {
+    margin: 0;
+  }
+  .examine footer:has(.related-work) small {
+    display: none;
+  }
+}

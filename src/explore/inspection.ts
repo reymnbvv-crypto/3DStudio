@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Artifact } from './world'
+import type { Artifact, Optics } from './world'
 import { studioLighting } from '../engine/art'
 
 /** 暫時拿起展件。複製節點與姿勢，共用作品原有的幾何、紋理和材質。 */
@@ -25,6 +25,7 @@ export class Inspection {
     model.position.sub(bounds.getCenter(new T.Vector3()))
     this.pivot.scale.setScalar(2 / Math.max(size.x, size.y, size.z, 0.001))
     this.pivot.add(model)
+    this.pivot.rotation.x = item.tilt ?? 0
     this.scene.add(this.pivot)
     if (environment) this.scene.environment = environment
     else
@@ -60,7 +61,7 @@ export class Inspection {
     this.zoom = T.MathUtils.clamp(this.zoom * multiplier, 0.7, 2.75)
   }
   reset() {
-    this.pivot.rotation.set(0, 0, 0)
+    this.pivot.rotation.set(this.item.tilt ?? 0, 0, 0)
     this.zoom = 1
   }
   dispose() {
@@ -68,4 +69,46 @@ export class Inspection {
     this.scene.clear()
     for (const release of this.#releases) release()
   }
+}
+
+/** 透過原場景的物鏡觀察，保持與天窗、望遠鏡和天空相同的朝向。 */
+export class Eyepiece {
+  readonly item: Artifact
+  readonly scene: T.Scene
+  readonly optics: Optics
+  readonly #initial
+  readonly camera = new T.PerspectiveCamera(9, 1, 0.044, 390)
+  zoom = 1
+  constructor(item: Artifact, optics: Optics, scene: T.Scene) {
+    this.item = item
+    this.scene = scene
+    this.optics = optics
+    this.#initial = optics.orientation()
+  }
+  draw(renderer: T.WebGLRenderer) {
+    const { width, height } = renderer.domElement
+    const { yaw, pitch } = this.optics.orientation()
+    const cam = this.camera
+    cam.aspect = width / height
+    cam.fov = 9 / this.zoom / Math.min(1, cam.aspect)
+    cam.rotation.set(pitch, yaw, 0, 'YXZ')
+    cam.position.set(...this.optics.origin)
+    cam.translateZ(-2.28)
+    cam.updateProjectionMatrix()
+    renderer.render(this.scene, cam)
+  }
+  rotate(dx: number, dy: number) {
+    const { yaw, pitch } = this.optics.orientation()
+    const speed = 0.057 / this.zoom
+    this.optics.pointTo(yaw - dx * speed, pitch - dy * speed)
+  }
+  magnify(multiplier: number) {
+    this.zoom = T.MathUtils.clamp(this.zoom * multiplier, 0.65, 4.6)
+  }
+  reset() {
+    const { yaw, pitch } = this.#initial
+    this.optics.pointTo(yaw, pitch)
+    this.zoom = 1
+  }
+  dispose() {}
 }

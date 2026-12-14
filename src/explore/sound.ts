@@ -11,6 +11,7 @@ export class Soundscape {
   #master?: GainNode
   #noise?: AudioBuffer
   #timers: number[] = []
+  #levels: { source: Sound; node: GainNode; last: number }[] = []
   #failed = false
   #active = false
   readonly #listenerPosition = new Vector3(Infinity, Infinity, Infinity)
@@ -58,7 +59,8 @@ export class Soundscape {
       pan.positionY.value = s.at[1]
       pan.positionZ.value = s.at[2]
       const group = ctx.createGain()
-      group.gain.value = s.volume
+      group.gain.value = s.gain ? 0 : s.volume
+      if (s.gain) this.#levels.push({ source: s, node: group, last: 0 })
       group.connect(pan).connect(master)
       if (s.type === 'birds') {
         const chirp = () => {
@@ -102,6 +104,21 @@ export class Soundscape {
         } else if (s.type === 'leaves') {
           bed(530, 0.71, 0.45)
           bed(3900, 0.35, 0.71)
+        } else if (s.type === 'wind') {
+          bed(315, 0.91, 0.386)
+          bed(920, 0.24, 0.712)
+        } else if (s.type === 'rain') {
+          bed(5170, 0.54, 1.17)
+          bed(1470, 0.61, 1.03)
+        } else if (s.type === 'fire') {
+          bed(363, 0.87, 0.79)
+          bed(1660, 0.24, 0.89)
+          this.#timers.push(
+            window.setInterval(() => {
+              if (ctx.state === 'running' && Math.random() < 0.37)
+                this.#tone(group, 566 + Math.random() * 386, 144, 0.052, 0.052 + Math.random() * 0.047)
+            }, 132),
+          )
         } else {
           bed(225, 0.4, 0.45)
           for (const hz of [110, 164.81, 220.6, 330.3]) {
@@ -178,6 +195,14 @@ export class Soundscape {
     const ctx = this.#context!,
       p = camera.position,
       d = camera.getWorldDirection(direction)
+    // 人物站定後，門窗、天氣和火源仍可能改變。
+    for (const layer of this.#levels) {
+      const value = layer.source.volume * (layer.source.gain?.(p) ?? 1)
+      if (!Number.isFinite(value) || Math.abs(value - layer.last) < 0.001) continue
+      const gain = layer.node.gain
+      layer.last = Math.max(0, Math.min(1, value))
+      gain.setTargetAtTime(layer.last, ctx.currentTime, 0.174)
+    }
     up.set(0, 1, 0).applyQuaternion(camera.quaternion)
     if (this.#listenerPosition.equals(p) && this.#forward.equals(d) && this.#listenerUp.equals(up)) return
     this.#listenerPosition.copy(p)
@@ -199,6 +224,7 @@ export class Soundscape {
     this.#active = false
     for (const id of this.#timers) clearInterval(id)
     this.#timers = []
+    this.#levels = []
     void this.#context?.close().catch(() => {})
     this.#context = this.#noise = this.#master = undefined
   }

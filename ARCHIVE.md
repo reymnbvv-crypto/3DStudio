@@ -60,3 +60,10 @@
 
 - F3 可選取模型、編輯物件、燈光、材質與碰撞，暫時預覽並複製參數。`npm run inspect` 產生多鏡位實景圖、拼圖與資源報告。
 - 25 項 Node、18 項 Playwright 測試和正式建置通過。實測涵蓋 GLB、步行起點驗證、複製參數和離開時復原。
+
+## 第四階段 D｜星軌儀
+
+[93dfd18](https://github.com/reymnbvv-crypto/3DStudio/commit/93dfd18) 已推送到 main。[Pages 工作流程](https://github.com/reymnbvv-crypto/3DStudio/actions/runs/49208764133)部署後逐一核對 37 個公開檔案。
+
+- 八顆行星與地月系統、黃道刻度、擺輪和齒輪，可分層升起、逆轉與調速。提供八個預設鏡位和共用桌上版。
+- 27 項單元、20 項瀏覽器測試和正式建置通過。實測機座半開時還原影像相同。

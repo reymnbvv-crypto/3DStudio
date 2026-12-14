@@ -107,14 +107,15 @@ export function paint(
   return texture
 }
 /** 將同材質的靜態幾何合批，僅作用於直接子物件，保留可動群組。 */
-export function batch(parent: T.Object3D) {
+export function batch(parent: T.Object3D, mergeWindowPanes = false) {
   const sets = new Map<T.Material, T.Mesh[]>()
   for (const child of parent.children) {
     if (
       !(child instanceof T.Mesh) ||
       child instanceof T.InstancedMesh ||
       Array.isArray(child.material) ||
-      child.material.transparent
+      (child.material.transparent &&
+        !(mergeWindowPanes && child.material.forceSinglePass && !child.material.depthWrite))
     )
       continue
     if (!sets.has(child.material)) sets.set(child.material, [])

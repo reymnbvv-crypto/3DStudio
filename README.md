@@ -1,6 +1,6 @@
 # 3D Studio
 
-[![《靜謐之境》實景，穿過暮色裡的木橋走向小屋](src/works/creek/hero.webp)](https://reymnbvv-crypto.github.io/3DStudio/)
+[![《雲海天文台》實景，晚霞下的銅製圓頂和山谷](src/works/observatory/hero.webp)](https://reymnbvv-crypto.github.io/3DStudio/)
 
 以繁體中文操作的個人 3D 創作收藏館。首頁只讀作品資料和封面，進入作品時才載入 Three.js、場景與模型。可直接分享個別作品的網址。
 
@@ -8,6 +8,7 @@
 
 | 作品 | 特色 |
 | --- | --- |
+| [雲海天文台](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory) | [沿步道上山](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory/walk)，讀值夜手札、調整風雪和時間、開天窗尋月 |
 | [星軌儀](https://reymnbvv-crypto.github.io/3DStudio/#/work/orrery) | 改變星位與傳動速度，拆開機座，從八個鏡位近看行星與齒輪 |
 | [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，打開木門、尋找地圖和懷錶 |
 | [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 程式生成的懷錶、星軌雕花、可開啟的錶蓋及機芯 |

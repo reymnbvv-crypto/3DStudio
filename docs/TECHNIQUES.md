@@ -55,7 +55,7 @@ export default build
 - [山巒](../src/nature/ridges.ts)以三層封閉山帶包圍場地。[植被](../src/nature/garden.ts)用 `conifers` 和 `meadow` 批次建立樹木、野花和草。草地回傳的函式接受 0 至 1 的顯示比例。使用固定種子讓重拍的位置一致。
 - [水面](../src/nature/water.ts)的 `kind` 依序為溪流、湖泊及海面。平面反射會多繪製一次場景，靜止時可共用結果。若場景不需要反射，將 `reflected.value` 設為 false。拍攝分塊時以整張的視錐決定反射。
 - [程序材質](../src/engine/materials.ts)的 `finishes` 按需產生 12 種表面。相同零件可共用材質，紋理在裝置上生成。玻璃和水晶採半透明加高光，沒有逐像素折射。可搭配[程序 HDR 燈箱](../src/engine/softbox.ts)。已掛載的網格與材質交由場景回收，額外的渲染目標或未掛載的備用材質需用 `ctx.onDispose` 回收。
-- [作品介面](../src/engine/artwork.ts)的 `parameters` 支援範圍、選項與開關。保持標籤唯一。畫面使用時呼叫 `get` 及 `set`，作品自行定義資料的保存與還原。步行時可從偏好設定調整。
+- [作品介面](../src/engine/artwork.ts)的 `parameters` 支援範圍、選項與開關。保持標籤唯一。畫面使用時呼叫 `get` 及 `set`，作品自行定義資料的保存與還原。步行時可從手記的「調整場景」操作。
 
 ## 光影與效能
 
@@ -72,3 +72,11 @@ export default build
 - 環境光遮蔽在畫面空間使用成對的深度斜率估算接觸陰影，對遠景逐步減弱。高光暈染取樣線性色彩的亮部。兩者共用[攝影後製](../src/photo/darkroom.ts)及分塊邊界。透明物不寫入深度，畫面外的遮蔽物也不會參與。
 - [空氣光束](../src/engine/beams.ts)的 `beam(scene, start, end, radius, color, intensity)` 會建立局部橢球形散射區，依視線與場景深度積分，最多同時取前四個啟用的光束。可調整回傳物件的 `intensity`，也可改變 `node` 的位置與方向。需由作者指定光路，沒有模擬多次散射。展示場的星夜和藝廊的天窗可觀察效果。
 - 柔化陰影調整主光的 PCF 採樣範圍，需要啟用陰影。一般畫質的效能保護會在持續低幀率下降低即時解析度，必要時暫停畫面後製並簡化細節，F3 會顯示狀態。靜態輸出使用拍攝時的效果與偏好的陰影解析度。
+
+## 建築與觀測
+
+- 共用的[建築元件](../src/models/architecture.ts)包括 `workshop` 材質組、窗扇、滑門、護欄、長椅、桌子、階梯和提燈。[家具](../src/models/furniture.ts)有沙發、書櫃、桌燈與吊燈。`joinParts` 用於固定組件，壓平子群組並合併同材質零件。把可開合、拿起、獨立編輯或帶燈光的物件留在群組外。
+- [天文台場地](../src/works/observatory/site.ts)讓建模與步行共用階梯尺寸、門窗位置和圓頂開口。多層空間依腳底高度決定樓層，門板碰撞跟隨滑動量。另見[動線測試](../tests/observatory.test.mjs)。
+- [雲海](../src/nature/cloudSea.ts)沿著山腰展開，以風場驅動高度變化。一般、低畫質與拍攝會切換網格細度並回收前一份幾何。月面選用[程序貼圖](../src/nature/lunar.ts)，由天空著色器決定朝向和表面明暗。
+- [互動物件](../src/explore/world.ts)可選填 `tilt` 設定初始檢視傾角、`transcript` 顯示可讀文字、`workId` 連到獨立作品。光學觀察用 `optics` 指定轉軸、方向和目標，詳見[天窗與望遠鏡](../src/works/observatory/instruments.ts)。
+- 聲源可填入 `gain(listener)`，按聆聽位置、場景狀態和天候改變相對音量。內建音場以 Web Audio 平滑過渡，預設關閉。風、雨、爐火、流水、葉聲、鳥鳴、室內和鐘擺皆可與腳步和按鍵搭配使用。

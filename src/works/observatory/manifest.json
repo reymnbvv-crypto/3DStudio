@@ -1,0 +1,25 @@
+{
+  "id": "observatory",
+  "title": "雲海天文台",
+  "subtitle": "山巔的值夜手札",
+  "category": "world",
+  "description": "穿過暮色中的雲杉林，在壁爐旁翻找舊日的觀測紀錄。登上圓頂，打開天窗，讓望遠鏡帶你找到月亮。",
+  "tags": [
+    "探索",
+    "天文",
+    "建築",
+    "雲海",
+    "星軌儀",
+    "日夜",
+    "互動"
+  ],
+  "order": -1,
+  "created": "2026-12-14",
+  "version": "1.0.0",
+  "modes": [
+    "orbit",
+    "fly",
+    "photo",
+    "walk"
+  ]
+}

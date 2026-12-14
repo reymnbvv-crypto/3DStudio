@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import {
   ArrowLeft,
+  ArrowUpRight,
+  Target,
   Check,
   Circle,
   Focus,
@@ -14,6 +16,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { Parameters } from './Parameters'
+import { byId } from '../catalog'
 import type { Explorer } from '../explore/explorer'
 import { IconButton } from '../components'
 import { configure, useLocal } from '../store'
@@ -61,8 +65,21 @@ export function Reticle({ tour }: { tour: Explorer }) {
 
 export function Journal({ tour, close }: { tour: Explorer; close: () => void }) {
   const entries = tour.world.discoveries ?? []
+  const parameters = tour.studio.stage.art.parameters
   return (
     <div className="journal">
+      {!!parameters?.length && (
+        <details className="walk-parameters">
+          <summary>調整場景</summary>
+          <Parameters
+            controls={parameters}
+            onChange={() => {
+              tour.studio.changed()
+              tour.save()
+            }}
+          />
+        </details>
+      )}
       {entries.length > 0 && (
         <>
           <div className="row">
@@ -126,6 +143,8 @@ export function Places({ tour, close }: { tour: Explorer; close: () => void }) {
 
 export function Examine({ tour }: { tour: Explorer }) {
   const item = tour.inspection!
+  const optics = item.item.optics
+  const related = item.item.workId && byId(item.item.workId)
   const last = useRef(new Map<number, { x: number; y: number }>())
   const update = () => tour.studio.invalidate()
   const returnItem = () => tour.putBack()
@@ -180,7 +199,11 @@ export function Examine({ tour }: { tour: Explorer }) {
     return () => window.removeEventListener('keydown', handle)
   })
   return (
-    <section className="examine" aria-label="拿起觀察">
+    <section
+      className={optics ? 'examine observing' : 'examine'}
+      aria-label={optics ? '望遠鏡觀測' : '拿起觀察'}
+    >
+      {optics && <div className="eyepiece" aria-hidden="true" />}
       <div
         className="handling"
         onPointerDown={(e) => {
@@ -206,22 +229,48 @@ export function Examine({ tour }: { tour: Explorer }) {
       <header>
         <button className="secondary" onClick={returnItem}>
           <ArrowLeft size={17} />
-          放回原處
+          {optics ? '離開目鏡' : '放回原處'}
         </button>
         <div className="panel">
           <IconButton icon={Minus} title="拉遠" onClick={() => zoom(1 / 1.18)} />
           <IconButton icon={Plus} title="拉近" onClick={() => zoom(1.18)} />
-          <IconButton icon={RotateCcw} title="重設物件角度" onClick={reset} />
-          <button className="turn" onClick={flip}>
-            <FlipHorizontal2 size={16} />
-            翻面
-          </button>
+          <IconButton icon={RotateCcw} title={optics ? '重設觀測方向' : '重設物件角度'} onClick={reset} />
+          {optics ? (
+            <button
+              className="turn"
+              onClick={() => {
+                optics.find()
+                update()
+              }}
+            >
+              <Target size={16} />
+              {optics.target}
+            </button>
+          ) : (
+            <button className="turn" onClick={flip}>
+              <FlipHorizontal2 size={16} />
+              翻面
+            </button>
+          )}
         </div>
       </header>
       <footer>
         <h2>{item.item.title}</h2>
         <p>{item.item.description}</p>
-        <small>拖曳旋轉 · 滾輪或雙指縮放 · 按 Esc 放回</small>
+        {item.item.transcript && (
+          <details className="transcript">
+            <summary>閱讀全文</summary>
+            <div tabIndex={0}>{item.item.transcript}</div>
+          </details>
+        )}
+        {related && (
+          <a className="related-work" href={'#/work/' + related.id}>
+            前往《{related.title}》<ArrowUpRight size={14} />
+          </a>
+        )}
+        <small>
+          {optics ? '拖曳轉向 · 滾輪或雙指縮放 · 按 Esc 離開' : '拖曳旋轉 · 滾輪或雙指縮放 · 按 Esc 放回'}
+        </small>
       </footer>
     </section>
   )

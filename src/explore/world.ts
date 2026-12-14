@@ -70,12 +70,25 @@ export interface Discovery {
   action?: string
 }
 export interface Sound {
-  type: 'stream' | 'leaves' | 'room' | 'clock' | 'birds'
+  type: 'stream' | 'leaves' | 'room' | 'clock' | 'birds' | 'fire' | 'wind' | 'rain'
   at: XYZ
   volume: number
   range: number
+  gain?: (listener: Position) => number
+}
+export interface Optics {
+  origin: XYZ
+  orientation: () => { yaw: number; pitch: number }
+  pointTo: (yaw: number, pitch: number) => void
+  find: () => void
+  target: string
 }
 export interface Artifact {
+  /** 指向同一展品的完整作品，或透過光學裝置觀看原場景。 */
+  workId?: string
+  transcript?: string
+  tilt?: number
+  optics?: Optics
   object: Object3D
   title: string
   description: string
