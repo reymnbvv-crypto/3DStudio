@@ -8,6 +8,7 @@
 
 | 作品 | 特色 |
 | --- | --- |
+| [星軌儀](https://reymnbvv-crypto.github.io/3DStudio/#/work/orrery) | 改變星位與傳動速度，拆開機座，從八個鏡位近看行星與齒輪 |
 | [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek) | [走過木橋](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk)，打開木門、尋找地圖和懷錶 |
 | [時光之心](https://reymnbvv-crypto.github.io/3DStudio/#/work/horology) | 程式生成的懷錶、星軌雕花、可開啟的錶蓋及機芯 |
 | [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium) | [走上二樓](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium/walk)，近看版畫與 Blender 製作的《回聲》GLB 雕塑 |
