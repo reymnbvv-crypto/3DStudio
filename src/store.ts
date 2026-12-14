@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react'
+import { originalEffects, richEffects, readEffects, type Effects } from './engine/effects'
 
 export const profiles = {
-  low: { density: 0.75, shadow: 0, filter: 1 },
-  balanced: { density: 1, shadow: 1024, filter: 4 },
-  high: { density: 1.5, shadow: 2048, filter: 8 },
-  ultra: { density: 2, shadow: 4096, filter: 16 },
+  low: { density: 0.75, shadow: 0, filter: 1, effects: originalEffects },
+  balanced: { density: 1, shadow: 1024, filter: 4, effects: { ...originalEffects, soft: true } },
+  high: { density: 1.5, shadow: 2048, filter: 8, effects: { ...richEffects, ao: false } },
+  ultra: { density: 2, shadow: 4096, filter: 16, effects: richEffects },
 } as const
 export type Profile = keyof typeof profiles
 export const profileNames: Record<Profile, string> = {
@@ -14,6 +15,7 @@ export const profileNames: Record<Profile, string> = {
   ultra: '極致',
 }
 export interface Settings {
+  effects: Effects
   quality: Profile | 'custom'
   density: number
   shadow: number
@@ -47,6 +49,17 @@ export interface Local {
   settings: Settings
 }
 const key = '3dstudio:v1'
+export function readSettings(source?: Partial<Settings>): Settings {
+  const q = source?.quality ?? defaultProfile
+  const profile =
+    q === 'custom' ? undefined : Object.hasOwn(profiles, q) ? profiles[q] : profiles[defaultProfile]
+  return {
+    ...defaults,
+    ...profile,
+    ...source,
+    effects: readEffects(source?.effects, profile?.effects ?? originalEffects),
+  }
+}
 function read(): Local {
   const init: Local = { favorites: [], recent: [], settings: defaults }
   try {
@@ -54,7 +67,7 @@ function read(): Local {
     return {
       favorites: Array.isArray(saved.favorites) ? saved.favorites : init.favorites,
       recent: Array.isArray(saved.recent) ? saved.recent : init.recent,
-      settings: { ...defaults, ...saved.settings },
+      settings: readSettings(saved.settings),
     }
   } catch {
     return init

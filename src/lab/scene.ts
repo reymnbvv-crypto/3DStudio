@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { beam } from '../engine/beams'
+import { localProbe } from '../engine/probe'
 import type { Build, Parameter, XYZ } from '../engine/artwork'
 import {
   ball,
@@ -68,6 +70,15 @@ const build: Build = (ctx) => {
       box(platform, stone, 0.42, h, 0.68, x, h * 0.5, z)
       box(platform, bronze, 0.445, 0.08, 0.705, x, h - 0.06, z)
       box(platform, light, 0.034, h * 0.78, 0.04, x, h * 0.5, z + 0.342)
+      if (i === 3) {
+        const axis = new T.Vector3(-s * 0.48, -0.63, 0.67).normalize()
+        const lens = group(platform, x, h + 0.095, z + 0.19)
+        lens.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis)
+        cyl(lens, bronze, 0.162, 0.35, 0, 0, 0, 32, 0.2)
+        cyl(lens, dark, 0.204, 0.06, 0, 0.17, 0)
+        cyl(lens, light, 0.174, 0.041, 0, 0.21, 0)
+        batch(lens)
+      }
     }
   }
   const halo = group(platform, 0, 1.75, 0)
@@ -98,9 +109,19 @@ const build: Build = (ctx) => {
   collection.forEach((m, i) => (m.name = labels[i]))
   const selected = [9, 1, 0, 2, 5],
     spheres: T.Mesh[] = []
+  let local = false,
+    probeStamp = -1,
+    reflectedSurface: T.MeshStandardMaterial | undefined
   const choose = (n: number) => {
+    reflectedSurface?.dispose()
+    reflectedSurface = undefined
     selected[2] = n
-    spheres[2].material = collection[n]
+    reflectedSurface = collection[n].clone()
+    if (local) {
+      reflectedSurface.envMap = probe.map
+      reflectedSurface.envMapIntensity = 1.24
+    }
+    spheres[2].material = reflectedSurface
   }
   for (let i = 0; i < 5; i++) {
     const main = i === 2
@@ -154,7 +175,8 @@ const build: Build = (ctx) => {
     const used = new Set(spheres.map((s) => s.material))
     for (const m of collection)
       if (!used.has(m)) {
-        m.map?.dispose()
+        if (m.map !== reflectedSurface?.map) m.map?.dispose()
+        if (m.normalMap !== reflectedSurface?.normalMap) m.normalMap?.dispose()
         m.dispose()
       }
   })
@@ -185,6 +207,11 @@ const build: Build = (ctx) => {
   }
   conifers(platform, sky, trees)
   const plants = meadow(platform, sky, locations)
+  const probe = localProbe(ctx, spheres[2])
+  choose(selected[2])
+  const shafts = [-1, 1].map((s) =>
+    beam(scene, [3.1 * s, 4.35, -3.16], [0.55 * s, 0.32, 1.09], 0.47, '#ffcb7b', 0.12),
+  )
   batch(platform)
   let mirror = true,
     rotate = true,
@@ -204,6 +231,29 @@ const build: Build = (ctx) => {
       get: () => Number(rotate),
       set: (n) => {
         rotate = !!n
+      },
+    },
+    {
+      kind: 'range',
+      label: '表面粗糙度',
+      min: 0,
+      max: 100,
+      unit: '%',
+      get: () => Math.round(reflectedSurface!.roughness * 100),
+      set: (n) => {
+        reflectedSurface!.roughness = n / 100
+      },
+    },
+    {
+      kind: 'toggle',
+      label: '中央局部反射',
+      get: () => Number(local),
+      set: (n) => {
+        local = !!n
+        probeStamp = -1
+        reflectedSurface!.envMap = local ? probe.map : null
+        reflectedSurface!.envMapIntensity = local ? 1.24 : 1
+        reflectedSurface!.needsUpdate = true
       },
     },
     ...sky.parameters,
@@ -271,6 +321,20 @@ const build: Build = (ctx) => {
       }
       lake.reflected.value = mirror
       lake.animate(time)
+      for (const shaft of shafts) shaft.intensity = 0.159 - 0.106 * sky.day + w.mist * 0.00061
+      // 限制日夜循環時六面反射的更新率，避免每幀繪製七次。
+      const stamp = (w.cycle ? Math.floor(w.hour * 2) / 2 : w.hour) + w.sky * 32 + w.mist * 320
+      if (local && stamp !== probeStamp) {
+        lake.reflected.value = false
+        try {
+          probe.capture()
+          probeStamp = stamp
+        } finally {
+          lake.reflected.value = mirror
+          lake.invalidate()
+          sky.sun.shadow.needsUpdate = true
+        }
+      }
     },
   }
 }

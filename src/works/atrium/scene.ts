@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { beam } from '../../engine/beams'
 import {
   batch,
   box,
@@ -29,6 +30,9 @@ const build: Build = async (ctx) => {
   scene.add(new T.HemisphereLight('#e6f3ff', '#ffe0ad', 0.36))
   const sun = sunlight(scene, [6.1, 15, -6.3], '#ffebce', 6.76, 11)
   sun.shadow.normalBias = 0.009
+  // 依天窗格柵和太陽方向配置散射體，避免穿越實心的樓板。
+  for (const z of [-3.6, -2.4, 0])
+    beam(scene, [3.27, 8.42, z], [-0.28, -0.38, z + 3.69], 0.59, '#ffe8bf', 0.043)
   studioLighting(ctx, 0.31)
   report(0.49, '設置展間燈光')
   const rough = noiseTexture(421, 512)

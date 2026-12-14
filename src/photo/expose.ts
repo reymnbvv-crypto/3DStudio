@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { effectBorder, originalEffects } from '../engine/effects'
 import { Accumulator } from './accumulation'
 import { Darkroom, blurRadius } from './darkroom'
 import { checkDimensions, dims, jitter, tiles, type Options } from './options'
@@ -37,7 +38,7 @@ export async function expose(
 ) {
   const { width, height } = dims(opt)
   checkDimensions(width, height, opt.samples, maxPixels())
-  const border = opt.depth ? Math.ceil(blurRadius(opt, width, height)) + 2 : 0
+  const border = effectBorder(blurRadius(opt, width, height), opt.effects ?? originalEffects, width, height)
   const maxSide = Math.min(renderer.capabilities.maxTextureSize - 2 * border, tileLimit)
   if (maxSide < 64) throw Error('顯示裝置的可用紋理尺寸不足。')
   const grid = tiles(width, height, maxSide)

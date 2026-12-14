@@ -1,3 +1,4 @@
+import type { Effects } from '../engine/effects'
 import type { SceneState, View } from '../engine/artwork'
 
 export const ratios = {
@@ -14,6 +15,7 @@ export const looks = { natural: '原色', cinema: '電影', warm: '暖調', mono
 export const sizes = { quick: 960, hd: 1920, qhd: 2560, uhd: 3840, eight: 7680 }
 export const sampleCounts = [1, 4, 8, 16, 32, 64]
 export interface Options {
+  effects?: Effects
   ratio: keyof typeof ratios
   size: keyof typeof sizes | 'custom'
   edge: number

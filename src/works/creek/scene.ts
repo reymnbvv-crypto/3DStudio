@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { beam } from '../../engine/beams'
 import { sunlight } from '../../engine/art'
 import type { Build, View } from '../../engine/artwork'
 import { cabin } from './cabin'
@@ -16,6 +17,13 @@ const build: Build = (ctx) => {
   const dust = horizon(scene)
   scene.add(new T.HemisphereLight('#cbdeff', '#9a8166', 1.03))
   const sun = sunlight(scene, [-21, 17, 6], '#ffb867', 3.17, 21, [1, 0, -1])
+  for (const [x, z, r] of [
+    [-5.7, 5.75, 0.99],
+    [-4.2, 7.3, 0.54],
+    [-11.17, -1.2, 1.29],
+  ]) {
+    beam(scene, [x, 8.5, z], [x + 11.65, -0.56, z - 3.71], r, '#ffc46e', 0.057)
+  }
   const rocks = terrain(scene)
   const creek = water(ctx)
   report(0.35, '搭建木屋')

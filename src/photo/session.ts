@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { originalEffects, readEffects } from '../engine/effects'
 import { store } from '../store'
 import { libraryId } from './library'
 import type { Studio } from '../engine/studio'
@@ -37,6 +38,7 @@ export class CameraSession {
     const ratio = camera.aspect < 1 ? (camera.aspect < 0.7 ? '9:16' : '4:5') : '16:9'
     this.options = {
       ...baseOptions,
+      effects: { ...store().settings.effects },
       ratio,
       focal: T.MathUtils.clamp(Math.round(focalFromFov(camera.fov, ratios[ratio]) * 10) / 10, 8, 200),
       focus: Number(camera.position.distanceTo(rig.target).toFixed(2)),
@@ -64,6 +66,7 @@ export class CameraSession {
   update(patch: Partial<Options>) {
     const before = this.options
     this.options = { ...before, ...patch }
+    if (patch.effects) this.studio.applyLighting(patch.effects)
     const camera = this.rig.camera
     camera.rotateZ(T.MathUtils.degToRad(this.options.roll - before.roll))
     camera.fov = lensFov(this.options.focal, ratios[this.options.ratio])
@@ -75,7 +78,7 @@ export class CameraSession {
     this.studio.stage.art.restore?.(shot.scene)
     this.rig.go(shot.view, true)
     this.options = { ...baseOptions }
-    this.update(shot.options)
+    this.update({ ...shot.options, effects: readEffects(shot.options.effects, originalEffects) })
   }
   focusAt(x: number, y: number) {
     const ray = this.studio.ray(x, y)

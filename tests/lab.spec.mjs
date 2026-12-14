@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { btn, expect, layout, light, link, opened, test } from './browser.mjs'
 
 test('技術展示場使用獨立路徑，切換材質、天候和倒影不寫入作品紀錄', async ({ page }) => {
@@ -32,4 +33,37 @@ test('技術展示場使用獨立路徑，切換材質、天候和倒影不寫�
   await expect(page.locator('canvas.surface')).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('3dstudio:v1'))).not.toContain('studio-lab')
   await expect(page.locator('.work-card a[href="#/lab"]')).toHaveCount(0)
+})
+test('局部反射能顯示金屬表面，光束及後製開關在暫停時生效', async ({ page }) => {
+  await light(page)
+  await page.goto('./#/lab')
+  await opened(page)
+  await btn(page, '暫停動畫').click()
+  const toggle = (name) => page.getByRole('switch', { name, exact: true }).click()
+  const menu = async (...names) => {
+    await btn(page, '偏好設定').click()
+    for (const name of names) await toggle(name)
+    await btn(page, '關閉面板').click()
+  }
+  await btn(page, '鏡位').click()
+  await page.locator('.view').filter({ hasText: '中央試樣' }).click()
+  const surface = page.locator('canvas.surface')
+  const before = await surface.screenshot()
+  await btn(page, '實驗設定').click()
+  await page.getByRole('slider', { name: '表面粗糙度' }).fill('12')
+  await toggle('中央局部反射')
+  await btn(page, '關閉面板').click()
+  await expect.poll(async () => before.equals(await surface.screenshot())).toBe(false)
+  const after = await surface.screenshot()
+  // 預濾後的無效像素會讓整個黃銅球變黑，即使 WebGL 沒有報錯。
+  const { channels } = await sharp(after)
+    .extract({ left: 373, top: 268, width: 140, height: 104 })
+    .png()
+    .toBuffer()
+    .then((v) => sharp(v).stats())
+  expect(channels[0].mean).toBeGreaterThan(35)
+  await menu('高光暈染', '環境光遮蔽', '空氣光束')
+  await expect.poll(async () => after.equals(await surface.screenshot())).toBe(false)
+  await page.keyboard.press('F3')
+  await expect(page.getByText('即時渲染')).toBeVisible()
 })

@@ -1,4 +1,5 @@
 import { Dialog, Range, Toggle } from './components'
+import { EffectControls } from './viewer/EffectControls'
 import { configure, defaults, profileNames, profiles, useLocal, type Profile, type Settings } from './store'
 export function Preferences() {
   const { settings: s } = useLocal()
@@ -45,6 +46,8 @@ export function Preferences() {
         display={s.filter + '×'}
         onChange={(i) => manual({ filter: 2 ** i })}
       />
+      <h3>光影效果</h3>
+      <EffectControls effects={s.effects} onChange={(effects) => manual({ effects })} />
       <h3>操作偏好</h3>
       <Range
         label="視角靈敏度"

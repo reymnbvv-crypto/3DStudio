@@ -1,3 +1,5 @@
+import { EffectControls } from '../viewer/EffectControls'
+import { originalEffects } from '../engine/effects'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -355,6 +357,11 @@ function Editor({
         >
           還原調色
         </button>
+        <h3>光影效果</h3>
+        <EffectControls
+          effects={o.effects ?? originalEffects}
+          onChange={(effects) => onChange({ effects })}
+        />
       </>
     )
   return (

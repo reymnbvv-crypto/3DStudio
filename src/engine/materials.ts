@@ -53,7 +53,38 @@ function patina() {
   })
 }
 function relief(color: string, map: T.Texture, roughness: number, metal: number, scale: number) {
-  return mat(color, roughness, metal, { map, bumpMap: map, bumpScale: scale })
+  // 先用相鄰高度產生切線空間法線。避開立方體探針在低解析度下
+  // 對螢幕座標微分可能得到的零向量，否則無效像素會擴散到整張預濾反射。
+  const canvas = map.image as HTMLCanvasElement
+  const { width: w, height: h } = canvas
+  const pixels = canvas.getContext('2d')!.getImageData(0, 0, w, h).data
+  const normals = new Uint8Array(w * h * 4)
+  const height = (x: number, y: number) => pixels[4 * (((y + h) % h) * w + ((x + w) % w))] / 255
+  const v = new T.Vector3()
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      v.set(
+        (height(x - 1, y) - height(x + 1, y)) * scale * 15,
+        (height(x, y + 1) - height(x, y - 1)) * scale * 15,
+        1,
+      )
+        .normalize()
+        .addScalar(1)
+        .multiplyScalar(127.5)
+        .round()
+      const j = 4 * (y * w + x)
+      v.toArray(normals, j)
+      normals[j + 3] = 255
+    }
+  const normalMap = new T.DataTexture(normals, w, h)
+  normalMap.flipY = map.flipY
+  normalMap.wrapS = map.wrapS
+  normalMap.wrapT = map.wrapT
+  normalMap.minFilter = T.LinearMipmapLinearFilter
+  normalMap.magFilter = T.LinearFilter
+  normalMap.generateMipmaps = true
+  normalMap.needsUpdate = true
+  return mat(color, roughness, metal, { map, normalMap })
 }
 /** 依需要建立材質，同一件作品可共用一組。已掛載的資源交由場景回收。 */
 export const finishes = {

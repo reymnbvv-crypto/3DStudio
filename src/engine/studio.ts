@@ -2,7 +2,10 @@ import * as T from 'three'
 import { type Mode, type Work } from '../catalog'
 import { notify, store, subscribe, type Settings } from '../store'
 import { CameraSession } from '../photo/session'
-import type { Shot } from '../photo/options'
+import { baseOptions, type Shot } from '../photo/options'
+import { Darkroom } from '../photo/darkroom'
+import { originalEffects, type Effects } from './effects'
+import { hasBeams } from './beams'
 import { Rig } from './rig'
 import { Explorer } from '../explore/explorer'
 import { CollisionOverlay } from '../explore/overlay'
@@ -40,6 +43,9 @@ export class Studio {
   readonly #observer: ResizeObserver
   readonly #unsubscribe: () => void
   readonly #signal: AbortSignal
+  #post?: Darkroom
+  #msaa = 0
+  readonly #environment: T.Texture | null
   #animation = 0
   #last = 0
   #inputTime = 0
@@ -104,6 +110,7 @@ export class Studio {
   ) {
     this.work = work
     this.stage = stage
+    this.#environment = stage.scene.environment
     this.#redraw = redraw
     this.#signal = signal
     this.renderer = renderer
@@ -131,7 +138,8 @@ export class Studio {
           old.quality === next.quality &&
           old.shadow === next.shadow &&
           old.density === next.density &&
-          old.filter === next.filter
+          old.filter === next.filter &&
+          old.effects === next.effects
         )
           return
         this.#autoDpr = Infinity
@@ -206,7 +214,24 @@ export class Studio {
     cam.updateProjectionMatrix()
     this.invalidate()
   }
+  get limited() {
+    return this.#limited
+  }
+  applyLighting(effects: Effects) {
+    this.stage.scene.environment = effects.environment ? this.#environment : null
+    this.stage.scene.traverse((item) => {
+      if (item instanceof T.DirectionalLight && item.castShadow) item.shadow.radius = effects.soft ? 2.6 : 1
+    })
+    this.invalidate()
+  }
+  private releasePost() {
+    this.#post?.dispose()
+    this.#post = undefined
+  }
   applyQuality(photo = false) {
+    this.applyLighting(
+      this.photo ? (this.photo.options.effects ?? originalEffects) : this.#settings.effects,
+    )
     const low = !photo && (this.#limited || this.#settings.quality === 'low')
     const shadow = Math.min(this.#limited && !photo ? 512 : 4096, this.#settings.shadow)
     const anisotropy = Math.min(
@@ -278,7 +303,26 @@ export class Studio {
       const backdrop = scene.background
       try {
         if (this.display === 'wire') scene.background = this.#debugBackdrop
-        this.renderer.render(scene, camera)
+        const effects = this.#settings.effects
+        if (
+          this.display === 'normal' &&
+          !this.#limited &&
+          (effects.ao || effects.bloom || (effects.beams && hasBeams(scene)))
+        ) {
+          const { width, height } = this.canvas
+          // 全解析度 HDR 與深度各一張，僅在中小型畫面保留硬體多重採樣。
+          const samples =
+            width * height <= 2_100_000 && this.renderer.getContext().getContextAttributes()?.antialias
+              ? 4
+              : 0
+          if (samples !== this.#msaa) this.releasePost()
+          this.#msaa = samples
+          this.#post ??= new Darkroom(this.renderer, samples)
+          this.#post.draw(scene, camera, { ...baseOptions, effects }, width, height)
+        } else {
+          this.releasePost()
+          this.renderer.render(scene, camera)
+        }
       } finally {
         scene.background = backdrop
       }
@@ -365,6 +409,7 @@ export class Studio {
     if (this.photo || this.explorer?.inspection || !this.work.modes.includes('photo')) return
     this.#meterStart = 0
     this.#frames = 0
+    this.releasePost()
     this.photo = new CameraSession(this)
     if (shot) this.photo.restore(shot)
     this.#redraw()
@@ -373,6 +418,7 @@ export class Studio {
     if (!this.photo || this.photo.busy) return
     this.photo.close()
     this.photo = undefined
+    this.applyLighting(this.#settings.effects)
     this.#meterStart = 0
     this.#frames = 0
     this.resize()
@@ -467,6 +513,7 @@ export class Studio {
     if (this.#fence) (this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.#fence)
     this.#unsubscribe()
     for (const m of Object.values(this.#debugMaterials)) m.dispose()
+    this.releasePost()
     this.photo?.dispose()
     this.explorer?.dispose()
     this.#overlay?.dispose()

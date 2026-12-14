@@ -115,6 +115,12 @@ function Debug({ studio }: { studio: Studio }) {
       <dl>
         <dt>幀率</dt>
         <dd>{studio.paused ? '已暫停' : stats?.fps ? stats.fps.toFixed(1) + ' FPS' : '計算中'}</dd>
+        {studio.limited && (
+          <>
+            <dt>效能保護</dt>
+            <dd>簡化細節與光影</dd>
+          </>
+        )}
         <dt>每幀時間</dt>
         <dd>{stats?.ms ? stats.ms.toFixed(1) + ' ms' : '—'}</dd>
         <dt>畫面尺寸</dt>
