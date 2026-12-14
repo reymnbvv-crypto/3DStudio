@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Draft } from '../editor/draft'
 import { type Mode, type Work } from '../catalog'
 import { notify, store, subscribe, type Settings } from '../store'
 import { CameraSession } from '../photo/session'
@@ -66,6 +67,7 @@ export class Studio {
   viewIndex = 0
   display: Display = 'normal'
   stats?: Monitor
+  draft?: Draft
   selected?: Action
   photo?: CameraSession
   readonly explorer?: Explorer
@@ -296,6 +298,7 @@ export class Studio {
     this.#clock += dt
     const item = this.explorer?.inspection
     if (!item) art.tick?.({ dt, time: this.photo?.time ?? this.#clock, camera })
+    this.draft?.apply()
     this.renderer.info.reset()
     if (item) item.draw(this.renderer)
     else if (this.photo) this.photo.preview(refine)
@@ -330,6 +333,7 @@ export class Studio {
         this.#overlay ??= new CollisionOverlay(art.world)
         this.#overlay.draw(this.renderer, camera, art.world)
       }
+      this.draft?.draw(this.renderer, camera)
     }
     if (this.paused || !this.stats) this.recordStats(0, 0)
     const gl = this.renderer.getContext() as WebGL2RenderingContext
@@ -382,6 +386,7 @@ export class Studio {
   setMode(mode: Mode) {
     if (!this.work.modes.includes(mode) || (mode === 'walk' && !this.explorer) || this.explorer?.inspection)
       return
+    this.closeDraft()
     const previous = this.mode
     if (previous === 'walk' && mode !== 'walk') this.explorer?.leave(mode === 'photo')
     this.rig.cancel()
@@ -405,11 +410,16 @@ export class Studio {
     if (this.rig.auto) this.viewIndex = -1
     this.#redraw()
   }
+  closeDraft() {
+    this.draft?.dispose()
+    this.draft = undefined
+  }
   beginPhoto(shot?: Shot) {
     if (this.photo || this.explorer?.inspection || !this.work.modes.includes('photo')) return
     this.#meterStart = 0
     this.#frames = 0
     this.releasePost()
+    this.closeDraft()
     this.photo = new CameraSession(this)
     if (shot) this.photo.restore(shot)
     this.#redraw()
@@ -451,6 +461,10 @@ export class Studio {
     return this.#raycaster
   }
   pick(x: number, y: number, focus: boolean) {
+    if (this.draft?.picking) {
+      this.draft.pick(this.ray(x, y))
+      return
+    }
     if (this.photo) {
       if (this.photo.focusAt(x, y)) {
         notify('對焦距離 ' + this.photo.options.focus.toFixed(2) + ' m')
@@ -514,6 +528,7 @@ export class Studio {
     this.#unsubscribe()
     for (const m of Object.values(this.#debugMaterials)) m.dispose()
     this.releasePost()
+    this.closeDraft()
     this.photo?.dispose()
     this.explorer?.dispose()
     this.#overlay?.dispose()

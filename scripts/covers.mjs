@@ -1,11 +1,12 @@
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import sharp from 'sharp'
-import { mkdir, readdir, readFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { launchOptions } from './browser.mjs'
 import { checkManifest } from './check.mjs'
 
-const small = process.argv.includes('--draft')
+const audit = process.argv.includes('--audit')
+const small = audit || process.argv.includes('--draft')
 const list = process.argv.slice(2).filter((s) => !s.startsWith('--'))
 const works = (await readdir('src/works', { withFileTypes: true }))
   .filter((d) => d.isDirectory() && (!list.length || list.includes(d.name)))
@@ -21,6 +22,7 @@ try {
     const dir = 'src/works/' + id + '/'
     const entry = JSON.parse(await readFile(dir + 'manifest.json', 'utf8'))
     checkManifest(entry, id)
+    const shots = []
     const page = await browser.newPage()
     const errors = []
     page.on('console', (msg) => {
@@ -39,6 +41,8 @@ try {
         const { checkWorld } = await import('/src/explore/check.ts')
         checkWorld(art)
       }
+      const { profileScene } = await import('/src/editor/profile.ts')
+      renderer.info.autoReset = false
       window.capture = ({ view, width, height, time = 2.4 }) => {
         renderer.setSize(width, height)
         const index = art.views.findIndex((v) => v.name === view.name)
@@ -46,6 +50,7 @@ try {
         art.tick?.({ camera, time, dt: 2 })
         placeCamera(camera, view, width / height)
         art.tick?.({ camera, time, dt: 0 })
+        renderer.info.reset()
         renderer.render(scene, camera)
         return { pixels: renderer.domElement.toDataURL('image/png'), ...renderer.info.render }
       }
@@ -53,7 +58,12 @@ try {
         dispose()
         renderer.dispose()
       }
-      return { hero: art.hero ?? art.views[0], cover: art.cover ?? art.views[0], views: art.views }
+      return {
+        profile: profileScene(scene),
+        hero: art.hero ?? art.views[0],
+        cover: art.cover ?? art.views[0],
+        views: art.views,
+      }
     }, entry)
     const configs = process.env.STUDIO_SHOTS
       ? JSON.parse(await readFile(process.env.STUDIO_SHOTS, 'utf8'))
@@ -87,6 +97,17 @@ try {
         .resize({ width: shot.width, withoutEnlargement: true })
         .webp({ quality: 91 })
         .toFile(out)
+      if (audit)
+        shots.push({
+          name: shot.name,
+          view: shot.view,
+          image: out,
+          width: Math.round(shot.width * factor),
+          height: Math.round(shot.height * factor),
+          calls,
+          triangles,
+          elapsedMs: Math.round(performance.now() - start),
+        })
       console.log(
         out,
         calls + ' calls',
@@ -97,6 +118,34 @@ try {
     await page.evaluate(() => window.cleanup())
     await page.close()
     if (errors.length) throw Error(errors.join('\n'))
+    if (audit) {
+      const json = 'reports/' + id + '-profile.json'
+      await writeFile(
+        json,
+        JSON.stringify({ id, version: entry.version, resources: presets.profile, shots }, null, 2) + '\n',
+      )
+      const contact = 'reports/' + id + '-views.webp'
+      const tiles = []
+      for (const [i, shot] of shots.slice(0, 80).entries()) {
+        const input = await sharp(shot.image)
+          .resize(420, 263, { fit: 'contain', background: '#121924' })
+          .toBuffer()
+        tiles.push({ input, top: Math.floor(i / 2) * 271 + 8, left: (i % 2) * 428 + 8 })
+      }
+      if (tiles.length)
+        await sharp({
+          create: {
+            width: 864,
+            height: Math.ceil(tiles.length / 2) * 271 + 8,
+            channels: 3,
+            background: '#090e16',
+          },
+        })
+          .composite(tiles)
+          .webp({ quality: 90 })
+          .toFile(contact)
+      console.log(json, contact)
+    }
   }
 } finally {
   await browser.close()

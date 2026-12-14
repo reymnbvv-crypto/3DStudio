@@ -25,7 +25,7 @@
 | 步行探索 | 3 進入，WASD 移動、Shift 跑步、空白鍵跳躍、C 蹲下、E 互動、J 手記、R 返回起點 |
 | 暫停、隱藏介面、全螢幕 | 觀賞或飛行時按空白鍵、H、F |
 | 攝影模式 | P 進入，點選對焦，選擇輸出尺寸與 1× 到 64× 超採樣，按 P 或 Esc 返回 |
-| 開發工具 | F3 或偏好設定底部。可查看資源統計、複製鏡位或步行位置、顯示碰撞範圍、切換線框和法線 |
+| 開發工具 | F3 或偏好設定底部。可查看資源統計，編輯場景、光源與步行範圍，複製參數，切換線框和法線 |
 
 [攝影相簿](https://reymnbvv-crypto.github.io/3DStudio/#/album)支援查看照片、下載原圖、重返鏡位和設定個人作品封面。照片和鏡位只保存在這台裝置的瀏覽器。請下載想留下的原圖，詳見[攝影指南](docs/PHOTOGRAPHY.md)。
 
@@ -53,7 +53,7 @@ npm run work:new -- paper-moon object 紙月
 npm run work:new -- paper-moon object 紙月 --glb incoming/paper-moon.glb
 ```
 
-編輯 `src/works/paper-moon` 內的資料與場景，執行 `npm run covers -- paper-moon` 製作實景封面。大廳會自動載入作品。分類、動畫、步行動線和驗收流程見[新增作品指南](docs/AUTHORING.md)。部署時作品素材隨網站公開。
+編輯 `src/works/paper-moon` 內的資料與場景，用 `npm run inspect -- paper-moon` 檢查多個鏡位及資源用量，再執行 `npm run covers -- paper-moon` 製作實景封面。大廳會自動載入作品。分類、動畫、步行動線和驗收流程見[新增作品指南](docs/AUTHORING.md)。部署時作品素材隨網站公開。
 
 ## 驗證與部署
 

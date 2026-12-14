@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type PointerEvent } from 'react'
 import {
   Activity,
   BookOpen,
@@ -21,6 +21,8 @@ import { Journal, Places } from './ExploreUI'
 import { Preferences } from '../Settings'
 import { notify } from '../store'
 import { Parameters } from './Parameters'
+import { memoryLabel, profileScene } from '../editor/profile'
+const Inspector = lazy(() => import('../editor/Inspector'))
 
 export const panelNames = {
   views: '預設鏡位',
@@ -78,6 +80,8 @@ export function Help({ onClose, studio }: { onClose: () => void; studio: Studio 
   )
 }
 function Debug({ studio }: { studio: Studio }) {
+  const [editing, setEditing] = useState(false)
+  const costs = useMemo(() => profileScene(studio.stage.scene), [studio])
   const [, tick] = useState(0)
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 450)
@@ -102,8 +106,17 @@ function Debug({ studio }: { studio: Studio }) {
       notify('這個瀏覽器無法寫入剪貼簿。')
     }
   }
+  if (editing)
+    return (
+      <Suspense fallback={<p>載入編輯工具…</p>}>
+        <Inspector back={() => setEditing(false)} studio={studio} />
+      </Suspense>
+    )
   return (
     <div className="debug">
+      <button className="secondary editor-launch" onClick={() => setEditing(true)}>
+        編輯場景
+      </button>
       {!studio.work.lab && (
         <a className="secondary" href="#/lab">
           開啟技術展示場
@@ -131,11 +144,32 @@ function Debug({ studio }: { studio: Studio }) {
         <dd>{stats?.calls ?? '—'}</dd>
         <dt>三角形</dt>
         <dd>{stats?.triangles.toLocaleString() ?? '—'}</dd>
+        <dt>網格 / 實例</dt>
+        <dd>
+          {costs.meshes} / {costs.instances.toLocaleString()}
+        </dd>
+        <dt>材質 / 光源</dt>
+        <dd>
+          {costs.materials} / {costs.lights}
+        </dd>
+        <dt>幾何緩衝</dt>
+        <dd>{memoryLabel(costs.geometryBytes)}</dd>
+        <dt>紋理估算</dt>
+        <dd>{memoryLabel(costs.mapBytes)}</dd>
         <dt>幾何 / 紋理</dt>
         <dd>
           {stats?.geometries ?? '—'} / {stats?.textures ?? '—'}
         </dd>
       </dl>
+      <details className="node-cost">
+        <summary>面數最高的網格</summary>
+        {costs.largest.map((m, i) => (
+          <p key={i}>
+            {m.name}
+            <span>{m.triangles.toLocaleString()} 面</span>
+          </p>
+        ))}
+      </details>
       <h3>
         <Crosshair size={16} /> 鏡位
       </h3>
