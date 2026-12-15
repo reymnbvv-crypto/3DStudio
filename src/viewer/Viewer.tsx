@@ -166,7 +166,19 @@ function Overlay({ studio: s }: { studio: Studio }) {
   }, [s, help, tour, panel])
   if (hidden)
     return (
-      <IconButton className="reveal-ui glass" icon={Eye} title="顯示介面" onClick={() => hide(false)} />
+      <>
+        {tour && Status && (
+          <Status
+            tour={tour}
+            hidden
+            open={() => {
+              hide(false)
+              toggle('journal')
+            }}
+          />
+        )}
+        <IconButton className="reveal-ui glass" icon={Eye} title="顯示介面" onClick={() => hide(false)} />
+      </>
     )
   return (
     <div className={tour ? 'viewer-ui walking' : 'viewer-ui'}>

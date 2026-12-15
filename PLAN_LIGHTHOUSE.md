@@ -1,10 +1,10 @@
 > 【臨時文件】本檔記錄討論與規劃，完成後評估是否轉為正式文件。
 
-# 燈塔海島開發計畫｜《海的另一盞燈》（暫名）
+# 燈塔海島開發計畫｜《海的另一盞燈》
 
 2026-12-14 建立 · [本輪驗收規範](PLAN_LIGHTHOUSE_AUTONOMY.md) · [進度表與下一步](PLAN_LIGHTHOUSE_PROGRESS.md) · [人物、首日與五章故事](PLAN_LIGHTHOUSE_STORY.md)
 
-**本輪變更**　先在 Studio 內完成完整遊戲。以下獨立入口、跨站及拆分內容只供日後評估。本次實作 P01～P08，劇情待後續製作。視劇情需要可以再調整場景、動作與規則。
+**本輪變更**　先在 Studio 內完成完整遊戲。以下獨立入口、跨站及拆分內容只供日後評估。P01～P08 已建立自由值守，P09 加入[首日故事](PLAN_LIGHTHOUSE_P09.md)。主角艾利斯、1998 年 9 月、灰岬島與片名沿用[正式設定](docs/LIGHTHOUSE_STORY.md)。視劇情需要可以再調整場景、動作與規則。
 
 **想讓玩家記住的瞬間**　傍晚從塔頂看見自己的廚房亮著燈。下樓回到廚房，才發現海上也有人正往這扇窗看。
 
@@ -27,7 +27,7 @@
 
 ## 二、先做完一次能記住的夜晚
 
-先用簡單量體走通路線，再把同一段路做到最終畫面品質。首日從 16:20 下船，到 21:10 廚房閃燈、收到回應，最後寫日記、睡下、隔晨讀檔。以正常步調約 10～15 分鐘為試玩目標，允許多留一會兒。
+先用簡單量體走通路線，再把同一段路做到最終畫面品質。首日從 16:20 下船，到 21:40 露絲報時、22:00 廚房與末班渡輪回燈，最後寫日記、睡下、隔晨讀檔。以正常步調約 10～15 分鐘為試玩目標，允許多留一會兒。
 
 | 交付層次 | 可親自體驗的範圍 | 先驗證的問題 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@
                   │           │
 西側渡輪航線 · · 海蝕洞      石牆坡道 ── 受風草甸
         ↑         │           │             │
-  21:10 看向西窗  └── 露台 ─ 守塔人小屋 ─ 菜園與溫室
+  22:00 看向西窗  └── 露台 ─ 守塔人小屋 ─ 菜園與溫室
                               │             │
                          南坡小徑 ───── 工具間
                               │
@@ -87,7 +87,7 @@
 
 ### 同一座島的不同天氣
 
-一天暫定 45～60 個現實分鐘。時間驅動日照、月色、船班、潮汐、作息與任務。雨天打開窗戶，雨聲先變近，窗沿慢慢濕透，雨停後石板仍有反光。風速同時影響草、衣物、浪高、白沫與風聲。
+目前一個晝夜為 50 個現實分鐘。時間驅動日照、月色、船班、潮汐、作息與任務。雨天打開窗戶，雨聲先變近，窗沿慢慢濕透，雨停後石板仍有反光。風速同時影響草、衣物、浪高、白沫與風聲。
 
 | 天候 | 場景與日常反應 | 不阻斷故事的處理 |
 | --- | --- | --- |
@@ -104,7 +104,7 @@
 
 | 現有能力 | 海島要做的工作 |
 | --- | --- |
-| [作品登錄](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/catalog.ts)與[新增作品流程](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/docs/AUTHORING.md) | 提議固定 ID `lighthouse`，類型 `world`。由 `src/works/lighthouse/manifest.json`、`scene.ts`、封面與橫幅自動登錄。Studio 預計可從 `#/work/lighthouse/walk` 步行進入。 |
+| [作品登錄](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/catalog.ts)與[新增作品流程](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/docs/AUTHORING.md) | 已採用固定 ID `lighthouse`，類型 `world`。由 `src/works/lighthouse/manifest.json`、`scene.ts`、封面與橫幅自動登錄。Studio 可從 `#/work/lighthouse/walk` 步行進入。 |
 | [天文台場景](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/works/observatory/scene.ts)與[步行空間](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/explore/world.ts) | 沿用 `Build`、`World`、`floor`、`colliders`、`encounters`、`sounds`。螺旋梯依腳底高度、角度與樓層選踏面。門扇碰撞與開度同步，地面與可見網格共用高度。 |
 | [戶外環境](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/nature/outdoors.ts)與[水面](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/nature/water.ts) | 沿用天光、霧、避雨範圍與海面。現有循環約四分鐘一天，海島另由遊戲鐘提供時刻，避免兩個時鐘同時推進。增加近岸深淺、泡沫、浪與潮差。 |
 | [場景狀態](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/engine/artwork.ts)與[步行手記](https://github.com/reymnbvv-crypto/3DStudio/blob/569c9e9724b94b1027048f5d3d7e8df28aac601f/src/explore/explorer.ts) | `SceneState` 僅含數字與布林值，留給鏡位和可重現的視覺狀態。遊戲另存章節、信件、物品、天候與歷史，照片復原不得改寫劇情。 |
@@ -123,4 +123,4 @@
 - **效能**　沿用分區、合批、實例與低／標準／攝影細節。塔頂遠景保留地標與窗燈。減少遠方草葉、陰影與倒影更新，近景文字、可互動物和碰撞保持一致。先量碼頭、廚房、塔頂、風暴四處，再定預算。
 - **量測**　一般桌機 1080p 以 60 FPS 為試驗目標，低畫質以 30 FPS 為起點。記錄裝置、瀏覽器、解析度、畫質、幀時間、繪製次數與記憶體。軟體 WebGL 和模擬觸控分列，真機結果另記。
 - **回歸**　確認舊作品、相簿、手記、攝影重拍、F3、備份與返回大廳都維持原行為。單獨部署時檢查資產路徑、存檔、無聲模式、鍵盤與觸控。具體測試和復工位置見[進度表](PLAN_LIGHTHOUSE_PROGRESS.md)。
-- **待決**　先用西窗與碼頭兩張構圖確認美術，再鎖定主角造型、年份、島名與片名。按首日實測調整一天長度。四季、家具布置、跨站存檔與支援裝置的交付順序，在首日驗收後重估。
+- **待決**　依無提示首玩回饋確認線索是否清楚，評估是否需要調整一天長度。四季、家具布置、跨站存檔與支援裝置的交付順序，在首日驗收後重估。

@@ -2,19 +2,7 @@ import * as T from 'three'
 import { ball, beam, box, cyl, group, mat, mesh, paint, pipe, random } from '../../engine/art'
 import { PI, house, cos, sin, tau } from './island'
 import { contact, dye, joinParts, lathe, lettering, panel, ring, round, type Craft } from './craft'
-import {
-  bottle,
-  book,
-  chair,
-  china,
-  copperPan,
-  jar,
-  kettle,
-  paper,
-  plate,
-  pot,
-  panLoop,
-} from './housewares'
+import { bottle, book, chair, china, copperPan, jar, paper, plate, pot, panLoop } from './housewares'
 import { drapes, surface, towel, type Fabrics } from './linen'
 import type { Sections } from './sections'
 import { calendar, picture } from './print'
@@ -324,7 +312,6 @@ function range(p: T.Group, m: Craft, f: Fabrics) {
   beam(g, steel, 0.019, [-0.577, 0.865, 0.507], [0.577, 0.865, 0.507])
   for (const x of [-0.567, 0.567]) beam(g, steel, 0.014, [x, 0.865, 0.507], [x, 0.862, 0.341])
   lettering(g, ['APRON'], [0.168, 0.05], [0, 0.798, 0.402], '#b8a97b', '#202c2c')
-  kettle(g, m, -0.27, 0.984, 0.03).rotation.y = -0.422
   towel(g, f.gingham, -0.321, 0.865, 0.507, 0.348, 0.532)
   contact(g, m, 2.079, 1.564, 0, 0.003, 0)
 }

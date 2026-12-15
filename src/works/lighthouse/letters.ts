@@ -6,6 +6,9 @@ import { house, ground, PI, smooth, tau } from './island'
 import { benches } from './layout'
 import { salt, seascape } from './print'
 import { reading } from './reading'
+import { hill, quay } from './island'
+import { station, storey } from './site'
+import { noraPage, timetable, noraText, owenFront, owenBack, owenText } from './paperwork'
 import type { Interactions } from './interact'
 import type { Sections } from './sections'
 
@@ -182,6 +185,50 @@ export function letters(parts: Sections, m: Craft, { sim, hand, use, read }: Int
   const l = sim.life
   const p = parts.near('前廊與書房・書信', [-7, house + 1, 3], 22)
   const held = reading(p, m)
+  const jetty = parts.near('南碼頭・歐文的交代', [-1, quay + 0.5, 68], 22)
+  const crate: XYZ = [-1.155, quay + 0.474, 67.978]
+  const note = slip(jetty, m, crate, 0.239, 0.341, owenFront, owenBack)
+  note.rotation.set(-PI / 2, -0.23, 0, 'YXZ')
+  note.name = '歐文的補給單與字條'
+  read(
+    { id: 'owen', label: '翻看歐文的補給單', at: crate, width: 0.154, reach: 2.42, zones: ['南碼頭'] },
+    {
+      arrange: held(0.239, 0.341),
+      object: note,
+      title: note.name,
+      description: '牛皮紙補給單摺成對半，背面用鉛筆隨手畫了一隻低飛的海鳥。',
+      transcript: owenText,
+    },
+  )
+  const angle = station.angle + PI
+  const copyAt: XYZ = new T.Vector3(-0.115, 0.943, 0.051)
+    .applyAxisAngle(new T.Vector3(0, 1, 0), angle)
+    .add(new T.Vector3(station.x, hill + 3 * storey, station.z))
+    .toArray()
+  const tower = parts.near('白塔・交接簿副本', copyAt, 12)
+  for (const copy of [false, true]) {
+    const pos: XYZ = copy ? copyAt : [-9.482, house + 0.875, -1.793]
+    const width = copy ? 0.178 : 0.231
+    const page = slip(copy ? tower : p, m, pos, width, width * 1.448, noraPage(copy), timetable)
+    page.name = copy ? '值班層・灰岬交接簿副本' : '灰岬交接簿・首頁與渡輪班表'
+    page.rotation.set(-PI / 2, copy ? angle - 0.069 : 0.047, 0, 'YXZ')
+    read(
+      {
+        id: copy ? 'watchCopy' : 'handover',
+        at: pos,
+        width: 0.19,
+        label: copy ? '翻看值班層交接簿副本' : '翻看諾拉的交接簿',
+        zones: copy ? ['值班層', '螺旋梯'] : ['書房'],
+      },
+      {
+        arrange: held(width, width * 1.448),
+        object: page,
+        title: page.name,
+        description: '淡藍色的鉛筆字跡。翻到背面，是一張折角泛黃的渡輪時刻表。',
+        transcript: (copy ? '〔值班層副本・給先上塔的新守塔人〕\n' : '') + noraText,
+      },
+    )
+  }
   const at: XYZ = [-4.84, house + 1.309, 6.936]
   const mail = slip(p, m, at, 0.244, 0.146, supplies, reverse)
   mail.rotation.set(-1.173, 0, -0.102)
@@ -222,7 +269,12 @@ export function letters(parts: Sections, m: Craft, { sim, hand, use, read }: Int
       width: 0.209,
       reach: 2.09,
       zones: ['書房'],
-      guard: () => (l.drawer || l.key ? undefined : '抽屜鎖著。值班鑰匙掛在紅門內側。'),
+      guard: () =>
+        l.drawer || l.key
+          ? undefined
+          : l.d1_key_taken
+            ? '抽屜鎖著。值班鑰匙掛在紅門內側。'
+            : '抽屜鎖著。紅牌鑰匙留在南碼頭的木箱上。',
       label: () => (l.drawer ? '推回抽屜' : l.key ? '開鎖，拉出抽屜' : '試開書桌抽屜'),
     },
     () => {
@@ -231,7 +283,7 @@ export function letters(parts: Sections, m: Craft, { sim, hand, use, read }: Int
       sim.record('drawer', l.drawer)
     },
   )
-  const log: XYZ = [-9.482, house + 0.872, -1.793]
+  const log: XYZ = [-9.16, house + 0.83, -1.813]
   use({ id: 'log', at: log, width: 0.198, label: '寫值班日記' }, () => {
     hand.use(log, 'write')
     sim.open('log')

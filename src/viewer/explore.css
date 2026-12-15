@@ -18,8 +18,8 @@
   color: #e4faf4;
   background: #0a1516d9;
 }
-/* 打開手記即可看見新發現，收起浮動提示，避免蓋住手記標題。 */
-.viewer:has(.journal) + .toast {
+/* 閱讀時收起暫留的通知，避免蓋住紙件、手記標題與播報字幕。 */
+.viewer:has(.journal, .examine:not(.observing), .keeper-voice, .keeper-title) + .toast {
   display: none;
 }
 .reticle {

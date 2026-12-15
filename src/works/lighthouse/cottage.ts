@@ -308,6 +308,31 @@ export function buildHome(
   }
   joinParts(inside)
   const win = kitchenWindow(scene, m)
+  const frameParts: T.Mesh[] = []
+  win.root.traverse((o) => {
+    if (o instanceof T.Mesh && o.material !== m.pane) frameParts.push(o)
+  })
+  const ray = new T.Raycaster()
+  const point = new T.Vector3()
+  // 僅在等候回應時檢查實際窗扇。轉頭、側身或窗扣擋住船窗都不算親見。
+  function throughWest(camera: T.PerspectiveCamera, target: T.Vector3) {
+    const eye = camera.position
+    if (eye.x <= -13 || eye.x >= -8 || eye.z < 1 || eye.z > 6.5 || eye.y < house || eye.y > house + 3.06)
+      return false
+    camera.updateMatrixWorld()
+    point.copy(target).project(camera)
+    if (Math.abs(point.x) > 0.94 || Math.abs(point.y) > 0.92 || Math.abs(point.z) > 1) return false
+    win.root.updateWorldMatrix(true, true)
+    point.copy(eye).lerp(target, (win.root.position.x - eye.x) / (target.x - eye.x))
+    if (
+      Math.abs(point.z - win.root.position.z) > west.w / 2 - 0.158 ||
+      point.y < house + west.bottom + 0.1 ||
+      point.y > house + west.top - 0.1
+    )
+      return false
+    ray.set(eye, point.sub(eye).normalize())
+    return ray.intersectObjects(frameParts, false).length === 0
+  }
   let swing = 0
   const target: [number, number, number] = [-12.972, house + 1.611, 3.66]
   actions.push({
@@ -334,6 +359,7 @@ export function buildHome(
     win.set(swing * swing * (3 - 2 * swing))
   }
   return {
+    throughWest,
     match: () => set(Number(sim.life.window)),
     tick(dt: number) {
       set(clamp(swing + (sim.life.window ? 1 : -1) * dt * 1.24))

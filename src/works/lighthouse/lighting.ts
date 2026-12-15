@@ -66,7 +66,7 @@ const ambient = `
     if(p.x< -13.05) v=pool(vec3(-13.,11.74,3.66)-p,n);
     if(p.z< -2.51) v=pool(vec3(-11.81,11.724,-2.5)-p,n);
     if(p.z>6.5) v=pool(vec3(-10.62,11.646,6.5)-p,n);
-    outColor+=albedo*warm*v*.966;
+    outColor+=albedo*warm*v*lamp*.966;
   }
  }
 `
@@ -211,8 +211,12 @@ export function lights(scene: T.Scene, m: Craft, sky: Outdoors, life: Life) {
     window(-12.953, house + 1.705, -0.752, 1.567, 1.526, -PI / 2),
   ]
   const diffuse = bounceLighting(scene, sky)
-  return (time: number, camera: T.PerspectiveCamera) => {
-    const lamp = Number(life.lamp)
+  let level = Number(life.lamp)
+  return (time: number, camera: T.PerspectiveCamera, dt: number, reset: boolean) => {
+    const target = Number(life.lamp)
+    const step = dt / 0.56
+    level = reset || !life.reduced ? target : level + clamp(target - level, -step, step)
+    const lamp = level * level * (3 - 2 * level)
     const hearth = life.fire
       ? life.reduced
         ? 0.775

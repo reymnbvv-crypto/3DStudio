@@ -243,6 +243,7 @@ export function beacon(
       l.rotor = rotor.rotation.y
       l.beacon = !l.beacon
       l.beaconAt = sim.player ? l.elapsed : lastTime
+      if (sim.player && l.beacon) l.d1_beacon_lit = true
       sim.record('beacon', l.beacon)
     },
   })

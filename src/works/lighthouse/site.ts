@@ -236,6 +236,7 @@ export function barriers(colliders: Collider[]) {
   }
   colliders.push(
     wall(-1.62, 67, -0.67, 68.38, quay, quay + 0.49),
+    wall(0.92, 68.31, 1.43, 68.74, quay, quay + 0.45),
     wall(0.53, 68.75, 1.32, 69.2, quay, quay + 0.39),
     wall(0.71, 65.43, 1.64, 66.6, quay, quay + 0.417),
   )
@@ -349,7 +350,7 @@ export function site(l: Life, water: () => number) {
       },
     }
   })
-  const start = aim(0, quay, 70.8, 0, 12, 4)
+  const start = aim(0, quay, 70.8, -0.65, 2.31, 57.8)
   const world: World = {
     limits: { minX: -65, maxX: 65, minZ: -68, maxZ: 76.22 },
     start,
@@ -360,7 +361,16 @@ export function site(l: Life, water: () => number) {
     places: [
       { name: '南碼頭', pose: start },
       { name: '紅門前廊', pose: aim(-6, house - 0.08, 8.32, -5.58, house + 1.1, 6.5) },
-      { name: '西窗餐桌', pose: aim(-11.27, house, 3.66, -13, house + 1.5, 3.66) },
+      {
+        name: '西窗餐桌',
+        pose: aim(-11.27, house, 3.93, -13, house + 1.46, 3.93),
+        guard: () =>
+          l.d1_door_unlocked
+            ? undefined
+            : l.key
+              ? '先到前廊用紅牌鑰匙打開小屋。'
+              : '紅門鎖著。紅牌鑰匙留在南碼頭的木箱上。',
+      },
       { name: '北崖塔門', pose: aim(6, 19, -28.75, 6.57, 20.07, -30.39) },
       { name: '環形平台', pose: aim(6, summit, -30.23, -6, 11, 3) },
       { name: '溫室門前', pose: aim(11, 10, 5, 11.39, 11.36, 3.25) },

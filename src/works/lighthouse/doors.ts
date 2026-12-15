@@ -185,20 +185,34 @@ export function doorsFor(
       object: doors,
       active: () => life[id],
       run() {
+        const unlocking = sim.player && id === 'front' && !life.d1_door_unlocked
+        if (unlocking) {
+          if (!life.key) return
+          life.d1_door_unlocked = true
+          sim.player?.audio.cue('keys')
+        }
         keeper.use(handle)
         wait = sim.player?.studio.paused || !sim.player ? 0 : 0.258
         life[id] = !life[id]
         sim.record('door.' + id, life[id])
+        if (unlocking) sim.record('unlocked', true)
       },
     })
     world.encounters?.push({
       id,
       at: handle,
-      label: () => (life[id] ? '關閉' : '打開') + name,
+      label: () =>
+        id === 'front' && !life.d1_door_unlocked
+          ? life.key
+            ? '用紅牌鑰匙開門'
+            : '試開小屋紅門'
+          : (life[id] ? '關閉' : '打開') + name,
       reach: 2.53,
       width: id === 'tower' ? 0.71 : 0.545,
       cue: 'door',
       guard: (p) => {
+        if (id === 'front' && !life.d1_door_unlocked && !life.key)
+          return '門鎖著。紅牌鑰匙留在南碼頭的木箱上。'
         if (life[id] && Math.abs(p.x - x) < portals[id].w / 2 + 0.14 && Math.abs(p.z - z) < 0.43)
           return '請先離開門框。'
       },

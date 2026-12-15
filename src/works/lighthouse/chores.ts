@@ -8,6 +8,7 @@ import type { Interactions } from './interact'
 import type { Sections } from './sections'
 import { clothesLine, rows } from './layout'
 import { beds, fresh, water } from './routine'
+import { aura } from './beacon'
 
 function radio(parent: T.Group, m: Craft) {
   const g = group(parent, -2.724, house + 0.886, 1.53)
@@ -47,7 +48,7 @@ function radio(parent: T.Group, m: Craft) {
       c.fillRect(16 + i * 5, 27, 1, i % 5 ? 6 : 12)
       if (i % 10 === 0) c.fillText(String(76 + i * 0.5), 7 + i * 5, 21)
     }
-    c.fillText('FM    /    MW       LOCAL', 23, 55)
+    c.fillText('SW    /    MW       LOCAL', 23, 55)
     c.fillStyle = '#d54d38'
     c.fillRect(197, 2, 3, 54)
   })
@@ -66,11 +67,14 @@ function radio(parent: T.Group, m: Craft) {
   ball(p, m.black, 0.007, 0.332, 0.758, -0.06, 7)
   contact(p, m, 0.679, 0.342, 0, 0, 0)
   joinParts(p)
-  return { g, face, at: switchAt }
+  const light = mat('#a3431e', 0.29, 0.14, { emissive: '#ff781d' })
+  ball(g, light, 0.009, 0.018, 0.173, 0.114, 12)
+  const glow = aura(g, '#ff951f', 0.018, 0.173, 0.127, 0.215)
+  return { g, face, light, glow, at: switchAt }
 }
 function pack(parent: T.Group, m: Craft) {
-  const g = group(parent, -1.051, quay + 0.471, 68)
-  g.rotation.y = -0.171
+  const g = group(parent, -1.16, quay + 0.471, 67.36)
+  g.rotation.y = 0.09
   g.name = '南碼頭・每日補給'
   round(g, m.tint('#ad7945', 0.942), 0.48, 0.224, 0.378, 0, 0.112, 0, 0.016)
   for (const k of [-1, 1]) {
@@ -166,12 +170,15 @@ export function errands(
       at: set.at,
       width: 0.339,
       cue: 'switch',
-      label: () => (l.radio ? '關掉收音機' : '打開收音機'),
+      label: () =>
+        l.radio ? '關掉收音機' : l.bulletinAt < 0 || l.d1_ruth_heard ? '打開收音機' : '開機，聽晚間播報',
     },
     () => {
       hand.use(set.at)
       l.radio = !l.radio
       sim.record('radio', l.radio)
+      if (!l.radio) l.radioAt = -1
+      else if (l.bulletinAt >= 0 && !l.d1_ruth_heard) sim.replay()
     },
     { object: set.g, label: '短波收音機', active: () => l.radio },
   )
@@ -185,13 +192,14 @@ export function errands(
     },
   )
   const parcel = pack(parts.near('南碼頭・補給箱', [-1, quay + 0.603, 68], 35), m)
-  const collect: XYZ = [-1.051, quay + 0.589, 68]
+  const collect: XYZ = [-1.16, quay + 0.589, 67.36]
   use(
     {
       id: 'supply',
       label: '收下雜貨補給',
       at: collect,
-      width: 0.42,
+      reach: 2.58,
+      width: 0.256,
       available: () => l.collected < l.delivery,
     },
     () => {
@@ -314,7 +322,19 @@ export function errands(
       return smooth(0, 0.37, pouring) * smooth(0, 0.49, 1.624 - pouring)
     },
     tick(dt: number, time: number) {
-      set.face.emissiveIntensity = l.radio ? 1.796 : 0
+      const waiting = l.bulletinAt >= 0 && !l.d1_ruth_heard && l.radioAt < 0
+      const glow = waiting
+        ? l.reduced
+          ? 0.7
+          : 0.65 + 0.31 * sin(time * 2.33)
+        : l.radioAt >= 0
+          ? 1
+          : l.radio
+            ? 0.16
+            : 0
+      set.face.emissiveIntensity = l.radio ? 1.796 : 2.6 * glow
+      set.light.emissiveIntensity = glow * 4.3
+      set.glow.material.opacity = glow * 0.86
       parcel.visible = l.collected < l.delivery
       // 承載中的壺跟隨玩家穿過溫室和庭院，離開這個分區仍應看得見。
       if (l.pail && sim.player) garden.visible = true

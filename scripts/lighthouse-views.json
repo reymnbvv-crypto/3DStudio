@@ -165,5 +165,93 @@
       "mist": 18
     },
     "runtime": true
+  },
+  {
+    "name": "supplies",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "碼頭木箱與紅牌鑰匙",
+      "eye": [-0.45, 2.84, 68.53],
+      "at": [-1.08, 2.08, 67.94],
+      "fov": 48
+    },
+    "time": 7.13,
+    "state": {
+      "hour": 16.333333,
+      "beacon": false,
+      "lamp": false,
+      "sky": 0,
+      "mist": 18,
+      "wind": 32
+    },
+    "runtime": true
+  },
+  {
+    "name": "socks",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "襪子的白腳掌",
+      "eye": [-4.77, 10.552, 9.247],
+      "at": [-5.243, 10.318, 7.986],
+      "fov": 28
+    },
+    "time": 7.13,
+    "state": {
+      "hour": 16.667,
+      "beacon": false,
+      "lamp": false,
+      "sky": 0,
+      "mist": 18,
+      "wind": 32
+    },
+    "runtime": true
+  },
+  {
+    "name": "reply",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "西窗與餐廳窗回光",
+      "eye": [-11.27, 11.78, 3.93],
+      "at": [-13, 11.62, 3.93],
+      "fov": 66
+    },
+    "time": 7.13,
+    "state": {
+      "hour": 22,
+      "beacon": true,
+      "lamp": true,
+      "sky": 0,
+      "mist": 18,
+      "wind": 39,
+      "minutes": 1320,
+      "windowPulse": 0.63
+    },
+    "runtime": true
+  },
+  {
+    "name": "rain-reply",
+    "width": 1440,
+    "height": 840,
+    "view": {
+      "name": "雨夜的餐廳窗回光",
+      "eye": [-11.27, 11.78, 3.93],
+      "at": [-13, 11.62, 3.93],
+      "fov": 66
+    },
+    "time": 7.13,
+    "state": {
+      "hour": 22,
+      "beacon": true,
+      "lamp": true,
+      "sky": 3,
+      "mist": 72,
+      "wind": 72,
+      "minutes": 1320,
+      "windowPulse": 0.63
+    },
+    "runtime": true
   }
 ]

@@ -287,6 +287,124 @@
   margin: 10px 0;
   color: var(--sea);
 }
+.keeper-caption {
+  max-width: min(26em, 90vw);
+  line-height: 1.62;
+}
+.keeper-held.keeper-evening {
+  background: #172522e8;
+  color: #ffebb5;
+  padding: 3px;
+  border-color: #efd69780;
+}
+.keeper-held.keeper-evening button {
+  min-height: 40px;
+}
+.walking:has(.keeper[data-west]) .reticle .interact {
+  top: min(clamp(54px, 15vh, 140px), max(17px, 50dvh - 128px));
+}
+.keeper-title,
+.keeper-voice {
+  position: fixed;
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff6db;
+}
+.keeper-voice {
+  max-width: min(36em, 84vw);
+  width: max-content;
+  top: 22%;
+  padding: 9px 16px;
+  border-radius: 6px;
+  background: #0c191bea;
+  font-size: clamp(14px, 1.7vw, 17px);
+  line-height: 1.65;
+  text-wrap: balance;
+}
+.keeper-voice span {
+  display: block;
+  font-size: 0.92em;
+  color: var(--mint);
+}
+.keeper-title {
+  inset: 0;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding-bottom: 20vh;
+  background: radial-gradient(ellipse 68% 32% at 50% 40%, #0b1726aa, transparent);
+  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  text-shadow:
+    0 1px 8px #05111f,
+    0 0 26px #05182b;
+}
+.keeper-title strong {
+  font-size: clamp(25px, min(7.4vw, 7.8vh), 64px);
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+}
+.keeper-title span {
+  font-size: clamp(13px, 2.1vh, 19px);
+  letter-spacing: 0.21em;
+  padding-left: 0.21em;
+  margin-top: 1.05em;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.keeper-title span::before,
+.keeper-title span::after {
+  content: '';
+  width: min(9vw, 76px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f9cf8e);
+}
+.keeper-title span::after {
+  transform: rotate(180deg);
+}
+.walking:has(.keeper-title) :is(.work-id > div, .hints, .keeper-place, .reticle i) {
+  opacity: 0;
+}
+.walking:has(.keeper-title)
+  :is(.top-controls, .work-id > a, .keeper-time, .interact, .dock):not(:hover, :focus-within) {
+  opacity: 0.32;
+  transition: opacity 0.85s;
+}
+.walking:has(.keeper[data-west]) .reticle.available i {
+  opacity: 0.32;
+}
+.keeper-diary .keeper-auto {
+  display: block;
+  max-height: min(36vh, 330px);
+  overflow: auto;
+  margin: 13px 0 18px;
+  padding: 12px 14px 0;
+  border: 1px solid #e0daae2b;
+  border-radius: 11px;
+  background: #b7ac7412;
+  user-select: text;
+}
+.keeper-diary .keeper-auto h4 {
+  color: var(--paper);
+  font-size: 14px;
+  letter-spacing: 0.11em;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+.keeper-diary .keeper-auto p {
+  color: #f2e5ca;
+  margin: 4px 0 15px;
+}
+.keeper-next-boat {
+  width: 100%;
+  border: 1px solid #ecd5995e;
+  font-size: 14px;
+}
 .keeper-rest h4 {
   font-size: 16px;
 }
@@ -342,6 +460,17 @@
     min-height: 32px;
     padding: 1px 5px;
   }
+  .keeper-title {
+    padding-bottom: 8vh;
+  }
+  .keeper-voice {
+    top: max(60px, 16vh);
+    left: auto;
+    right: var(--gutter);
+    transform: none;
+    max-width: calc(100vw - 242px);
+    font-size: 13px;
+  }
   .keeper-caption {
     position: fixed;
     top: calc(max(var(--gutter), env(safe-area-inset-top)) + 54px);
@@ -355,11 +484,44 @@
     top: calc(max(var(--gutter), env(safe-area-inset-top)) + 46px);
     grid-template-columns: auto auto;
   }
+  .keeper-held.keeper-evening {
+    padding: 1px 3px;
+  }
+  .keeper-held.keeper-evening button {
+    min-height: 32px;
+  }
   .keeper-time {
     grid-column: 1 / -1;
   }
   .keeper-place {
     display: none;
+  }
+}
+/* 讓廣播跟著手中物品和回燈按鈕下移。橫向短螢幕把右上角留給逐句字幕。 */
+@media (min-height: 541px), (max-width: 480px) {
+  .keeper .keeper-voice {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: calc(50vw - var(--gutter));
+    right: auto;
+    transform: translateX(-50%);
+    max-width: min(36em, 91vw);
+  }
+}
+@media (max-height: 650px) {
+  .keeper:has(.keeper-voice) .keeper-place {
+    display: none;
+  }
+  .keeper .keeper-voice {
+    padding: 7px 12px;
+  }
+}
+@media (max-height: 420px) {
+  .keeper:has(.keeper-title, .keeper-voice) .keeper-held span {
+    display: none;
+  }
+  .keeper-evening + .keeper-held ~ .keeper-voice {
+    max-width: calc(100vw - 314px);
   }
 }
 @media (max-height: 420px) and (max-width: 365px) {

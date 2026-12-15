@@ -5,7 +5,7 @@
 ## 四條散步路線
 
 - [雲海天文台](https://reymnbvv-crypto.github.io/3DStudio/#/work/observatory/walk) 穿過雲杉和庭院，登上石階開門。往左走到壁爐旁，穿過書房門口，會找到可以拿起的星軌儀和一本手札。大廳右側的樓梯通往圓頂，後門外有一座朝向日落的露台。
-- [海的另一盞燈](https://reymnbvv-crypto.github.io/3DStudio/#/work/lighthouse/walk) 從南碼頭沿石牆走到紅門。推開廚房西窗，等船經過，天黑前記得點亮廚房的燈。沿北坡走進白塔，按 G 沿梯上樓或自己走到平台，看剛才亮起來的窗。見[灰岬生活指南](LIGHTHOUSE.md)。
+- [海的另一盞燈](https://reymnbvv-crypto.github.io/3DStudio/#/work/lighthouse/walk) 從南碼頭木箱拿紅牌鑰匙，沿石牆走到紅門。書房和白塔四樓都能讀到交接簿。天黑前點亮廚房的燈，走進白塔，按 G 沿梯上樓或自己走到平台，看剛才亮起來的窗。夜裡回家，試試諾拉留下的約定。見[灰岬生活指南](LIGHTHOUSE.md)。
 - [靜謐之境](https://reymnbvv-crypto.github.io/3DStudio/#/work/creek/walk) 從杉林步道出發。走過橋，在另一端往左轉，爬上木屋台階。把準心對準木門，按 E 或點選提示。進屋後試試桌上的提燈，看看後牆的地圖，再拿起書桌上的懷錶翻到背面。
 - [光影藝廊](https://reymnbvv-crypto.github.io/3DStudio/#/work/atrium/walk) 走到紅色雕塑前，對準雕塑切換旋轉，對準展台前的名牌切換照明。貼近一樓左牆，取下一張《日晷》看背面的版次。從右側木階走到二樓，試拍俯視中庭的照片。
 

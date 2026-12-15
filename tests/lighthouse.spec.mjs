@@ -1,5 +1,6 @@
 import { test, expect, btn, link, opened, light, layout } from './browser.mjs'
 import { starts, isSave, sleep } from '../src/works/lighthouse/life.ts'
+import { firstDay } from '../src/works/lighthouse/firstDay.ts'
 import { atAngle, helicalFloor } from '../src/works/lighthouse/site.ts'
 
 const url = './#/work/lighthouse/walk'
@@ -18,12 +19,15 @@ const bedroom = face(-5.132, 10.16, -0.603, -4.036, 10.788, -0.84)
 const mail = face(-4.89, 10.08, 7.77, -4.84, 11.469, 6.936)
 const startAt = async (page, pose, values = {}, broken = false) => {
   await light(page)
+  // 使用舊版真正存下來的欄位，避免把新版旗標混進格式 1 的測試資料。
+  const previous = { ...starts, ...values }
+  for (const field of Object.keys(firstDay)) delete previous[field]
   const record = {
     version: '1.0.0',
     pose,
     scene: {},
     found: [],
-    game: { version: 1, notes: [], events: [], values: { ...starts, ...values } },
+    game: { version: 1, notes: [], events: [], values: previous },
   }
   expect(isSave(record.game)).toBe(true)
   await page.addInitScript(
@@ -67,6 +71,15 @@ test('隔晨只推進一次，修復上一份紀錄並保留日記、天候、�
   await btn(page, '寫入日記').click()
   await expect(page.getByText('已寫進今天的日記。')).toBeVisible()
   const previous = await saved(page)
+  expect(previous.game.version).toBe(2)
+  expect(previous.game.values).toMatchObject({
+    d1_key_taken: true,
+    d1_door_unlocked: true,
+    kettleSpot: 1,
+    d1_beacon_lit: true,
+    d1_handover_read: false,
+    d1_reply_seen: false,
+  })
   const expected = { ...previous.game.values }
   sleep(expected)
   expect(previous.game.notes).toHaveLength(1)

@@ -3,7 +3,13 @@ import { portals } from './site.ts'
 import { spots } from './routine.ts'
 import type { Door } from './life.ts'
 
-const places: Record<string, string> = { post: '補給明信片', tides: '潮間帶筆記' }
+const places: Record<string, string> = {
+  post: '補給明信片',
+  tides: '潮間帶筆記',
+  owen: '歐文留下的補給單',
+  handover: '諾拉的交接簿',
+  watchCopy: '值班層的交接簿副本',
+}
 const switches: Record<string, [string, string]> = {
   lamp: ['點亮廚房燈', '關掉廚房燈'],
   window: ['推開西窗', '關上西窗'],
@@ -41,6 +47,24 @@ export function describe({ id, value, actor }: GameEvent) {
       : '把' + thing + (verb === 'return' ? '放回' : '放在') + (spots[Number(value)]?.name ?? '桌上')
   }
   switch (id) {
+    case 'dockKey':
+      return '收好紅牌鑰匙。搪瓷邊緣掉了一小塊漆。'
+    case 'unlocked':
+      return '門鎖開了。屋裡有木頭與淡淡的海鹽味。'
+    case 'socks':
+      return '一隻白腳掌的虎斑貓看了我一眼，退到矮牆邊去了。'
+    case 'platform':
+      return value ? '山坡上，廚房那扇窗亮著。' : '山坡上的小屋還沒點燈。'
+    case 'kettle':
+      return value ? '把紅水壺放回爐上了。窗沿留著一圈淡淡的壺底印。' : '紅水壺又擱在窗台上了。'
+    case 'bulletin':
+      return value ? '岸上氣象站開始晚間播報。' : '起居室的收音機亮起報時燈，似乎有晚間廣播。'
+    case 'replay':
+      return '重聽露絲的晚間播報。'
+    case 'sent':
+      return '廚房的燈閃了兩下，屋裡安靜下來……'
+    case 'reply':
+      return '遠方渡輪的一扇窗，輕輕回了兩下光。'
     case 'entry':
       return '記下一則日記'
     case 'key':

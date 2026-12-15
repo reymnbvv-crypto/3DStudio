@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { ball, beam, box, cyl, group, mat, mesh, pipe, random, tau } from '../../engine/art'
-import { shipLocation } from './forecast'
+import { ball, beam, box, cyl, group, mat, mesh, pipe, random } from '../../engine/art'
+import { cabin } from './cabin'
+import { crossingRoute } from './crossing'
+import { flood, minutesPerSecond } from './forecast'
 import type { XYZ } from '../../engine/artwork'
 import { type Craft, contact, coil, dye, joinParts, lettering, panel, ring, round } from './craft'
 import { sin, cos, quay } from './island'
@@ -256,6 +258,31 @@ export function jetty(scene: T.Scene, m: Craft) {
   trap(g, m, 1.1, 0, 66, 0.22)
   crate(g, m, -1.05, 0, 68, -0.18, 'SUPPLY')
   crate(g, m, -1.16, 0, 67.36, 0.09)
+  const pouch = group(g, 1.2, 0, 68.54)
+  pouch.rotation.y = -0.54
+  const canvas = m.cloth
+  const sack = dye(round(pouch, canvas, 0.48, 0.39, 0.242, 0, 0.199, 0, 0.071), '#9f9467')
+  sack.rotation.z = -0.11
+  dye(round(pouch, canvas, 0.437, 0.169, 0.049, 0, 0.298, 0.111, 0.022), '#c6b588')
+  for (const k of [-1, 1]) {
+    box(pouch, m.dark, 0.028, 0.349, 0.019, 0.156 * k, 0.204, 0.137)
+    box(pouch, m.brass, 0.042, 0.038, 0.023, 0.156 * k, 0.221, 0.141)
+    box(pouch, m.bronze, 0.027, 0.022, 0.024, 0.156 * k, 0.221, 0.142)
+  }
+  lettering(pouch, ['POST', 'SOUTH JETTY'], [0.208, 0.103], [0, 0.301, 0.138], '#bda875', '#4c372c')
+  pipe(
+    pouch,
+    m.dark,
+    0.014,
+    [
+      [-0.183, 0.337, 0],
+      [-0.131, 0.482, 0],
+      [0.111, 0.49, 0],
+      [0.172, 0.369, 0],
+    ],
+    12,
+  )
+  contact(g, m, 0.85, 0.55, 1.2, 0.004, 68.54)
   const bag = round(g, m.tint('#71513d'), 0.68, 0.37, 0.28, 0.96, 0.19, 69, 0.055)
   bag.rotation.y = -0.3
   for (const x of [0.76, 1.16]) box(g, m.dark, 0.032, 0.39, 0.31, x, 0.2, 69).rotation.y = -0.3
@@ -271,6 +298,11 @@ export function jetty(scene: T.Scene, m: Craft) {
     ],
     10,
   )
+  const tag = group(g, 0.916, 0.281, 69.136)
+  tag.rotation.set(0.036, -0.3, -0.136)
+  round(tag, m.bronze, 0.172, 0.074, 0.018, 0, 0, 0, 0.006)
+  lettering(tag, ['E. REED'], [0.159, 0.059], [0, 0, 0.01], '#c4a477', '#423532')
+  contact(g, m, 1.1, 0.71, 0.96, 0.003, 69)
   for (let i = 0; i < 3; i++) trap(g, m, 2.6 + i * 0.59, i === 2 ? 0.41 : 0, 70.4, i * 0.23)
   for (let i = 0; i < 5; i++) {
     const o = ball(g, i % 2 === 0 ? m.red : m.porcelain, 0.117, 1.28, 0.135, 63.4 + 0.24 * i, 10)
@@ -447,10 +479,8 @@ export function ferry(scene: T.Scene, m: Craft) {
   for (let j = 0; j < 2; j++) {
     box(fixed, alabaster, 5.86 - 1.1 * j, 1.89, 15 - 4 * j, 0, 2.24 + j * 1.94, -0.5 - j * 1.2)
     box(fixed, navy, 6 - j * 0.88, 0.15, 15.7 - 4 * j, 0, 3.25 + j * 1.94, -0.5 - j * 1.2)
-    for (const k of [-1, 1])
-      for (let i = 0; i < 10 - j * 3; i++)
-        box(fixed, glass, 0.044, 0.74, 1.06, k * (2.94 - j * 0.55), 2.33 + 1.94 * j, 5.8 - j * 3 - i * 1.42)
   }
+  const windows = cabin(ship)
   for (let j = 0; j < 5; j++) box(fixed, glass, 0.68, 0.81, 0.045, (j - 2) * 0.86, 4.26, -7.21)
   cyl(fixed, m.red, 0.82, 2.41, 0, 5.53, 3.83, 12)
   cyl(fixed, navy, 0.86, 0.43, 0, 6.86, 3.83, 12)
@@ -500,16 +530,24 @@ export function ferry(scene: T.Scene, m: Craft) {
     surf.scale.set(0.656, 0.269, 5.22)
     surf.rotation.y = 0.279 * a
   }
-  return (t: number, tide: number, day: number, phase: number) => {
-    const path = phase * tau
-    const { x, z } = shipLocation(phase)
-    ship.position.set(x, tide + 0.072 * sin(t), z)
-    ship.rotation.set(
-      0.023 * sin(t * 0.9),
-      Math.atan2(28 * sin(path), 136 * cos(path)),
-      0.028 * sin(t * 0.69),
-      'YXZ',
-    )
-    glass.emissiveIntensity = 0.08 + 3.742 * (1 - day)
+  const future = new T.Object3D()
+  const pane = new T.Vector3()
+  function sail(hull: T.Object3D, t: number, minutes: number, tide: number) {
+    const { x, z, yaw } = crossingRoute(minutes)
+    hull.position.set(x, tide + 0.072 * sin(t), z)
+    hull.rotation.set(0.023 * sin(t * 0.9), yaw, 0.028 * sin(t * 0.69), 'YXZ')
+  }
+  return {
+    update(t: number, tide: number, day: number, minutes: number, reply: number) {
+      sail(ship, t, minutes, tide)
+      glass.emissiveIntensity = 0.08 + 3.742 * (1 - day)
+      return windows(day, minutes, reply)
+    },
+    // 讓兩次回光都落在看得見的玻璃內，避開正要掠過的中柱，保持航速與鏡頭自由。
+    ahead(target: T.Vector3, t: number, minutes: number, seconds: number) {
+      const then = minutes + seconds * minutesPerSecond
+      sail(future, t + seconds, then, flood(then))
+      return future.localToWorld(ship.worldToLocal(pane.copy(target)))
+    },
   }
 }

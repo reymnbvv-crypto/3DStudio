@@ -194,6 +194,11 @@ export class Explorer {
     }
   }
   travel(place?: Place) {
+    const blocked = place?.guard?.()
+    if (blocked) {
+      notify(blocked)
+      return
+    }
     this.world.game?.stopAssist?.()
     const target = place?.pose ?? this.world.start
     if (!this.player.place(target)) {

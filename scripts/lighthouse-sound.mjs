@@ -63,7 +63,14 @@ export async function checkSound() {
     const music = await sample('收音機')
     c.position.set(6, 28.61, -31.8)
     const stairs = await sample('石階', () => mixer.step('stone', 1))
-    const data = [coast, shut, opened, closedDoor, openDoor, fire, music, stairs]
+    c.position.set(-1.786, 11.78, 3.36)
+    l.radioAt = l.bulletinAt = l.minutes
+    const bulletin = await sample('短波報時', () => mixer.cue('timeSignal'))
+    l.radioAt = -1
+    l.radio = false
+    const standby = await sample('待機報時燈', () => mixer.cue('standby'))
+    const chord = await sample('片名三和弦', () => mixer.cue('chord'))
+    const data = [coast, shut, opened, closedDoor, openDoor, fire, music, stairs, bulletin, standby, chord]
     assert(
       data.every((d) => d.rms > 1e-5 && Number.isFinite(d.high)),
       '有音場未輸出 ' + JSON.stringify(data),

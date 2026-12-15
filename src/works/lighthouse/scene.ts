@@ -3,6 +3,7 @@ import { studioHDR } from '../../engine/softbox'
 import { outdoors } from '../../nature/outdoors'
 import { lunarSurface } from '../../nature/lunar'
 import { session } from './session'
+import { socks, portrait } from './socks'
 import { keeper } from './keeper'
 import { sections } from './sections'
 import { doorsFor } from './doors'
@@ -19,12 +20,14 @@ import { parlour } from './parlour'
 import { rooms } from './rooms'
 import { fabrics } from './linen'
 import { homestead } from './yard'
-import { hour, restoreLife } from './life'
-import { flood, forecast, passage } from './forecast'
+import { hour, photoState, restoreView } from './life'
+import { flood, forecast } from './forecast'
+import { answering, pending, replyGlow } from './crossing'
 import { rainGlass } from './rain'
 import { breeze } from './breeze'
 import { interactions } from './interact'
 import { coffee } from './coffee'
+import { enamelKettle } from './kettle'
 import { latches } from './latch'
 import { letters } from './letters'
 import { errands } from './chores'
@@ -89,8 +92,13 @@ const build: Build = async (ctx) => {
   world.game = game
   world.sounds = soundSources(l)
   world.encounters = []
+  const cat = socks(parts, m, sim)
   const body = keeper(scene, m, sim)
-  sim.left = body.hide
+  const catView = portrait(l)
+  sim.left = () => {
+    body.hide()
+    Object.assign(catView, portrait(l))
+  }
   const actions: Action[] = []
   const shoreStart = scene.children.length
   shore(scene, parts, m, coast, climate)
@@ -113,15 +121,20 @@ const build: Build = async (ctx) => {
   const hearth = parlour(scene, m, fabric, parts, l)
   const chores = interactions(sim, place, actions, body)
   const drinks = coffee(scene, parts, m, chores)
+  const kettle = enamelKettle(parts, m, chores)
   const keys = latches(parts, m, chores)
   const post = letters(parts, m, chores)
   const tasks = errands(parts, m, chores, soil)
   attachBook(sim, drinks, tasks)
+  let resetLights = true
   sim.restored = () => {
+    resetLights = true
+    Object.assign(catView, portrait(l))
     doors.match()
     home.match()
     drinks.reset()
     keys.reset()
+    kettle.reset()
     post.reset()
     tasks.reset()
     tide = flood(sim.player ? l.minutes : climate.state.hour * 60)
@@ -133,7 +146,7 @@ const build: Build = async (ctx) => {
   return {
     world,
     actions,
-    views,
+    views: [...views, catView],
     hero: banner,
     cover: views[0],
     near: 0.043,
@@ -141,9 +154,9 @@ const build: Build = async (ctx) => {
     speed: 13,
     maxDistance: 205,
     parameters: climate.parameters,
-    state: () => ({ ...l, ...climate.state }),
+    state: (freeze) => ({ ...(freeze ? photoState(l) : l), ...climate.state }),
     restore(s) {
-      restoreLife(l, s)
+      restoreView(l, s)
       climate.restore(s)
       sim.restored()
     },
@@ -171,9 +184,11 @@ const build: Build = async (ctx) => {
           scatter: 0,
         })
       const time = sim.player ? l.elapsed : frame.time
+      cat(frame.camera, time, dt)
       drinks.tick(frame.camera, time, dt, tasks.can, tasks.angle)
       tasks.tick(dt, time)
       keys.tick(dt)
+      kettle.tick(dt)
       post.tick(dt)
       const w = climate.state
       vane.rotation.y = 0.45 + 0.19 * Math.sin(time * 0.45) * w.wind * 0.01
@@ -182,7 +197,8 @@ const build: Build = async (ctx) => {
       flock(time, climate.day, climate.wind.value, l.fire)
       laundry(time, climate.wind.value, l, frame.camera)
       lamp(time, climate.day, frame.camera)
-      shade(time, frame.camera)
+      shade(time, frame.camera, dt, resetLights || !sim.player)
+      resetLights = false
       hearth(time, w.hour)
       const minutes = sim.player ? l.minutes : Math.floor(l.minutes / 1440) * 1440 + w.hour * 60
       if (sim.player) place.trackCoast(sim.player.player.feet)
@@ -200,7 +216,14 @@ const build: Build = async (ctx) => {
       coast.weather.value = m.wet.value = front?.wet ?? rain
       waves.update(tide, rain)
       boat(time, tide)
-      ship(time, tide, climate.day, passage(minutes))
+      const target = ship.update(time, tide, climate.day, minutes, replyGlow(l))
+      if (sim.player && dt > 0) {
+        const waiting = pending(l)
+        const visible = (waiting || answering(l)) && home.throughWest(frame.camera, target)
+        const clear =
+          visible && (!waiting || home.throughWest(frame.camera, ship.ahead(target, time, minutes, 2.7)))
+        sim.observe(dt, clear)
+      }
       scene.environmentIntensity = 0.078 + climate.day * 0.22
     },
   }

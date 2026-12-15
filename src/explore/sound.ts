@@ -167,6 +167,9 @@ export class Soundscape {
                 this.#tone(group, 490 + 120 * Math.random(), 946, 0.081, 0.062)
             }, 166),
           )
+        } else if (s.type === 'shortwave') {
+          bed(2630, 0.44, 1.03)
+          bed(765, 0.19, 0.81)
         } else if (s.type === 'radio') {
           bed(2970, 0.044, 0.786)
           // 一小段原創的三拍旋律。起音錯開，模仿木弦經舊收音機窄頻喇叭的質地。
@@ -266,9 +269,22 @@ export class Soundscape {
       this.#tone(this.#master!, material === 'wood' ? 142 : 96, 55, 0.175, volume * 0.14)
     }
   }
-  cue(type: Encounter['cue']) {
+  cue(type: Encounter['cue'] | 'timeSignal' | 'standby' | 'chord') {
     if (!this.#active) return
-    if (type === 'door') {
+    if (type === 'timeSignal') {
+      this.#tap(2320, 0.134, 1.5)
+      for (let i = 0; i < 3; i++) {
+        const hz = i < 2 ? 640 : 960
+        this.#tone(this.#master!, hz, hz, i < 2 ? 0.215 : 0.49, 0.06, 0.25 + i * 0.34)
+      }
+    } else if (type === 'standby') {
+      this.#tone(this.#master!, 726, 721, 0.58, 0.04)
+    } else if (type === 'chord') {
+      for (const [i, hz] of [293.66, 369.99, 440].entries()) {
+        this.#tone(this.#master!, hz, hz * 0.999, 4.45, 0.076, i * 0.123)
+        this.#tone(this.#master!, hz * 2, hz * 1.993, 2.61, 0.025, i * 0.123 + 0.024)
+      }
+    } else if (type === 'door') {
       this.#tap(677, 0.56, 0.2)
       this.#tone(this.#master!, 261, 119, 0.64, 0.05)
       this.#tone(this.#master!, 103, 54, 0.15, 0.095, 0.41)

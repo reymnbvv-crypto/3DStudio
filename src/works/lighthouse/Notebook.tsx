@@ -25,6 +25,18 @@ import { coffeeName, dateText, gameDay, hour, nextClock, sleep, timeText, until,
 import { conditions, forecast, nextEbb, tideName } from './forecast'
 import { surface } from './routine'
 import { describe } from './logbook'
+import { watchEntries } from './firstDay'
+import {
+  closesAt,
+  waitForFerry,
+  titleDelay,
+  titleDuration,
+  pending,
+  answering,
+  blinking,
+  canSend,
+} from './crossing'
+import { Evening, Story, crossingLine } from './Evening'
 import { signal } from './sound'
 import { onStair } from './stairs'
 import { hill } from './island'
@@ -58,7 +70,8 @@ function HUD({
   open,
   drinks,
   tasks,
-}: Props & { open: () => void; drinks: Drinks; tasks: Errands }) {
+  hidden,
+}: Props & { open: () => void; drinks: Drinks; tasks: Errands; hidden?: boolean }) {
   const l = useLife(sim)
   const canDrink = l.carrying === 1 && l.coffee >= 0
   const held = !!l.carrying || l.pail
@@ -84,6 +97,15 @@ function HUD({
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  const evening = <Evening sim={sim} tour={tour} hidden={hidden} />
+  const story = <Story life={l} />
+  if (hidden)
+    return (
+      <>
+        {evening}
+        {story}
+      </>
+    )
   const item = l.pail ? '澆花壺' : l.carrying === 2 ? '奶壺' : coffeeName(l)
   const last = sim.events.at(-1)
   const caption =
@@ -92,8 +114,15 @@ function HUD({
       : signal(l) > 0.04
         ? '西邊海面傳來汽笛聲'
         : undefined
+  const title = l.titleTime >= titleDelay && l.titleTime < titleDelay + titleDuration
   return (
-    <div className="keeper">
+    <div
+      className="keeper"
+      data-west={
+        (tour.zone === '廚房' && (canSend(l) || blinking(l) || pending(l) || answering(l) || title)) ||
+        undefined
+      }
+    >
       <button
         className="keeper-time"
         title="打開值班手記（J）"
@@ -118,6 +147,7 @@ function HUD({
         {tour.studio.paused && ' · 已暫停'}
       </div>
       {onStair(tour.player.feet) && !tour.studio.paused && <Stairs sim={sim} tour={tour} />}
+      {evening}
       {held && (
         <div className="keeper-held">
           <span>{item}</span>
@@ -133,14 +163,17 @@ function HUD({
           </WalkButton>
         </div>
       )}
+      {story}
       {tour.unsaved ? (
         <div className="keeper-caption" role="alert">
           無法存檔 · 請檢查本機空間和權限
         </div>
       ) : (
-        l.captions && (
+        l.captions &&
+        l.radioAt < 0 &&
+        !title && (
           <div className="keeper-caption" role="status">
-            {l.burner ? '摩卡壺冒著熱氣…' : caption}
+            {crossingLine(l) ?? (l.burner ? '摩卡壺冒著熱氣…' : caption)}
           </div>
         )
       )}
@@ -265,6 +298,15 @@ function Rest({ sim, tour, bed, close }: Props & { bed: boolean; close: () => vo
               </button>
             ))}
           </div>
+          {!l.d1_reply_seen && (now % 1440 < waitForFerry || now % 1440 >= closesAt) && (
+            <button
+              className="keeper-next-boat"
+              aria-pressed={target === nextClock(now, waitForFerry)}
+              onClick={() => choose(nextClock(now, waitForFerry))}
+            >
+              <Clock3 size={16} /> 末班船前 21:48
+            </button>
+          )}
         </>
       )}
       <p>
@@ -285,6 +327,7 @@ function Diary({ sim, tour }: Props) {
   const [draft, edit] = useState(sim.draft)
   const [answer, note] = useState('')
   const count = sim.notes.length
+  const entries = watchEntries(sim.life)
   function write() {
     if (sim.write(draft)) {
       sim.draft = ''
@@ -294,6 +337,19 @@ function Diary({ sim, tour }: Props) {
   }
   return (
     <div className="keeper-diary">
+      {entries.length > 0 && (
+        <section className="keeper-auto" aria-label="艾利斯的值班隨筆">
+          <h4>艾利斯的值班隨筆</h4>
+          {entries.map(({ id, at, text }) => (
+            <div key={id}>
+              <time>
+                {dateText(at)}　{timeText(at)}
+              </time>
+              <p>{text}</p>
+            </div>
+          ))}
+        </section>
+      )}
       <textarea
         aria-label="值班日記"
         placeholder="記下一件今天的小事…"
@@ -367,7 +423,13 @@ function Record({ sim, tour }: Props) {
           </div>
         ))}
         <dt>值班鑰匙</dt>
-        <dd>{l.key ? '口袋裡' : '紅門內側'}</dd>
+        <dd>{l.key ? '口袋裡' : l.d1_key_taken ? '紅門內側' : '南碼頭木箱上'}</dd>
+        {l.bulletinAt >= 0 && (
+          <>
+            <dt>21:40 晚間播報</dt>
+            <dd>{l.radioAt >= 0 ? '播報中' : l.d1_ruth_heard ? '可重聽' : '起居室收音機'}</dd>
+          </>
+        )}
         <dt>澆花壺</dt>
         <dd>{l.pail ? '手上' : '溫室'}</dd>
         <dt>碼頭補給</dt>
@@ -375,9 +437,11 @@ function Record({ sim, tour }: Props) {
       </dl>
       <details>
         <summary>島上生活</summary>
-        <p>
-          沿石牆走向紅門。爐上可以煮咖啡，杯子和奶壺能移到其他桌面。拿起後按 X 放回，端著咖啡時按 V 喝完。
-        </p>
+        <p>南碼頭的木箱上有歐文的字條和紅牌鑰匙。沿石牆走向紅門，書房桌上留著交接簿。</p>
+        {l.d1_handover_read && (
+          <p>末班船經過時，廚房的燈可以手動熄亮兩次，或用回燈按鈕（B）。閃完後，從西窗望向船尾。</p>
+        )}
+        <p>爐上可以煮咖啡，杯子和奶壺能移到其他桌面。拿起後按 X 放回，端著咖啡時按 V 喝完。</p>
         <p>在西窗餐桌或戶外長椅旁等候，在臥室床邊睡到清晨。打開手記或翻閱信件時，遊戲時間暫停。</p>
         <p>
           北崖白塔可以親自走完百階，也可以按 G 沿梯走、Shift 加 G 下樓。行進時按 W、A、S、D 或 G

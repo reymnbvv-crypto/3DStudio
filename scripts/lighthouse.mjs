@@ -25,9 +25,13 @@ try {
     if (msg.text().startsWith('島上 ')) console.log(msg.text())
   })
   await page.goto(server.resolvedUrls.local[0])
-  if (touch) {
-    const { touchRoute } = await import('./lighthouse-touch.mjs')
-    await touchRoute(page)
+  if (process.argv.includes('--story')) {
+    const { firstWatch } = await import('./lighthouse-story.mjs')
+    await firstWatch(page, process.argv.includes('--stills'))
+    if (errors.length) throw Error(errors.join('\n'))
+  } else if (touch || process.argv.includes('--keys')) {
+    const { walkRoute } = await import('./lighthouse-touch.mjs')
+    await walkRoute(page, touch)
     if (errors.length) throw Error(errors.join('\n'))
   } else {
     const logic = process.argv.includes('--logic')
@@ -215,6 +219,8 @@ try {
       step()
       capture('碼頭')
       go(0, 69.22)
+      read('owen')
+      act('dockKey', 'key')
       act('supply', 'collected')
       go(0, 54)
       for (let z = 53; z >= 11; z--) go(route(z), z, z < 32)
@@ -225,11 +231,14 @@ try {
       act('front')
       go(-4.868, 5.105)
       act('key')
+      assert(!state().key && state().d1_door_unlocked, '掛回鑰匙後又上鎖')
+      act('key')
       go(-6, 4.6)
       go(-8, 4)
       go(-11.27, 3.66)
       act('west', 'window')
       read('tides')
+      act('kettle', 'kettleSpot')
       capture('西窗')
       go(-9.217, 4.777)
       act('coffee', 'burner')
@@ -292,6 +301,7 @@ try {
       capture('塔門')
       for (let i = 1; i <= 288; i++) {
         turn(i)
+        if (i === 210) read('watchCopy')
         if (i === 105) {
           const y = p.y
           for (let j = 104; j >= 96; j--) turn(j)
@@ -332,6 +342,7 @@ try {
       go(-11.43, 1.84)
       go(-9.58, 1.88)
       go(-9.58, -0.26)
+      read('handover')
       act('drawer')
       aim('log')
       go(-9.58, 1.88)

@@ -225,7 +225,23 @@ export function kettle(p: T.Object3D, m: Craft, x: number, y: number, z: number)
   )
   beam(g, m.dark, 0.022, [-0.077, 0.292, 0], [0.093, 0.286, 0])
   beam(g, enamel, 0.045, [0.063, 0.057, 0.074], [0.118, 0.21, 0.177], 0.024, 12)
-  beam(g, m.brass, 0.029, [0.111, 0.189, 0.167], [0.122, 0.227, 0.181], 0.031, 12)
+  beam(g, m.brass, 0.029, [0.111, 0.189, 0.167], [0.122, 0.227, 0.181], 0.031, 20)
+  beam(g, m.black, 0.025, [0.122, 0.227, 0.181], [0.1223, 0.228, 0.1814], 0.025, 20)
+  // 提把鉚釘旁崩落的琺瑯和壺底露出的鐵胎。
+  for (const k of [-1, 1]) {
+    cyl(g, m.bronze, 0.019, 0.015, k * 0.119, 0.146, 0, 14).rotation.z = PI / 2
+    ball(g, m.brass, 0.008, k * 0.128, 0.146, 0, 8)
+  }
+  for (const [a, y, r, s] of [
+    [1.07, 0.154, 0.117, 0.007],
+    [1.11, 0.147, 0.12, 0.003],
+    [-0.4, 0.039, 0.132, 0.006],
+    [2.9, 0.095, 0.135, 0.003],
+  ]) {
+    const chip = ball(g, m.dark, s, cos(a) * r, y, sin(a) * r, 7)
+    chip.scale.set(0.29, 0.52, 1)
+    chip.rotation.y = -a
+  }
   return g
 }
 export function pot(

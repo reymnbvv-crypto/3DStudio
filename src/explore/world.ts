@@ -61,6 +61,7 @@ export const circle = (x: number, z: number, radius: number, bottom = -100, top 
   top,
 })
 export interface Place {
+  guard?: () => string | undefined
   name: string
   pose: Pose
 }
@@ -86,6 +87,7 @@ export interface Sound {
     | 'gulls'
     | 'horn'
     | 'radio'
+    | 'shortwave'
     | 'motor'
     | 'boil'
   at: XYZ
@@ -150,7 +152,7 @@ export interface WalkGame {
   assist?: (input: Motion, dt: number) => void
   stopAssist?: () => void
   openNotebook?: () => void
-  Status?: ComponentType<{ tour: Explorer; open: () => void }>
+  Status?: ComponentType<{ tour: Explorer; open: () => void; hidden?: boolean }>
   Notebook?: ComponentType<{ tour: Explorer; close: () => void }>
 }
 export interface World {

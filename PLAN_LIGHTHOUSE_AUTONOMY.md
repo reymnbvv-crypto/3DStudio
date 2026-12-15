@@ -6,6 +6,8 @@
 
 [開發總計畫](PLAN_LIGHTHOUSE.md) · [製作進度與驗收](PLAN_LIGHTHOUSE_PROGRESS.md) · [故事草案](PLAN_LIGHTHOUSE_STORY.md) · [3D Studio 進度](PROGRESS.md)
 
+以下保留第一輪範圍。後續經使用者另行授權的 [P09 首日](PLAN_LIGHTHOUSE_P09.md)已在 Studio 實作，操作與實測更新在[生活指南](docs/LIGHTHOUSE.md)和[驗收紀錄](docs/LIGHTHOUSE_QA.md)。
+
 **第一輪的目標是讓玩家在 3D Studio 裡，以守塔人的身分自在地過完一天，離開後還能回到同一座島繼續生活。** 即使沒有任何劇情提示，玩家也走得到塔頂、回得了家，能看出天氣、時間和自己做過的事如何改變周遭。
 
 ## 一、本次討論的範圍

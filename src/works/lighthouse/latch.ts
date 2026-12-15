@@ -2,7 +2,8 @@ import * as T from 'three'
 import { ball, beam, box, cyl, group, mat, pipe } from '../../engine/art'
 import type { XYZ } from '../../engine/artwork'
 import { joinParts, lettering, panel, ring, round, type Craft } from './craft'
-import { house, PI, sin, smooth } from './island'
+import { manualSwitch } from './crossing'
+import { house, PI, sin, smooth, quay } from './island'
 import type { Sections } from './sections'
 import type { Interactions } from './interact'
 
@@ -50,7 +51,7 @@ function toggle(parent: T.Group, m: Craft, at: XYZ) {
 }
 function keyring(parent: T.Group, m: Craft) {
   const keys = group(parent)
-  keys.name = '值班鑰匙與編號牌'
+  keys.name = '紅色搪瓷牌・灰岬值班鑰匙'
   ring(keys, m.brass, 0.032, 0.003, 0, 0, 0, 24).rotation.x = 0
   for (const k of [-1, 1]) {
     const g = group(keys, 0.012 * k, -0.031, k * 0.008)
@@ -67,9 +68,21 @@ function keyring(parent: T.Group, m: Craft) {
   const tag = group(keys, -0.021, -0.019, 0.012)
   tag.rotation.z = -0.41
   ring(tag, m.bronze, 0.007, 0.002, 0, -0.004, 0, 12).rotation.y = PI / 2
-  round(tag, m.blue, 0.041, 0.069, 0.007, 0, -0.044, 0, 0.003)
+  round(tag, m.brass, 0.062, 0.089, 0.007, 0, -0.051, 0, 0.006)
+  round(tag, m.tint('#b91d11', 0.29, 0.11), 0.057, 0.085, 0.008, 0, -0.051, 0, 0.005)
+  // 常撞到銅鉤的下角已磨掉幾片琺瑯，露出不規則的金屬底。
+  for (const [x, y, w, r] of [
+    [0.026, -0.077, 0.004, 0.37],
+    [0.024, -0.081, 0.0026, -0.43],
+    [0.027, -0.085, 0.0013, 0.27],
+    [-0.026, -0.029, 0.0016, 0.9],
+  ]) {
+    const chip = ball(tag, m.bronze, w, x, y, 0.0038, 7)
+    chip.scale.set(0.86, 1.32, 0.16)
+    chip.rotation.z = r
+  }
   cyl(tag, m.brass, 0.004, 0.011, 0, -0.017, 0, 9).rotation.x = PI / 2
-  lettering(tag, ['02'], [0.034, 0.027], [0, -0.049, 0.0041], '#d7c89a', '#264046')
+  lettering(tag, ['02'], [0.042, 0.036], [0, -0.055, 0.0045], '#b01d10', '#ffdcab')
   return joinParts(keys)
 }
 
@@ -83,6 +96,7 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
         id: i ? 'stoveLight' : 'lamp',
         at,
         cue: 'switch',
+        guard: () => (l.autoAt >= 0 ? '正在向末班渡輪回燈。' : undefined),
         width: 0.256,
         reach: 2.237,
         zones: ['起居室', '廚房'],
@@ -90,8 +104,11 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
       },
       () => {
         hand.use(at)
-        l.lamp = !l.lamp
+        const previous = l.sentAt
+        if (sim.player) manualSwitch(l)
+        else l.lamp = !l.lamp
         sim.record('lamp', l.lamp)
+        if (previous !== l.sentAt) sim.record('sent', true)
       },
       i === 0 ? { object: p, label: '廚房燈', active: () => l.lamp } : undefined,
     )
@@ -124,6 +141,32 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
   }
   joinParts(plaque)
   const keys = keyring(area, m)
+  const dock = parts.near('南碼頭・木箱上的鑰匙', [-1, quay + 0.48, 68], 22)
+  const dockKeys = keys.clone(true)
+  dock.add(dockKeys)
+  dockKeys.position.set(-0.89, quay + 0.49, 67.965)
+  dockKeys.rotation.set(-PI / 2, -0.35, 0, 'YXZ')
+  const pickup: XYZ = [-0.915, quay + 0.498, 68.034]
+  let taking = false
+  use(
+    {
+      id: 'dockKey',
+      at: pickup,
+      width: 0.149,
+      reach: 2.42,
+      cue: 'keys',
+      zones: ['南碼頭'],
+      label: '拿起紅牌鑰匙',
+      available: () => !l.d1_key_taken,
+    },
+    () => {
+      l.d1_key_taken = l.key = true
+      taking = true
+      time = 0
+      hand.use(pickup, 'pick')
+      sim.record('dockKey', true)
+    },
+  )
   const hook = new T.Vector3(x, y - 0.082, 6.144)
   const at: XYZ = [x, y - 0.103, 6.131]
   const end = new T.Vector3()
@@ -131,6 +174,7 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
   use(
     {
       id: 'key',
+      available: () => l.d1_door_unlocked,
       at,
       width: 0.308,
       cue: 'keys',
@@ -139,6 +183,7 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
       guard: () => (l.carrying || l.pail || l.burner ? '先放下手裡的東西。' : undefined),
     },
     () => {
+      taking = false
       time = 0
       l.key = !l.key
       hand.use(() => [at[0], at[1] + 0.079 * sin(PI * smooth(0.169, 0.629, time)), at[2] - 0.061], 'pick')
@@ -148,12 +193,20 @@ export function latches(parts: Sections, m: Craft, { sim, use, hand }: Interacti
   return {
     reset() {
       time = 1
+      taking = false
     },
     tick(dt: number) {
       for (const s of switches) s.update(l.lamp)
       time = Math.min(1, time + dt / 0.91)
       const t = l.key ? smooth(0.265, 0.487, time) : 1 - smooth(0.186, 0.395, time)
-      keys.visible = !l.key || time < 0.916
+      dockKeys.visible = !l.d1_key_taken || (taking && time < 0.916)
+      if (dockKeys.visible) {
+        const progress = taking && l.d1_key_taken ? t : 0
+        dockKeys.position.set(-0.89, quay + 0.49, 67.965).lerp(hand.grip(end), progress)
+        dockKeys.rotation.x = (-PI / 2) * (1 - progress)
+        dockKeys.position.y += 0.09 * sin(PI * progress)
+      }
+      keys.visible = l.d1_key_taken && (!l.key || (!taking && time < 0.916))
       keys.rotation.set(0.143 * sin(time * PI), PI, 0.206 * sin(time * PI * 3))
       keys.position.copy(hook).lerp(hand.grip(end), t)
       keys.position.y += 0.053 * sin(PI * t)

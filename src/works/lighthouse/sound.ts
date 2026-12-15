@@ -1,6 +1,7 @@
 import type { Position, Sound } from '../../explore/world.ts'
 import type { Life } from './life.ts'
-import { forecast, flood, passage, shipLocation } from './forecast.ts'
+import { crossingRoute } from './crossing.ts'
+import { forecast, flood, passage } from './forecast.ts'
 import { sin, smooth, clamp, within, cottage, shed, glasshouse, house, inCave } from './island.ts'
 
 /** 從開口傳進來的風雨聲保留較多高頻。窗關上後仍能聽見屋頂、隔牆外的低頻。 */
@@ -27,6 +28,7 @@ export function exposure(l: Life, p: Position) {
 }
 
 export function signal(l: Life) {
+  if (crossingRoute(l.minutes).offshore) return 0
   const distance = (Math.abs(sin(passage(l.minutes) * Math.PI)) * 160) / Math.PI
   const fog = l.weather === 2 || l.weather >= 4
   return (fog ? 1 : 0.581) * (1 - smooth(0.3, 0.96, distance))
@@ -99,7 +101,7 @@ export function soundSources(l: Life): Sound[] {
       volume: 0.449,
       gain: (p) => signal(l) * (0.38 + 0.62 * outside(p)),
       cutoff,
-      position: () => shipLocation(passage(l.minutes)),
+      position: () => crossingRoute(l.minutes),
     },
     {
       type: 'fire',
@@ -114,8 +116,16 @@ export function soundSources(l: Life): Sound[] {
       at: [-2.724, 11.198, 1.635],
       range: 1.897,
       volume: 0.527,
-      gain: (p) => (l.radio ? room(p) : 0),
+      gain: (p) => (l.radio && l.radioAt < 0 ? room(p) : 0),
       cutoff: () => 2260,
+    },
+    {
+      type: 'shortwave',
+      at: [-2.724, 11.198, 1.635],
+      range: 2.86,
+      volume: 0.275,
+      gain: (p) => (l.radioAt >= 0 ? room(p) : 0),
+      cutoff: () => 3230,
     },
     {
       type: 'boil',
