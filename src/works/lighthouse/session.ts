@@ -14,6 +14,7 @@ import {
   titleDuration,
 } from './crossing'
 import { playBulletin } from './firstDay'
+import { getWatchPrefs, setWatchPrefs } from './watchPrefs'
 
 export type Page = 'log' | 'watch' | 'bed' | 'home'
 /** 場景永遠只有一套幾何。每次切回守塔人時才把存檔套回可見物件。 */
@@ -29,16 +30,44 @@ export function session() {
     for (const fn of subscribers) fn()
   }
   const guide = stairGuide(() => player, changed)
+  function fresh() {
+    const { captions, reduced } = getWatchPrefs()
+    const values = { ...starts, captions, reduced }
+    startWeather(values, crypto.getRandomValues(new Uint32Array(1))[0])
+    return { version: 2, values, notes: [], events: [] }
+  }
   const game: WalkGame = {
+    accessibility: {
+      get captions() {
+        return life.captions
+      },
+      get reduced() {
+        return life.reduced
+      },
+      set(key, value) {
+        life[key] = value
+        setWatchPrefs({ [key]: value })
+        changed()
+        player?.studio.changed()
+        player?.save()
+      },
+    },
     assist: guide.assist,
     stopAssist: guide.stop,
     accepts: isSave,
-    enter(tour, save) {
+    fresh,
+    enter(tour, save, replacing) {
       player = tour
-      loadLife(life, save)
-      if (!save) startWeather(life, crypto.getRandomValues(new Uint32Array(1))[0])
+      loadLife(life, save ?? fresh())
+      if (replacing) api.draft = ''
       notes = save?.notes.slice() ?? []
       events = save?.events?.slice() ?? []
+      // 舊版沒有獨立的信件索引，只補登仍可從劇情或值班紀錄確認讀過的紙件。
+      for (const entry of tour.world.discoveries ?? []) {
+        if (entry.id.startsWith('read.') && events.some((e) => e.id === entry.id)) tour.found.add(entry.id)
+      }
+      if (life.d1_owen_note_read) tour.found.add('read.owen')
+      if (life.d1_handover_read) tour.found.add(life.towerCopy ? 'read.watchCopy' : 'read.handover')
       api.startPage = 'home'
       api.restored()
       changed()

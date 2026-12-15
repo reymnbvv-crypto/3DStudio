@@ -32,6 +32,7 @@ import { latches } from './latch'
 import { letters } from './letters'
 import { errands } from './chores'
 import { attachBook } from './Notebook'
+import { Watch } from './Watch'
 import { soundSources } from './sound'
 import { site } from './site'
 import { views, banner } from './views'
@@ -89,6 +90,7 @@ const build: Build = async (ctx) => {
   let tide = 0
   const place = site(l, () => tide)
   const { world } = place
+  game.Shell = Watch
   world.game = game
   world.sounds = soundSources(l)
   world.encounters = []
@@ -173,7 +175,11 @@ const build: Build = async (ctx) => {
       parts.update(frame.camera)
       doors.tick(dt)
       home.tick(dt)
-      const front = sim.player ? forecast(l) : undefined
+      // 標題畫面只讓海浪、遠景和燈光運行。島上的船期、天候與玩家存檔維持原狀。
+      const title = sim.player?.holdSaves
+      const front = sim.player && !title ? forecast(l) : undefined
+      if (title)
+        Object.assign(climate.state, { hour: 18.28, sky: 0, mist: 14, wind: 36, cycle: false, scatter: 0 })
       if (front)
         Object.assign(climate.state, {
           hour: hour(l),
@@ -183,7 +189,7 @@ const build: Build = async (ctx) => {
           cycle: false,
           scatter: 0,
         })
-      const time = sim.player ? l.elapsed : frame.time
+      const time = sim.player && !title ? l.elapsed : frame.time
       cat(frame.camera, time, dt)
       drinks.tick(frame.camera, time, dt, tasks.can, tasks.angle)
       tasks.tick(dt, time)
@@ -200,7 +206,7 @@ const build: Build = async (ctx) => {
       shade(time, frame.camera, dt, resetLights || !sim.player)
       resetLights = false
       hearth(time, w.hour)
-      const minutes = sim.player ? l.minutes : Math.floor(l.minutes / 1440) * 1440 + w.hour * 60
+      const minutes = sim.player && !title ? l.minutes : Math.floor(l.minutes / 1440) * 1440 + w.hour * 60
       if (sim.player) place.trackCoast(sim.player.player.feet)
       tide = flood(minutes)
       coast.tide.value = tide

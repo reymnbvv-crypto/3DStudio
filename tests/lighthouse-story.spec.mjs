@@ -1,4 +1,5 @@
-import { test, expect, btn, opened, layout, light } from './browser.mjs'
+import { test, expect, btn, layout } from './browser.mjs'
+import { prepare, play } from './lighthouse-browser.mjs'
 import { starts, until, isSave } from '../src/works/lighthouse/life.ts'
 import { readPage, playBulletin } from '../src/works/lighthouse/firstDay.ts'
 
@@ -7,7 +8,7 @@ const read = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(ke
 const west = { x: -11.27, y: 10.16, z: 3.93, pitch: -0.092, yaw: Math.PI / 2 }
 
 async function evening(page, pose, options) {
-  await light(page)
+  await prepare(page)
   const values = { ...starts, d1_key_taken: true, d1_door_unlocked: true, key: true, ...options }
   readPage(values, 'handover')
   if (options.radio) {
@@ -25,7 +26,7 @@ async function evening(page, pose, options) {
     { key: storageKey, game, pose },
   )
   await page.goto('./#/work/lighthouse/walk')
-  await opened(page)
+  await play(page)
 }
 
 // 正式建置使用瀏覽器的真實繪圖排程，尤其要確認低速繪圖不會整段漏掉一閃。
@@ -55,6 +56,7 @@ test('西窗兩次回光留在自動隨筆，快捷鍵、片名和讀檔沿用�
   await page.keyboard.press('1')
   await expect(btn(page, '觀賞')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('3')
+  await play(page)
   await expect(page.locator('.keeper-time')).toBeVisible()
   await expect(page.locator('.keeper-title')).toHaveCount(0)
   expect((await read(page)).events).toEqual(result.events)
@@ -85,26 +87,28 @@ test.describe('回燈觸控操作', () => {
     ]) {
       await page.setViewportSize({ width, height })
       await layout(page)
-      const interact = page.locator('.reticle .interact')
+      const interact = page.locator('.interact')
       await expect(interact).toBeVisible()
-      expect(
-        await interact.evaluate(
-          (b) =>
-            b.getBoundingClientRect().bottom < document.querySelector('.dock').getBoundingClientRect().top,
-        ),
-      ).toBe(true)
+      await expect(interact).toBeInViewport({ ratio: 1 })
       const voice = page.locator('.keeper-voice')
       await expect(voice).toContainText('露絲')
-      expect(
-        await voice.evaluate((box) => {
-          const text = box.getBoundingClientRect()
-          const clear = Array.from(document.querySelectorAll('.keeper-held,.keeper-time')).every((node) => {
-            const controls = node.getBoundingClientRect()
-            return controls.bottom <= text.top || controls.right <= text.left || controls.left >= text.right
-          })
-          return clear && text.left >= 0 && text.right <= innerWidth && text.bottom < innerHeight / 2
-        }),
-      ).toBe(true)
+      await expect(voice).toBeInViewport({ ratio: 1 })
+      // 遊戲模式移除了底部工具列。確認字幕、觸控互動按鈕與手持操作各自可見。
+      const overlaps = await page.evaluate(() => {
+        const collisions = []
+        const buttons = document.querySelectorAll('.keeper-held button,.keeper-time,.stick,.interact')
+        for (const target of document.querySelectorAll('.keeper-voice,.interact')) {
+          for (const button of buttons) {
+            if (target === button) continue
+            const a = target.getBoundingClientRect()
+            const b = button.getBoundingClientRect()
+            if (b.bottom > a.top && b.top < a.bottom && b.right > a.left && b.left < a.right)
+              collisions.push([target.className, button.className, button.innerText])
+          }
+        }
+        return collisions
+      })
+      expect(overlaps, width + ' × ' + height).toEqual([])
       const commands = page.locator('.keeper-held button')
       await expect(commands).toHaveCount(3)
       expect(

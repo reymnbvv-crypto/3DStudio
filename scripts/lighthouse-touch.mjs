@@ -8,6 +8,9 @@ export async function walkRoute(page, touch) {
   page.setDefaultTimeout(45000)
   const cdp = touch ? await page.context().newCDPSession(page) : undefined
   await page.evaluate(async () => {
+    // 此路線以拖曳檢查鍵鼠備援模式。滑鼠鎖定另由正式版的瀏覽器測試驗證。
+    const { setWatchPrefs } = await import('/src/works/lighthouse/watchPrefs.ts')
+    setWatchPrefs({ pointerLock: false })
     const { Studio } = await import('/src/engine/studio.ts')
     const { configure, store } = await import('/src/store.ts')
     configure({ quality: 'low', density: 0.65, shadow: 0, filter: 1, motion: false, bob: 0, sound: false })
@@ -81,6 +84,10 @@ export async function walkRoute(page, touch) {
     }
     location.hash = '#/work/lighthouse/walk'
   })
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const choose = (item, key) => (touch ? item.tap() : key ? page.keyboard.press(key) : item.click())
+  await button('開始新遊戲').waitFor({ timeout: 90000 })
+  await choose(button('開始新遊戲'))
   const stick = page.locator('.stick')
   const ready = touch ? stick : page.locator('.keeper-time')
   await ready.waitFor({ state: 'visible' })
@@ -124,8 +131,6 @@ export async function walkRoute(page, touch) {
     if (!Array.isArray(id))
       assert.equal(p.ready, id, '瞄準 ' + id + ' 時看到 ' + p.ready + '，位置 ' + [p.x, p.y, p.z])
   }
-  const button = (name) => page.getByRole('button', { name, exact: true })
-  const choose = (item, key) => (touch ? item.tap() : key ? page.keyboard.press(key) : item.click())
   async function paper(id, content) {
     await aim(id)
     await choose(page.locator('.interact'), 'e')
@@ -201,7 +206,10 @@ export async function walkRoute(page, touch) {
     assert(Math.hypot(p.x - x, p.z - z) < 0.257, '路上受阻 ' + [p.x, p.y, p.z] + ' → ' + [x, z])
   }
   async function stairs(up) {
-    await choose(page.getByRole('button', { name: up ? /沿梯上樓/ : /沿梯下樓/ }), 'g')
+    const prompt = page.getByRole('button', { name: up ? /沿梯上樓/ : /沿梯下樓/ })
+    // 固定步長能在一次事件內從平台走回室內，等梯口提示掛載後再按鍵。
+    await prompt.waitFor({ state: 'visible' })
+    await choose(prompt, 'g')
     await page.getByRole('button', { name: /停步/ }).waitFor({ state: 'visible', timeout: 3600 })
     const target = up ? summit : hill
     for (let i = 0; i < 46; i++) {
@@ -283,11 +291,14 @@ export async function walkRoute(page, touch) {
     assert.equal(p.climbed, 100)
     assert(p.values.cup === 2 && !p.values.lamp && p.values.beacon && p.values.window)
     assert.ok(p.values.d1_beacon_lit && p.values.d1_handover_read && p.values.homeLit)
-    await choose(button('打開值班手記'), 'j')
-    await choose(page.getByText('聲音與畫面', { exact: true }))
+    await choose(button('暫停遊戲'), 'Escape')
+    await choose(button('設定'))
     await choose(page.getByRole('switch', { name: '減弱閃光' }))
     assert.ok((await state()).values.reduced)
-    await choose(button('關閉面板'))
+    assert.equal((await step(35)).values.minutes, p.values.minutes)
+    await choose(button('返回'), 'Escape')
+    await choose(button('繼續遊戲'))
+    await ready.waitFor()
     await aim('wait')
     await choose(page.locator('.interact'), 'e')
     await choose(button('末班船前 21:48'))

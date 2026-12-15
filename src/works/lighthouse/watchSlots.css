@@ -1,0 +1,115 @@
+.watch-slots {
+  --slot-gold: #e1bd82;
+  --slot-rule: rgba(191, 201, 181, 0.24);
+  display: grid;
+  width: 100%;
+  color: #f8f0db;
+}
+.watch-slots .watch-slot {
+  display: grid;
+  gap: clamp(10px, 2vw, 20px);
+  grid-template-columns: clamp(76px, 20%, 132px) minmax(0, 1fr) 18px;
+  align-items: center;
+  padding: 12px 4px;
+  color: inherit;
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--slot-rule);
+  border-radius: 0;
+}
+.watch-slots .watch-slot > svg {
+  color: var(--slot-gold);
+}
+.watch-slots .watch-slot:disabled {
+  opacity: 0.6;
+}
+.watch-slots button.watch-slot:is(:hover, :focus-visible):not(:disabled) {
+  background: linear-gradient(90deg, rgba(181, 175, 112, 0.08), rgba(181, 175, 112, 0.16));
+  color: var(--slot-gold);
+}
+.watch-print {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border: 1px solid var(--slot-rule);
+  color: var(--slot-gold);
+  background: rgba(3, 20, 21, 0.34);
+}
+.watch-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 0 0 2px #d7c9ae;
+}
+.watch-file {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.watch-file strong {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+.watch-file small,
+.watch-slots .watch-storage {
+  color: #bbccc5;
+  font-size: 12px;
+}
+.watch-slots .watch-storage {
+  margin: 16px 0 0;
+  line-height: 1.6;
+}
+.watch-slots p[role='alert'] {
+  color: #ffd2a0;
+}
+.watch-review > p {
+  margin: 16px 0 20px;
+  color: #e4e5d8;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.watch-decide {
+  display: flex;
+  justify-content: end;
+  gap: 12px;
+}
+.watch-decide button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  padding: 8px 16px;
+  min-height: 44px;
+  border: 1px solid var(--slot-rule);
+  background: transparent;
+}
+.watch-decide button:last-child {
+  background: var(--slot-gold);
+  color: #12262a;
+}
+.watch-decide button:is(:hover, :focus-visible) {
+  border-color: var(--slot-gold);
+  outline: 2px solid var(--slot-gold);
+  outline-offset: 2px;
+}
+@media (max-width: 480px), (max-height: 540px) {
+  .watch-slots .watch-slot {
+    grid-template-columns: 72px minmax(0, 1fr) 14px;
+    gap: 8px;
+    padding: 8px 2px;
+  }
+  .watch-file {
+    gap: 1px;
+    font-size: 12px;
+  }
+  .watch-file strong {
+    font-size: 14px;
+  }
+}

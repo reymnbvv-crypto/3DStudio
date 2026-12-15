@@ -31,6 +31,10 @@ export class Controls {
   readonly #move: () => void
   enabled = true
   precise = false
+  mapKey?: (code: string) => string
+  key(code: string) {
+    return this.mapKey?.(code) ?? code
+  }
   constructor(
     canvas: HTMLCanvasElement,
     rig: Rig,
@@ -73,7 +77,7 @@ export class Controls {
       (e) => {
         if (!this.enabled || !this.locked || this.rig.mode !== 'walk') return
         const s = store().settings
-        const factor = s.sensitivity * 0.00088
+        const factor = (this.precise ? 0.5 : 1) * s.sensitivity * 0.00088
         this.rig.drag(e.movementX * factor, e.movementY * factor * (s.invert ? -1 : 1))
         this.#move()
       },
@@ -132,15 +136,16 @@ export class Controls {
           e.altKey ||
           e.metaKey ||
           e.ctrlKey ||
-          !keys.includes(e.code)
+          !keys.includes(this.key(e.code))
         )
           return
-        if (e.code.startsWith('Arrow')) e.preventDefault()
-        this.down.add(e.code)
+        const code = this.key(e.code)
+        if (code.startsWith('Arrow') || (e.code.startsWith('Arrow') && code !== 'KeyE')) e.preventDefault()
+        this.down.add(code)
       },
       opts,
     )
-    window.addEventListener('keyup', (e) => this.down.delete(e.code), opts)
+    window.addEventListener('keyup', (e) => this.down.delete(this.key(e.code)), opts)
     window.addEventListener('blur', () => this.reset(), opts)
     document.addEventListener('visibilitychange', () => this.reset(), opts)
   }

@@ -21,6 +21,9 @@ export class Soundscape {
   }[] = []
   #failed = false
   #active = false
+  #paused = false
+  #volume?: number
+  #fade?: number
   readonly #listenerPosition = new Vector3(Infinity, Infinity, Infinity)
   readonly #forward = new Vector3()
   readonly #listenerUp = new Vector3()
@@ -28,16 +31,36 @@ export class Soundscape {
     this.sources = sources
   }
   enable(active: boolean, volume: number) {
+    this.#volume = active ? volume : undefined
+    this.#sync()
+  }
+  /** 保留原有音量與預排的聲音。選單淡出後暫停音訊時鐘，避免錯過報時。 */
+  setPaused(paused: boolean) {
+    if (this.#paused === paused) return
+    this.#paused = paused
+    this.#sync()
+  }
+  #sync() {
     if (this.#failed) return
+    const active = !this.#paused && this.#volume !== undefined
     try {
       if (active && !this.#context) this.#start()
       const ctx = this.#context
       if (!ctx) return
-      this.#master!.gain.setTargetAtTime(Math.min(100, Math.max(0, volume)) * 0.007, ctx.currentTime, 0.04)
-      if (this.#active === active) return
+      const gain = active ? Math.min(100, Math.max(0, this.#volume!)) * 0.007 : 0
+      this.#master!.gain.setTargetAtTime(gain, ctx.currentTime, 0.04)
+      // 隱藏分頁和關閉聲音立即生效，即使正在淡出也不能等待計時器。
+      if (this.#active === active && (this.#fade === undefined || this.#volume !== undefined)) return
+      clearTimeout(this.#fade)
+      this.#fade = undefined
       this.#active = active
       if (active) void ctx.resume().catch(() => this.#unavailable())
-      else void ctx.suspend().catch(() => {})
+      else if (this.#volume !== undefined) {
+        this.#fade = window.setTimeout(() => {
+          this.#fade = undefined
+          void ctx.suspend().catch(() => {})
+        }, 180)
+      } else void ctx.suspend().catch(() => {})
     } catch {
       this.#unavailable()
     }
@@ -269,6 +292,20 @@ export class Soundscape {
       this.#tone(this.#master!, material === 'wood' ? 142 : 96, 55, 0.175, volume * 0.14)
     }
   }
+  button(type: 'paper' | 'back' | 'brass') {
+    if (!this.#active) return
+    if (type === 'paper') {
+      this.#tap(1620, 0.15, 0.26)
+      this.#tap(3650, 0.06, 0.14)
+    } else if (type === 'back') {
+      this.#tap(650, 0.16, 0.091)
+      this.#tone(this.#master!, 237, 149, 0.112, 0.05)
+    } else {
+      this.#tap(1270, 0.17, 0.055)
+      this.#tone(this.#master!, 922, 893, 0.093, 0.028)
+      this.#tone(this.#master!, 1909, 1877, 0.082, 0.012, 0.012)
+    }
+  }
   cue(type: Encounter['cue'] | 'timeSignal' | 'standby' | 'chord') {
     if (!this.#active) return
     if (type === 'timeSignal') {
@@ -353,6 +390,9 @@ export class Soundscape {
   }
   dispose() {
     this.#active = false
+    this.#volume = undefined
+    clearTimeout(this.#fade)
+    this.#fade = undefined
     for (const id of this.#timers) clearInterval(id)
     this.#timers = []
     this.#levels = []

@@ -30,6 +30,7 @@ function Preview({ data }: { data: Archive }) {
           作品紀錄: Object.keys(c.notes).length,
           最近開啟: c.recent.length,
           探索手記: Object.keys(data.journals).length,
+          手動存檔: data.slots?.length ?? 0,
           自訂封面: data.covers.length,
           鏡位: data.bookmarks.length,
           照片: data.photos.length,
@@ -113,6 +114,7 @@ export default function Backup({ close }: { close: () => void }) {
           ' 張封面、' +
           result.journals +
           ' 本手記、' +
+          (result.slots ? result.slots + ' 份手動存檔、' : '') +
           result.lists +
           ' 份清單和 ' +
           result.notes +
@@ -150,7 +152,7 @@ export default function Backup({ close }: { close: () => void }) {
           <>
             <Preview data={pending} />
             <p>
-              合併會補入缺少的項目與清單成員。若已存在，保留本機照片、星號、分類、筆記、封面和探索進度。最近開啟最多
+              合併會補入缺少的項目與清單成員。若已存在，保留本機照片、星號、分類、筆記、封面、探索進度與同格存檔。最近開啟最多
               40 件，本機紀錄優先。
             </p>
             <Toggle label="套用備份中的偏好設定" checked={apply} onChange={toggle} />
@@ -173,7 +175,7 @@ export default function Backup({ close }: { close: () => void }) {
           <>
             <h3>保存整份個人資料</h3>
             <p>
-              包含愛心、清單、評分、筆記、標籤、瀏覽與探索紀錄、偏好設定、鏡位、自訂封面和相簿的原圖與縮圖。
+              包含愛心、清單、評分、筆記、標籤、瀏覽與探索紀錄、手動存檔、偏好設定、鏡位、自訂封面和相簿的原圖與縮圖。
             </p>
             <button className="primary" onClick={save}>
               <Download size={16} />

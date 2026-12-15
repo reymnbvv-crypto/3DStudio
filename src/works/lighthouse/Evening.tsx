@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Radio, Ship } from 'lucide-react'
 import { editing } from '../../engine/controls'
+import { keyLabel, watchCode } from './watchPrefs'
 import type { Explorer } from '../../explore/explorer'
 import { WalkButton } from '../../viewer/WalkButton'
 import {
@@ -55,7 +56,14 @@ export function Evening({ tour, sim, hidden }: { tour: Explorer; sim: Session; h
   useEffect(() => {
     if (!signal && !replay) return
     function key(e: KeyboardEvent) {
-      if (e.code === 'KeyB' && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && !editing(e.target))
+      if (
+        watchCode(e.code) === 'KeyB' &&
+        !e.repeat &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !editing(e.target)
+      )
         play()
     }
     window.addEventListener('keydown', key)
@@ -76,7 +84,7 @@ export function Evening({ tour, sim, hidden }: { tour: Explorer; sim: Session; h
             重聽晚間播報
           </>
         )}
-        <kbd>B</kbd>
+        <kbd>{keyLabel('KeyB')}</kbd>
       </WalkButton>
     </div>
   )

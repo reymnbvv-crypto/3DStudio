@@ -22,6 +22,14 @@ export function interactions(sim: Session, site: Site, actions: Action[], hand: 
     encounters.push({ reach: 2.15, width: 0.34, cue: 'pick', ...target })
   }
   function read(target: Task, item: NonNullable<Encounter['item']>) {
+    // 放回紙件之後還能從手記重讀。沿用探索足跡保存，避免最近 128 筆紀錄輪替時遺失。
+    if (item.transcript)
+      site.world.discoveries?.push({
+        id: 'read.' + target.id,
+        action: target.id,
+        title: item.title,
+        description: item.description,
+      })
     const prepare = item.prepare
     item.prepare = () => {
       prepare?.()

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { focalFromFov } from '../photo/options'
 import type { Studio } from '../engine/studio'
-import { journalKey, readJournal, resumeGame, saveGame, type Journal } from './journal'
+import { journalKey, readJournal, resumeGame, saveGame, validJournal, type Journal } from './journal'
 import { notify, store } from '../store'
 import type { Walker } from './physics'
 import { checkWorld } from './check'
@@ -31,6 +31,9 @@ export class Explorer {
   #lastLabel?: string
   #crouch = false
   #running = false
+  // 標題畫面可預覽上次站位，但按下繼續前不得改寫自動存檔。
+  holdSaves = false
+  lastSavedAt = 0
   reading = false
   focused?: Encounter
   inspection?: Inspection | Eyepiece
@@ -48,6 +51,7 @@ export class Explorer {
     if (world.game) {
       const { entry, message } = resumeGame(studio.work, world.game.accepts)
       this.#saved = entry
+      this.lastSavedAt = entry?.savedAt ?? 0
       this.#notice = message
     } else this.#saved = readJournal(studio.work)
     for (const entry of world.discoveries ?? [])
@@ -76,6 +80,9 @@ export class Explorer {
   }
   get unsaved() {
     return this.#error
+  }
+  get hasProgress() {
+    return !!this.#saved?.game
   }
   toggleCrouch() {
     this.#crouch = !this.#crouch
@@ -108,6 +115,7 @@ export class Explorer {
       this.camera.position,
       this.camera.getWorldDirection(direction),
       p.floor.zone,
+      this.world.game?.Shell ? this.focused : undefined,
     )
     const changed = next !== this.focused || this.#zone !== p.floor.zone
     this.focused = next
@@ -129,12 +137,12 @@ export class Explorer {
     this.audio.enable(sound && !document.hidden && this.studio.mode === 'walk' && !this.inspection, volume)
     this.audio.listen(this.camera)
   }
-  enter(fromPhoto = false) {
+  enter(fromPhoto = false, replacing = false) {
     const s = this.studio
     s.viewIndex = -1
     this.updateSound()
     const game = this.world.game
-    game?.enter(this, this.#saved?.game)
+    game?.enter(this, this.#saved?.game, replacing)
     if (!fromPhoto || game) {
       const saved = this.#saved
       if (!game && !this.#entered && !this.#changed && saved?.scene) s.stage.art.restore?.(saved.scene)
@@ -165,24 +173,29 @@ export class Explorer {
     this.audio.enable(false, 0)
     this.focused = undefined
   }
-  save() {
-    if (this.studio.mode !== 'walk' || !this.#entered) return false
+  snapshot(): Journal {
     const game = this.world.game
-    this.#saved = {
+    return {
       version: this.studio.work.version,
       pose: this.pose,
       scene: game ? {} : (this.studio.stage.art.state?.() ?? {}),
-      ...(game ? { game: game.save() } : {}),
       found: [...this.found],
+      ...(game ? { game: game.save(), zone: this.zone, savedAt: Date.now() } : {}),
     }
+  }
+  save() {
+    if (this.holdSaves || this.studio.mode !== 'walk' || !this.#entered) return false
+    const game = this.world.game
+    this.#saved = this.snapshot()
     this.#last = performance.now()
     try {
-      if (game) saveGame(this.studio.work, this.#saved, game.accepts)
-      else localStorage.setItem(this.#key, JSON.stringify(this.#saved))
-      if (this.#error) {
-        this.#error = false
-        this.#redraw()
-      }
+      if (game) {
+        this.lastSavedAt = saveGame(this.studio.work, this.#saved, game.accepts) ?? 0
+        this.#saved.savedAt = this.lastSavedAt
+      } else localStorage.setItem(this.#key, JSON.stringify(this.#saved))
+      const redraw = game || this.#error
+      this.#error = false
+      if (redraw) this.#redraw()
       return true
     } catch {
       if (!this.#error) {
@@ -192,6 +205,55 @@ export class Explorer {
       }
       return false
     }
+  }
+  restartGame() {
+    const { game, start, floor } = this.world
+    if (!game?.fresh) return false
+    return this.loadGame({
+      version: this.studio.work.version,
+      pose: { ...start },
+      scene: {},
+      found: [],
+      game: game.fresh(),
+      zone: floor(start.x, start.z, start.y).zone,
+    })
+  }
+  // 先確認可以替換自動存檔，才重設玩家、手記和場景。失敗時原本的遊戲可繼續。
+  loadGame(entry: Journal) {
+    const game = this.world.game
+    if (
+      !game ||
+      this.studio.mode !== 'walk' ||
+      this.inspection ||
+      !validJournal(entry) ||
+      !entry.game ||
+      !game.accepts(entry.game)
+    )
+      return false
+    const next = { ...entry, savedAt: Date.now() }
+    try {
+      this.lastSavedAt = saveGame(this.studio.work, next, game.accepts) ?? 0
+      this.#error = false
+    } catch {
+      if (this.hasProgress) {
+        notify('無法替換自動存檔，原進度已保留。請檢查本機空間和權限。')
+        return false
+      }
+      this.#error = true
+      notify('本次進度尚未儲存，請檢查本機空間和權限。')
+    }
+    game.stopAssist?.()
+    this.studio.controls.reset()
+    this.#running = this.#crouch = false
+    this.found.clear()
+    for (const item of this.world.discoveries ?? [])
+      if (entry.found.includes(item.id)) this.found.add(item.id)
+    this.#last = performance.now()
+    this.#saved = next
+    this.holdSaves = false
+    this.enter(false, true)
+    this.#redraw()
+    return true
   }
   travel(place?: Place) {
     const blocked = place?.guard?.()
@@ -213,6 +275,7 @@ export class Explorer {
     this.#redraw()
   }
   #discover(action?: string) {
+    if (this.holdSaves) return
     for (const entry of this.world.discoveries ?? []) {
       if (this.found.has(entry.id)) continue
       if ((entry.zone && entry.zone === this.zone) || (action && entry.action === action)) {

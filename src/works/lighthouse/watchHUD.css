@@ -1,0 +1,272 @@
+.watch-hud {
+  --brass: #f1d59a;
+  --ink: #112622;
+  --shade: 0 1px 3px #081418, 0 1px 9px #031516ca;
+  --pad: clamp(14px, 2.4vw, 42px);
+  --north: max(var(--pad), env(safe-area-inset-top));
+  --west: max(var(--pad), env(safe-area-inset-left));
+  --east: max(var(--pad), env(safe-area-inset-right));
+  --south: max(var(--pad), env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fffae9;
+  font-size: 14px;
+  font-weight: 520;
+  text-shadow: var(--shade);
+}
+.watch-hud :is(button, .stick) {
+  pointer-events: auto;
+}
+.watch-hud button {
+  text-shadow: inherit;
+}
+.watch-hud kbd {
+  color: var(--brass);
+  border: 1px solid #f4e0b078;
+  background: #091b1c6e;
+  box-shadow: none;
+  border-radius: 4px;
+  padding: 2px 5px;
+  min-width: 22px;
+  line-height: 1.3;
+  font-size: 12px;
+  text-align: center;
+  font-weight: 650;
+}
+.watch-sight {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fffdebda;
+  box-shadow: 0 0 3px #001214de;
+}
+.watch-sight[data-ready] {
+  width: 13px;
+  height: 13px;
+  background: #142e2b35;
+  border: 1.6px solid var(--brass);
+  box-shadow:
+    0 0 0 1px #122b2880,
+    0 1px 8px #04151ab3;
+}
+.watch-prompt,
+.watch-guide {
+  display: flex;
+  justify-content: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  width: max-content;
+  max-width: 87vw;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.55;
+  background: linear-gradient(90deg, transparent, #091a1c8c 20% 80%, transparent);
+  padding-inline: 25px;
+}
+.watch-prompt {
+  top: 66%;
+  min-height: 34px;
+  font-size: clamp(14px, 1.32vw, 17px);
+  letter-spacing: 0.08em;
+}
+.watch-prompt button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+}
+.watch-prompt button:hover {
+  color: var(--brass);
+}
+.watch-prompt kbd {
+  text-shadow: none;
+  background: #fbe5b7;
+  color: var(--ink);
+  font-size: 14px;
+}
+.watch-guide {
+  top: 17%;
+  gap: 9px;
+  min-height: 35px;
+  animation: watch-appear 0.45s ease-out;
+}
+.watch-guide button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--brass);
+}
+.watch-help {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  left: var(--west);
+  bottom: var(--south);
+  font-size: 12px;
+}
+.watch-help kbd:not(:first-child) {
+  margin-left: 6px;
+}
+.watch-hud[data-hud='immersive'] .watch-sight:not([data-ready]) {
+  display: none;
+}
+
+@keyframes watch-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 740px), (max-height: 550px) {
+  .watch-prompt {
+    top: 58%;
+    font-size: 13px;
+  }
+  .watch-guide {
+    top: 24%;
+    font-size: 12px;
+  }
+}
+
+/* 隨尺寸限制兩側可移動的範圍，避免大按鈕或內縮設定讓手掌與搖桿重疊。 */
+.watch-hud[data-touch] {
+  --pad: clamp(9px, 2.6vmin, 24px);
+  --unit: clamp(38px, min(46px, 12.6vw, 12.5dvh) * var(--watch-size), min(14vw, 14dvh));
+  --inset: clamp(0px, (100vw - var(--west) - var(--east) - 6 * var(--unit) - 30px) / 2, var(--watch-inset));
+  --lift: clamp(0px, 45dvh - 2.45 * var(--unit) - var(--south) - 16px, var(--watch-lift));
+  --low: calc(var(--south) + var(--lift));
+  --high: calc(var(--north) + min(var(--unit), 48px) + 5px);
+}
+.watch-hud[data-touch] kbd {
+  display: none;
+}
+.watch-touch-menu,
+.watch-buttons,
+.watch-hud .stick {
+  position: absolute;
+  opacity: var(--watch-opacity);
+  touch-action: none;
+}
+.watch-touch-menu,
+.watch-buttons {
+  display: grid;
+  gap: 6px;
+}
+.watch-touch-menu {
+  top: var(--north);
+  right: var(--east);
+  grid-auto-flow: column;
+}
+.watch-buttons {
+  bottom: var(--low);
+  right: calc(var(--east) + var(--inset));
+  grid-template-columns: var(--unit) var(--unit) auto;
+  align-items: center;
+}
+.watch-touch-menu button,
+.watch-buttons button {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  background: #0d222294;
+  border: 1px solid #eee9ca69;
+  border-radius: 50%;
+  width: var(--unit);
+  height: var(--unit);
+}
+.watch-touch-menu button {
+  width: min(48px, var(--unit));
+  height: min(48px, var(--unit));
+}
+.watch-buttons button[aria-pressed='true'],
+.watch-buttons .interact:not(:disabled) {
+  color: var(--ink);
+  background: #ffe7aecf;
+  border-color: var(--brass);
+  outline: 1px solid #f1d59a7d;
+  outline-offset: 2px;
+}
+.watch-buttons .interact {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: calc(1.38 * var(--unit));
+  height: calc(1.38 * var(--unit));
+}
+.watch-buttons svg,
+.watch-touch-menu svg {
+  width: 50%;
+  height: 50%;
+}
+.watch-hud .stick {
+  bottom: var(--low);
+  left: calc(var(--west) + var(--inset));
+  display: grid;
+  place-items: center;
+  width: calc(2.32 * var(--unit));
+  height: calc(2.32 * var(--unit));
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #0d242610, #0d242661);
+  border: 1px solid #fff9e65e;
+  box-shadow: inset 0 0 0 3px #0e29262b;
+}
+.watch-hud .stick > div {
+  width: 37%;
+  height: 37%;
+  border-radius: 50%;
+  background: #fff4cb91;
+  border: 1px solid #fff9e68f;
+  box-shadow: 0 2px 6px #0003;
+}
+.watch-hud[data-touch] .watch-guide {
+  top: calc(var(--high) + 22px);
+}
+.watch-hud[data-touch]:has(.keeper-held) .watch-guide {
+  top: calc(var(--high) + 102px);
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .watch-hud[data-touch] {
+    --unit: clamp(38px, min(46px, 12.5dvh) * var(--watch-size), min(14vw, 13.8dvh));
+    --inset: clamp(
+      0px,
+      (100vw - var(--west) - var(--east) - 5.7 * var(--unit) - 28px - min(48vw, 326px)) / 2,
+      var(--watch-inset)
+    );
+  }
+  .watch-hud[data-touch] .watch-prompt {
+    top: calc(50% + 12px);
+    min-height: 28px;
+    padding-inline: 14px;
+  }
+  .watch-hud[data-touch]:has(.keeper-held) .watch-guide {
+    top: calc(var(--high) + 46px);
+  }
+}
+@media (min-height: 651px) {
+  .watch-hud[data-touch] .watch-prompt {
+    top: 56%;
+  }
+}
+@media (orientation: landscape) and (max-width: 530px) {
+  .watch-hud[data-touch]:has(.keeper-voice, .keeper-caption) .watch-prompt {
+    top: auto;
+    bottom: calc(50% + 14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-hud .watch-guide {
+    animation: none;
+  }
+}

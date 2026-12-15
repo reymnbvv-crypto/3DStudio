@@ -1,3 +1,4 @@
+import { fullscreen } from './fullscreen'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -40,16 +41,8 @@ function Back() {
     </a>
   )
 }
-async function fullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  } catch {
-    notify('目前的瀏覽器無法使用全螢幕。')
-  }
-}
-function Overlay({ studio: s }: { studio: Studio }) {
-  const [panel, setPanel] = useState<Panel>()
+function Overlay({ studio: s, debug }: { studio: Studio; debug?: boolean }) {
+  const [panel, setPanel] = useState<Panel | undefined>(debug ? 'debug' : undefined)
   const [hidden, hide] = useState(false)
   const [help, showHelp] = useState(false)
   const [full, setFull] = useState(!!document.fullscreenElement)
@@ -366,6 +359,16 @@ export default function Viewer({ work }: { work: Work }) {
   const restoreId = location.hash.split('/')[3] === 'photo' ? location.hash.split('/')[4] : undefined
   const [studio, ready] = useState<Studio>()
   useWalkLink(studio, work.id)
+  const tour = studio?.mode === 'walk' ? studio.explorer : undefined
+  const Shell = tour?.world.game?.Shell
+  const [debug, setDebug] = useState(false)
+  const openDebug = useCallback(() => {
+    setDebug(true)
+    studio?.setMode('orbit')
+  }, [studio])
+  useEffect(() => {
+    if (debug) setDebug(false)
+  }, [debug])
   const [status, setStatus] = useState({ amount: 0.02, caption: '準備作品' })
   const [error, setError] = useState<string>()
   const [attempt, retry] = useReducer((n) => n + 1, 0)
@@ -378,6 +381,8 @@ export default function Viewer({ work }: { work: Work }) {
       .then((s) => {
         if (controller.signal.aborted) return
         if (!work.lab) remember(work.id)
+        // 標題畫面延用同一個場景，玩家開始值守後才允許第一次自動存檔。
+        if (s.explorer?.world.game?.Shell) s.explorer.holdSaves = true
         if (s.explorer && location.hash.split('/')[3] === 'walk') s.setMode('walk')
         ready(s)
         ref.current?.focus()
@@ -443,10 +448,12 @@ export default function Viewer({ work }: { work: Work }) {
       )}
       {studio?.photo ? (
         <CameraUI session={studio.photo} />
+      ) : Shell && tour ? (
+        <Shell tour={tour} openDebug={openDebug} />
       ) : studio?.explorer?.inspection ? (
         <Examine tour={studio.explorer} />
       ) : (
-        studio && <Overlay studio={studio} />
+        studio && <Overlay studio={studio} debug={debug} />
       )}
     </main>
   )

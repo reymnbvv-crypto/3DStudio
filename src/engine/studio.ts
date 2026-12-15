@@ -35,6 +35,8 @@ export class Studio {
   readonly controls: Controls
   readonly stage: Prepared
   readonly canvas: HTMLCanvasElement
+  /** 畫布送到螢幕前擷取一次，無須保留整個 WebGL 繪圖緩衝區。 */
+  copyNextFrame?: (canvas: HTMLCanvasElement) => void
   readonly #redraw: () => void
   readonly #raycaster = new T.Raycaster()
   readonly #debugBackdrop = new T.Color('#091117')
@@ -65,6 +67,8 @@ export class Studio {
   #contextLost = false
   #movedLast = 0
   paused = false
+  // 主選單的運鏡不會改動第一人稱視角或存檔。
+  menuCamera?: T.PerspectiveCamera
   viewIndex = 0
   display: Display = 'normal'
   stats?: Monitor
@@ -291,7 +295,8 @@ export class Studio {
   }
   private draw(dt: number, refine = false) {
     this.#dirty = false
-    const { scene, art, camera } = this.stage
+    const { scene, art } = this.stage
+    const camera = this.menuCamera ?? this.stage.camera
     this.#clock += dt
     const item = this.explorer?.inspection
     if (!item) art.tick?.({ dt, time: this.photo?.time ?? this.#clock, camera })
@@ -331,6 +336,11 @@ export class Studio {
         this.#overlay.draw(this.renderer, camera, art.world)
       }
       this.draft?.draw(this.renderer, camera)
+    }
+    if (this.copyNextFrame) {
+      const copy = this.copyNextFrame
+      this.copyNextFrame = undefined
+      copy(this.canvas)
     }
     if (this.paused || !this.stats) this.recordStats(0, 0)
     const gl = this.renderer.getContext() as WebGL2RenderingContext
@@ -389,7 +399,10 @@ export class Studio {
     this.rig.cancel()
     this.controls.reset()
     this.rig.mode = mode
-    if (mode === 'walk' && previous !== 'walk') this.explorer?.enter(previous === 'photo')
+    if (mode === 'walk' && previous !== 'walk') {
+      if (this.explorer?.holdSaves) this.explorer.audio.setPaused(true)
+      this.explorer?.enter(previous === 'photo')
+    }
     this.selected = undefined
     this.invalidate()
     this.#redraw()
@@ -473,7 +486,12 @@ export class Studio {
     }
     if (this.mode === 'walk') {
       if (this.explorer?.focused) this.explorer.activate()
-      else if (focus && !this.controls.locked && matchMedia('(pointer:fine)').matches)
+      else if (
+        !this.explorer?.world.game?.Shell &&
+        focus &&
+        !this.controls.locked &&
+        matchMedia('(pointer:fine)').matches
+      )
         void this.controls.toggleLock()
       return
     }

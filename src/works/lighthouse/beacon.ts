@@ -287,7 +287,8 @@ export function beacon(
   reflection.castShadow = reflection.receiveShadow = false
   const haze = aura(base, '#ffd374', 0, height, 0, 10)
   return function update(t: number, day: number, camera: T.PerspectiveCamera) {
-    const { beacon, beaconAt, rotor: rest, reduced } = sim.life
+    const { beaconAt, rotor: rest, reduced } = sim.life
+    const beacon = sim.player?.holdSaves || sim.life.beacon
     lastTime = t
     const angle = rest + (beacon ? (t - beaconAt) * 0.436 : 0)
     rotor.rotation.y = angle

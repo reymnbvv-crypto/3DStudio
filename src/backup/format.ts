@@ -4,8 +4,10 @@ import type { Bookmark } from '../photo/library'
 import { readScene, readShot } from '../photo/recipe.ts'
 import type { Journal } from '../explore/journal'
 import { validEvents } from '../explore/journal.ts'
+import { parseSlot, slotKey, type ManualSave } from '../explore/slots.ts'
 import { isKey, isWorkId, readCollection, type Collection } from '../gallery/personal.ts'
 import { readSettings, type Settings } from '../settingsData.ts'
+import { readWatchPrefs, type WatchPrefs } from '../works/lighthouse/watchPrefsData.ts'
 import { bundle, fingerprint, readIndex } from './binary.ts'
 import { checkPicture } from './images.ts'
 
@@ -23,6 +25,8 @@ export interface Archive extends LibraryData {
   collection: Collection
   settings: Settings
   journals: Record<string, Journal>
+  slots?: ManualSave[]
+  watchPrefs?: WatchPrefs
 }
 type BinaryRef = { size: number; mime: string; hash: string }
 type FileRecord = Omit<PhotoRecord, 'preview'> & { preview: BinaryRef; original: BinaryRef }
@@ -69,6 +73,8 @@ export function parseJournal(v: unknown): Journal {
     scene: readScene(journal.scene),
     found,
   }
+  if (journal.savedAt !== undefined) result.savedAt = created(journal.savedAt)
+  if (journal.zone !== undefined) result.zone = text(journal.zone)
   if (journal.game !== undefined) {
     const game = object(journal.game)
     if (!Array.isArray(game.notes) || game.notes.length > 500) invalid()
@@ -154,11 +160,19 @@ function records(raw: unknown) {
       return [id, parseJournal(entry)]
     }),
   )
+  if (v.slots !== undefined && !Array.isArray(v.slots)) invalid()
+  const slots = (v.slots ?? []).map((raw) => {
+    const slot = parseSlot(raw)
+    return { ...slot, journal: parseJournal(slot.journal) }
+  })
+  if (new Set(slots.map((s) => slotKey(s.workId, s.number))).size !== slots.length) invalid()
   return {
     created: created(v.created),
     collection: readCollection(object(v.collection), true),
     settings: readSettings(object(v.settings)),
+    ...(v.watchPrefs === undefined ? {} : { watchPrefs: readWatchPrefs(object(v.watchPrefs)) }),
     journals,
+    ...(slots.length ? { slots } : {}),
     photos,
     bookmarks,
     covers,

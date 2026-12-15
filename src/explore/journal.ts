@@ -8,6 +8,8 @@ export interface Journal {
   scene: SceneState
   found: string[]
   game?: GameSave
+  savedAt?: number
+  zone?: string
 }
 export const journalKey = (id: string) => '3dstudio:walk:' + id
 export const previousKey = (id: string) => '3dstudio:previous:' + id
@@ -60,25 +62,31 @@ function validScene(data: unknown) {
   )
 }
 
+export function validJournal(entry: Journal) {
+  if (
+    typeof entry?.version !== 'string' ||
+    !/^\d+\.\d+\.\d+$/.test(entry.version) ||
+    (entry.savedAt !== undefined &&
+      (!Number.isSafeInteger(entry.savedAt) || entry.savedAt < 0 || entry.savedAt > 8640000000000000)) ||
+    (entry.zone !== undefined &&
+      (typeof entry.zone !== 'string' || !entry.zone.trim() || entry.zone.length > 160)) ||
+    !Array.isArray(entry.found) ||
+    !entry.pose ||
+    entry.found.length > 10000 ||
+    entry.found.some((n: unknown) => typeof n !== 'string' || !n || n.length > 160)
+  )
+    return false
+  const p = entry.pose
+  if (![p.x, p.y, p.z, p.yaw, p.pitch ?? 0].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6))
+    return false
+  return !!validScene(entry.scene) && (entry.game === undefined || validGame(entry.game))
+}
+
 /** 大廳只需讀取進度，不引入 Three.js 或實際場景。 */
 export function readJournal(work: Work, previous = false): Journal | undefined {
   try {
     const entry = JSON.parse(localStorage.getItem((previous ? previousKey : journalKey)(work.id)) ?? 'null')
-    if (
-      typeof entry?.version !== 'string' ||
-      !/^\d+\.\d+\.\d+$/.test(entry.version) ||
-      (entry.version !== work.version && !entry.game) ||
-      !Array.isArray(entry.found) ||
-      !entry.pose ||
-      entry.found.length > 10000 ||
-      entry.found.some((n: unknown) => typeof n !== 'string' || !n || n.length > 160)
-    )
-      return
-    const p = entry.pose
-    if (![p.x, p.y, p.z, p.yaw, p.pitch ?? 0].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6)) return
-    if (!validScene(entry.scene)) return
-    if (entry.game !== undefined && !validGame(entry.game)) return
-    return entry
+    if (validJournal(entry) && (entry.version === work.version || entry.game)) return entry
   } catch {
     // 使用者可以關閉本機儲存，仍然可以開始新的探索。
     return
@@ -109,13 +117,16 @@ export function resumeGame(
 
 /** 先備份再換檔。第二次寫入失敗時，原本最新的進度仍然可讀。 */
 export function saveGame(work: Work, entry: Journal, accepts: WalkGame['accepts']) {
-  if (!entry.game || !accepts(entry.game)) throw Error('遊戲資料不完整')
+  if (!validJournal(entry) || !entry.game || !accepts(entry.game)) throw Error('遊戲資料不完整')
   const key = journalKey(work.id)
   const raw = JSON.stringify(entry)
   const original = localStorage.getItem(key)
-  if (original === raw) return
+  if (original === raw) return entry.savedAt
   const current = readJournal(work)
   if (current?.game && accepts(current.game)) {
+    // 暫停、離場和切換分頁可能重複儲存，不要只因時間戳改變就蓋掉前一份。
+    if (current.savedAt && JSON.stringify({ ...current, savedAt: entry.savedAt }) === raw)
+      return current.savedAt
     localStorage.setItem(previousKey(work.id), JSON.stringify(current))
   } else {
     const previous = readJournal(work, true)
@@ -126,4 +137,5 @@ export function saveGame(work: Work, entry: Journal, accepts: WalkGame['accepts'
     }
   }
   localStorage.setItem(key, raw)
+  return entry.savedAt
 }

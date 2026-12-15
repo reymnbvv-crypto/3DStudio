@@ -25,7 +25,11 @@ try {
     if (msg.text().startsWith('島上 ')) console.log(msg.text())
   })
   await page.goto(server.resolvedUrls.local[0])
-  if (process.argv.includes('--story')) {
+  if (process.argv.includes('--menu')) {
+    const { checkMenu } = await import('./lighthouse-menu.mjs')
+    await checkMenu(page)
+    if (errors.length) throw Error(errors.join('\n'))
+  } else if (process.argv.includes('--story')) {
     const { firstWatch } = await import('./lighthouse-story.mjs')
     await firstWatch(page, process.argv.includes('--stills'))
     if (errors.length) throw Error(errors.join('\n'))

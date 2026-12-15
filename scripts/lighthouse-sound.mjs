@@ -39,7 +39,10 @@ export async function checkSound() {
     if (!ok) throw Error(why)
   }
   try {
+    mixer.setPaused(true)
     mixer.enable(true, 58)
+    assert(!meter, '主選單已提前啟動環境音訊')
+    mixer.setPaused(false)
     await delay(240)
     assert(meter?.context.state === 'running', '無法啟動音訊圖形')
     c.position.set(0, 3.24, 70.8)
@@ -83,6 +86,16 @@ export async function checkSound() {
       openDoor.high > closedDoor.high * 1.49 && openDoor.rms > closedDoor.rms,
       '開門聲音沒有拉近 ' + JSON.stringify(data),
     )
+    mixer.setPaused(true)
+    mixer.enable(true, 32)
+    mixer.resume()
+    await delay(260)
+    assert(meter.context.state === 'suspended', '暫停期間調整音量不應喚醒音場')
+    mixer.setPaused(false)
+    mixer.setPaused(true)
+    mixer.setPaused(false)
+    await delay(260)
+    assert(meter.context.state === 'running', '快速開關選單後音場未恢復')
     mixer.enable(false, 0)
     await delay(200)
     assert(meter.context.state === 'suspended', '靜音未停下音訊')

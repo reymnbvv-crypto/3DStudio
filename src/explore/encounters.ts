@@ -35,7 +35,13 @@ function occludes(b: Collider, eye: Position, dx: number, dy: number, dz: number
 }
 
 /** 準心小幅容錯，依方向和距離選取一個物件。碰撞體會遮擋門牆後的物件。 */
-export function closest(world: World, eye: Position, forward: Position, zone?: string) {
+export function closest(
+  world: World,
+  eye: Position,
+  forward: Position,
+  zone?: string,
+  previous?: Encounter,
+) {
   let current: Encounter | undefined,
     best = Infinity
   for (const e of world.encounters ?? []) {
@@ -51,7 +57,8 @@ export function closest(world: World, eye: Position, forward: Position, zone?: s
     const off = Math.sqrt(Math.max(0, distance * distance - along * along))
     const tolerance = e.width + distance * 0.11
     if (along < distance * 0.39 || off > tolerance) continue
-    const score = off / tolerance + 0.14 * distance
+    // 視線貼近兩個目標的交界時維持原選擇。超出距離、被遮擋或明確瞄準另一個時立即切換。
+    const score = off / tolerance + 0.14 * distance - (e === previous ? 0.055 : 0)
     if (score >= best) continue
     const targetBlocked = world.colliders.some((b) => occludes(b, eye, dx, dy, dz))
     if (!targetBlocked) {

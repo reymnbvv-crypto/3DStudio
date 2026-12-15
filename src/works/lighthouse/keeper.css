@@ -1,336 +1,140 @@
-.keeper {
+.watch-location,
+.watch-actions,
+.keeper-caption,
+.keeper-voice,
+.watch-saved,
+.watch-pickup {
   position: absolute;
-  left: var(--gutter);
-  top: calc(max(var(--gutter), env(safe-area-inset-top)) + 66px);
-  display: grid;
-  gap: 7px;
-  justify-items: start;
-  max-width: calc(100% - var(--gutter) * 2);
+}
+.watch-location {
+  top: var(--north);
+  left: var(--west);
   font-size: 13px;
-  color: #eff7ed;
-  text-shadow: 0 2px 5px #06100e;
 }
 .keeper-time,
-.keeper-held,
 .keeper-time span,
+.keeper-held,
 .keeper-held button {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.keeper-time,
-.keeper-held,
-.keeper-caption:not(:empty) {
-  background: #102020ce;
-  border: 1px solid #f0faf326;
-  border-radius: 13px;
-  box-shadow: 0 4px 17px #0d1d211f;
-}
 .keeper-time {
-  padding: 9px 13px;
-  gap: 12px;
-}
-.keeper-time span {
-  gap: 5px;
+  background: linear-gradient(90deg, #0e2224aa, #1328226e 75%, transparent);
+  padding: 5px 14px;
+  gap: 14px;
+  border-left: 2px solid var(--brass);
+  min-height: 36px;
+  letter-spacing: 0.04em;
 }
 .keeper-time strong {
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-  color: #fff7db;
-  font-weight: 550;
+  color: #fff4d3;
+  font-weight: 610;
+}
+.keeper-time span {
+  gap: 5px;
 }
 .keeper-time svg {
-  color: #9edac8;
+  color: var(--brass);
+  filter: drop-shadow(0 1px 3px #041516bd);
 }
 .keeper-place {
-  letter-spacing: 0.09em;
-  padding-left: 5px;
-  font-weight: 550;
-  text-shadow:
-    0 1px 4px #041714,
-    0 1px 10px #000;
+  margin: 7px 0 0 15px;
+  font-size: 14px;
+  font-weight: 580;
+  letter-spacing: 0.16em;
 }
-.keeper-caption:not(:empty) {
-  padding: 6px 10px;
+[data-hud='compact'] .keeper-place {
+  animation: watch-glimpse 4s ease both;
 }
-.keeper-held {
-  padding: 4px 5px 4px 12px;
+@keyframes watch-glimpse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  78% {
+    opacity: 1;
+  }
+}
+.watch-saved {
+  bottom: var(--south);
+  right: var(--east);
+  filter: drop-shadow(0 1px 4px #000);
+  color: var(--brass);
+  animation: watch-glimpse 1.35s ease both;
+}
+.watch-actions {
+  right: var(--east);
+  bottom: calc(var(--south) + 32px);
+  display: grid;
+  justify-items: end;
   gap: 6px;
 }
-.keeper-held button {
-  background: #fbf5da18;
-  border-radius: 9px;
-  min-height: 35px;
-  padding: 4px 9px;
+.keeper-held,
+.watch-pickup {
+  background: linear-gradient(270deg, #0d2122bc, #12272774 85%, transparent);
+  border-right: 2px solid var(--brass);
+  padding: 2px 10px 2px 20px;
+  font-size: 13px;
 }
-.keeper-held span {
-  color: #ffe8c9;
-  margin-right: 3px;
+.keeper-held button {
+  min-height: 36px;
+  padding: 2px 7px;
+}
+.keeper-held span,
+.keeper-evening,
+.keeper-held svg {
+  color: #ffe9bc;
 }
 .keeper-held button:hover,
 .keeper-time:hover {
-  background: #23453f;
+  background-color: #172e2ea1;
 }
-
-.side-panel:has(.keeper-notes) {
-  width: min(358px, calc(100% - var(--gutter) * 2));
-}
-.keeper-notes {
-  padding-bottom: 16px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--line);
-  --sea: #a3e4d3;
-  --paper: #f7ecd6;
-  font-size: 14px;
-}
-.keeper-notes header,
-.keeper-notes nav,
-.keeper-notes summary,
-.keeper-notes button,
-.keeper-notes header > span,
-.keeper-notes label,
-.keeper-presets {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.keeper-notes header,
-.keeper-notes label {
-  justify-content: space-between;
-}
-.keeper-notes header {
-  background: linear-gradient(110deg, #275249a8, #233c434d);
-  border: 1px solid #ffffff1c;
-  border-radius: 12px;
-  padding: 17px 15px;
-  color: var(--paper);
-}
-.keeper-notes header span {
-  color: var(--sea);
-  font-size: 13px;
-}
-.keeper-notes header strong {
-  display: block;
-  font-weight: 500;
-  font-size: 18px;
-  margin-top: 5px;
-  font-variant-numeric: tabular-nums;
-}
-.keeper-notes nav {
-  margin: 15px 0 11px;
-  padding: 4px;
-  background: #050f154d;
-  border: 1px solid #ffffff10;
-  border-radius: 13px;
-}
-.keeper-notes button {
-  min-height: 38px;
-  flex: 1;
-  justify-content: center;
-  border-radius: 9px;
-  color: #eaf4f4;
+.watch-pickup {
+  right: var(--east);
+  top: var(--north);
+  padding-block: 10px;
+  max-width: min(28em, 50vw);
   line-height: 1.5;
+  animation: watch-appear 0.32s ease-out;
 }
-.keeper-notes button[aria-pressed='true'] {
-  background: #315047;
-  color: #b6ffec;
-}
-.keeper-notes button:not(:disabled):hover {
-  color: #fff;
-  background: #648e8661;
-}
-.keeper-notes dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 9px;
-  padding: 7px 4px 14px;
-  line-height: 1.42;
-  font-size: 13px;
-}
-.keeper-notes dl div {
-  display: contents;
-}
-.keeper-notes dt {
-  color: #b9c9ca;
-}
-.keeper-notes dd {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: #f9ebd5;
-}
-.keeper-notes details {
-  border-top: 1px solid var(--line);
-  padding: 4px;
-}
-.keeper-notes summary {
-  min-height: 39px;
-  color: var(--sea);
-  cursor: pointer;
-  list-style: none;
-}
-.keeper-notes summary:after {
-  content: '＋';
-  margin-left: auto;
-}
-.keeper-notes details[open] summary:after {
-  content: '−';
-}
-.keeper-notes p {
-  margin: 8px 0;
-  line-height: 1.81;
-  color: #c4d2d8;
-}
-.keeper-notes label {
-  min-height: 42px;
-  color: #eef4f4;
-}
-.keeper-notes input[type='range'] {
-  flex: 1;
-  min-width: 60px;
-  max-width: 64%;
-  accent-color: var(--sea);
-}
-.keeper-notes input[type='time'] {
-  padding: 6px 10px;
-  color: var(--strong);
-  background: #ffffff13;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font-size: 16px;
-  color-scheme: dark;
-}
-.keeper-notes .keeper-setting {
-  width: 100%;
-  justify-content: space-between;
-  padding: 3px 1px;
-  font-size: 14px;
-}
-.keeper-setting span {
-  display: grid;
-  place-items: center;
-  border: 1px solid #ffffff50;
-  border-radius: 6px;
-  width: 20px;
-  height: 20px;
-}
-.keeper-setting[aria-checked='true'] span {
-  color: #173a34;
-  background: var(--sea);
-}
-.keeper-diary textarea {
-  width: 100%;
-  box-sizing: border-box;
-  color: #27342d;
-  user-select: text;
-  font:
-    16px/1.87 Georgia,
-    'Noto Serif TC',
-    serif;
-  height: 168px;
-  display: block;
-  resize: vertical;
-  min-height: 96px;
-  padding: 14px;
-  border: 0;
-  border-radius: 10px;
-  background: repeating-linear-gradient(transparent 0 28.9px, #75522d30 29px 30px) 0 12px/100% 30px
-    var(--paper);
-}
-.keeper-diary textarea::placeholder {
-  color: #645746cb;
-}
-.keeper-counter {
-  color: #c5d1d0;
-  font-size: 12px;
-  margin: 6px 3px 12px;
-  text-align: right;
-}
-.keeper-diary article {
-  margin: 12px 0 0;
-  border-left: 2px solid #88d7bb73;
-  padding-left: 11px;
-  user-select: text;
-}
-.keeper-diary article p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--paper);
-  font-size: 14px;
-}
-.keeper-notes time {
-  display: block;
-  font-size: 12px;
-  color: var(--sea);
-  font-variant-numeric: tabular-nums;
-}
-.keeper-notes .keeper-primary,
-.keeper-notes .keeper-cancel {
-  width: 100%;
-  min-height: 42px;
-}
-.keeper-notes .keeper-primary {
-  background: var(--sea);
-  font-weight: 600;
-  color: #18322a;
-}
-.keeper-notes .keeper-primary:disabled {
-  opacity: 0.5;
-}
-.keeper-notes .keeper-primary:not(:disabled):hover {
-  background: #c1feee;
-  color: #15342d;
-}
-.keeper-notes .keeper-cancel {
-  margin-top: 6px;
-}
-.keeper-notes .keeper-back {
-  margin: 10px 0;
-  color: var(--sea);
-}
-.keeper-caption {
-  max-width: min(26em, 90vw);
-  line-height: 1.62;
-}
-.keeper-held.keeper-evening {
-  background: #172522e8;
-  color: #ffebb5;
-  padding: 3px;
-  border-color: #efd69780;
-}
-.keeper-held.keeper-evening button {
-  min-height: 40px;
-}
-.walking:has(.keeper[data-west]) .reticle .interact {
-  top: min(clamp(54px, 15vh, 140px), max(17px, 50dvh - 128px));
-}
-.keeper-title,
+.keeper-caption,
 .keeper-voice {
-  position: fixed;
-  pointer-events: none;
   left: 50%;
   transform: translateX(-50%);
-  text-align: center;
-  color: #fff6db;
-}
-.keeper-voice {
-  max-width: min(36em, 84vw);
+  bottom: calc(var(--south) + 40px);
+  max-width: min(34em, 85vw);
   width: max-content;
-  top: 22%;
-  padding: 9px 16px;
-  border-radius: 6px;
-  background: #0c191bea;
-  font-size: clamp(14px, 1.7vw, 17px);
-  line-height: 1.65;
+  padding: 6px 15px;
+  text-align: center;
   text-wrap: balance;
+  background: #08191bd4;
+  border-radius: 3px;
+  color: #fff9e9;
+  font-size: calc(var(--watch-subtitle) * clamp(15px, 1.58vw, 19px));
+  line-height: 1.55;
 }
 .keeper-voice span {
   display: block;
   font-size: 0.92em;
-  color: var(--mint);
+  color: var(--brass);
+}
+.keeper-caption[role='alert'] {
+  top: var(--north);
+  bottom: auto;
+  border: 1px solid #ecbf76ba;
+  color: #ffe3b9;
+  font-size: 14px;
+}
+.watch-hud:not([data-touch]):has(.keeper-held) :is(.keeper-caption[role='status'], .keeper-voice) {
+  max-width: min(34em, calc(100vw - 640px));
 }
 .keeper-title {
+  position: absolute;
   inset: 0;
-  transform: none;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -338,6 +142,7 @@
   padding-bottom: 20vh;
   background: radial-gradient(ellipse 68% 32% at 50% 40%, #0b1726aa, transparent);
   font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  color: #fff6db;
   text-shadow:
     0 1px 8px #05111f,
     0 0 26px #05182b;
@@ -367,170 +172,166 @@
 .keeper-title span::after {
   transform: rotate(180deg);
 }
-.walking:has(.keeper-title) :is(.work-id > div, .hints, .keeper-place, .reticle i) {
-  opacity: 0;
+.watch-hud:has(.keeper[data-west]) .watch-sight {
+  opacity: 0.28;
 }
-.walking:has(.keeper-title)
-  :is(.top-controls, .work-id > a, .keeper-time, .interact, .dock):not(:hover, :focus-within) {
-  opacity: 0.32;
-  transition: opacity 0.85s;
+.watch-hud:has(.keeper[data-quiet])
+  :is(
+    .watch-prompt,
+    .watch-help,
+    .watch-location,
+    .watch-saved,
+    .watch-actions,
+    .stick,
+    .watch-touch-menu,
+    .watch-buttons
+  ):not(:active, :focus-within) {
+  opacity: 0.16;
+  transition: opacity 0.6s;
 }
-.walking:has(.keeper[data-west]) .reticle.available i {
-  opacity: 0.32;
+@media (max-width: 940px), (max-height: 555px) {
+  .watch-hud:not([data-touch]) .watch-actions {
+    top: calc(var(--north) + 44px);
+    bottom: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+  .watch-hud:not([data-touch]):has(.keeper-held) :is(.keeper-caption[role='status'], .keeper-voice) {
+    max-width: 86vw;
+  }
+  .watch-hud:not([data-touch]):has(.keeper-held) .watch-guide {
+    top: calc(var(--north) + 92px);
+  }
+  .watch-hud:not([data-touch]):has(.keeper-voice, .keeper-caption) .watch-help {
+    display: none;
+  }
+  .watch-hud:not([data-touch]) :is(.keeper-caption[role='status'], .keeper-voice) {
+    bottom: var(--south);
+    font-size: calc(14px * var(--watch-subtitle));
+  }
 }
-.keeper-diary .keeper-auto {
-  display: block;
-  max-height: min(36vh, 330px);
-  overflow: auto;
-  margin: 13px 0 18px;
-  padding: 12px 14px 0;
-  border: 1px solid #e0daae2b;
-  border-radius: 11px;
-  background: #b7ac7412;
-  user-select: text;
+.watch-hud[data-touch] .keeper-time {
+  gap: 9px;
+  padding-inline: 8px;
+  min-height: min(48px, var(--unit));
+  font-size: 12px;
 }
-.keeper-diary .keeper-auto h4 {
-  color: var(--paper);
-  font-size: 14px;
-  letter-spacing: 0.11em;
-  font-weight: 500;
-  margin: 0 0 12px;
-}
-.keeper-diary .keeper-auto p {
-  color: #f2e5ca;
-  margin: 4px 0 15px;
-}
-.keeper-next-boat {
-  width: 100%;
-  border: 1px solid #ecd5995e;
-  font-size: 14px;
-}
-.keeper-rest h4 {
+.watch-hud[data-touch] .keeper-time strong {
   font-size: 16px;
 }
-.keeper-presets {
-  margin: 12px 0;
+.watch-hud[data-touch] .watch-actions {
+  top: var(--high);
+  bottom: auto;
+  right: auto;
+  left: var(--west);
+  justify-items: start;
+  gap: 4px;
 }
-.keeper-presets button {
-  font-size: 13px;
-  border: 1px solid var(--line);
-  padding: 0 4px;
+.watch-hud[data-touch]:has(.keeper-held) .keeper-place {
+  display: none;
 }
-.keeper-rest p {
-  margin: 10px 0 14px;
+.watch-hud[data-touch] .keeper-held {
+  border: 0;
+  background: #0e2425a6;
+  border-radius: 5px;
+  padding: 0;
+  gap: 0;
 }
-@media (pointer: coarse), (max-width: 720px) {
-  .keeper {
-    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 54px);
-    gap: 5px;
-  }
-  .keeper .keeper-held kbd {
-    display: none;
-  }
-  .keeper-time {
-    min-height: 38px;
-    padding: 6px 11px;
-    font-size: 12px;
-  }
-  .keeper-time strong {
-    font-size: 16px;
-  }
-  .keeper-held button {
-    min-height: 38px;
+.watch-hud[data-touch] .keeper-held span {
+  padding-left: 8px;
+}
+.watch-hud[data-touch] .keeper-held button {
+  min-height: 40px;
+  padding-inline: 9px;
+}
+.watch-hud[data-touch] .watch-saved {
+  bottom: var(--south);
+  right: 50%;
+}
+.watch-hud[data-touch] .watch-pickup {
+  top: var(--high);
+  padding-inline: 5px;
+  max-width: calc(100vw - 245px);
+}
+.watch-hud[data-touch] :is(.keeper-voice, .keeper-caption[role='status']) {
+  bottom: calc(var(--low) + var(--unit) * 2.32 + 12px);
+  font-size: calc(14px * var(--watch-subtitle));
+  max-width: 92vw;
+  padding: 5px 8px;
+  line-height: 1.45;
+}
+.watch-hud[data-touch] .keeper-caption[role='alert'] {
+  top: calc(var(--high) + 93px);
+  font-size: 12px;
+}
+@media (max-width: 530px) {
+  .watch-hud:not([data-touch]):has(.keeper-held) .watch-guide {
+    top: calc(var(--north) + 144px);
   }
 }
-@media (max-height: 540px) {
-  .keeper {
-    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 53px);
-    gap: 4px;
-    font-size: 12px;
+@media (max-width: 480px) {
+  .watch-hud[data-touch] .keeper-time {
+    gap: 6px;
+    font-size: 11px;
+    max-width: calc(100vw - var(--east) - var(--west) - 2 * min(var(--unit), 48px) - 12px);
   }
-  .keeper-time {
-    padding: 5px 9px;
-    gap: 8px;
-    min-height: 30px;
-  }
-  .keeper-time strong {
+  .watch-hud[data-touch] .keeper-time strong {
     font-size: 14px;
   }
-  .keeper-held {
-    padding: 2px 4px 2px 8px;
+  .watch-hud[data-touch] .keeper-time span {
+    gap: 2px;
+    white-space: nowrap;
   }
-  .keeper-held button {
-    min-height: 32px;
-    padding: 1px 5px;
+  .watch-hud[data-touch] .watch-pickup {
+    top: calc(var(--high) + 96px);
+    max-width: 86vw;
+    font-size: 12px;
   }
-  .keeper-title {
-    padding-bottom: 8vh;
+  .watch-hud[data-touch]:has(.watch-pickup, .keeper-caption[role='alert']) .watch-guide {
+    display: none;
   }
-  .keeper-voice {
-    top: max(60px, 16vh);
-    left: auto;
-    right: var(--gutter);
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .watch-hud[data-touch] :is(.keeper-voice, .keeper-caption[role='status']) {
+    top: calc(var(--high) + 94px);
+    bottom: auto;
+  }
+  .watch-hud[data-touch]:has(.keeper-caption) .watch-guide {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .watch-hud[data-touch] .watch-actions {
+    display: flex;
+  }
+  .watch-hud[data-touch] .watch-pickup {
+    max-width: calc(100vw - 410px);
+    font-size: 12px;
+    padding-block: 3px;
+  }
+  .watch-hud[data-touch] .keeper-held button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  /* 字幕放在兩手之間。觸控按鈕向內移動時，跟著縮減字幕寬度。 */
+  .watch-hud[data-touch] :is(.keeper-voice, .keeper-caption[role='status']) {
+    left: calc(var(--west) + var(--inset) + var(--unit) * 2.32 + 6px);
+    right: calc(var(--east) + var(--inset) + var(--unit) * 3.38 + 18px);
     transform: none;
-    max-width: calc(100vw - 242px);
-    font-size: 13px;
+    bottom: var(--south);
+    margin-inline: auto;
+    width: auto;
+    font-size: calc(13px * var(--watch-subtitle));
+    line-height: 1.4;
   }
-  .keeper-caption {
-    position: fixed;
-    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 54px);
-    right: var(--gutter);
-    max-width: calc(100% - 229px);
-  }
-}
-@media (max-height: 420px) {
-  /* 端著杯子走到旋梯時，樓梯和物品各有按鈕。橫向並排，保留左手搖桿的完整範圍。 */
-  .keeper {
-    top: calc(max(var(--gutter), env(safe-area-inset-top)) + 46px);
-    grid-template-columns: auto auto;
-  }
-  .keeper-held.keeper-evening {
-    padding: 1px 3px;
-  }
-  .keeper-held.keeper-evening button {
-    min-height: 32px;
-  }
-  .keeper-time {
-    grid-column: 1 / -1;
-  }
-  .keeper-place {
+  .watch-hud[data-touch]:has(.keeper-caption, .keeper-voice) .watch-saved {
     display: none;
   }
 }
-/* 讓廣播跟著手中物品和回燈按鈕下移。橫向短螢幕把右上角留給逐句字幕。 */
-@media (min-height: 541px), (max-width: 480px) {
-  .keeper .keeper-voice {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: calc(50vw - var(--gutter));
-    right: auto;
-    transform: translateX(-50%);
-    max-width: min(36em, 91vw);
-  }
-}
-@media (max-height: 650px) {
-  .keeper:has(.keeper-voice) .keeper-place {
-    display: none;
-  }
-  .keeper .keeper-voice {
-    padding: 7px 12px;
-  }
-}
-@media (max-height: 420px) {
-  .keeper:has(.keeper-title, .keeper-voice) .keeper-held span {
-    display: none;
-  }
-  .keeper-evening + .keeper-held ~ .keeper-voice {
-    max-width: calc(100vw - 314px);
-  }
-}
-@media (max-height: 420px) and (max-width: 365px) {
-  .keeper-held button svg {
-    display: none;
-  }
-}
-@media (max-height: 450px) {
-  .side-panel:has(.keeper-notes) {
-    width: min(358px, 100%);
+@media (prefers-reduced-motion: reduce) {
+  .watch-saved,
+  [data-hud='compact'] .keeper-place {
+    animation: none;
   }
 }

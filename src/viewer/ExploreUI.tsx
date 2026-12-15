@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -145,13 +145,21 @@ export function Places({ tour, close }: { tour: Explorer; close: () => void }) {
   )
 }
 
-export function Examine({ tour }: { tour: Explorer }) {
+export function Examine({
+  tour,
+  tips,
+  putBack,
+}: {
+  tour: Explorer
+  tips?: ReactNode
+  putBack?: () => void
+}) {
   const item = tour.inspection!
   const optics = item.item.optics
   const related = item.item.workId && byId(item.item.workId)
   const last = useRef(new Map<number, { x: number; y: number }>())
   const update = () => tour.studio.invalidate()
-  const returnItem = () => tour.putBack()
+  const returnItem = putBack ?? (() => tour.putBack())
   const turning = useRef(0)
   function stopTurn() {
     cancelAnimationFrame(turning.current)
@@ -189,7 +197,7 @@ export function Examine({ tour }: { tour: Explorer }) {
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.metaKey || e.altKey || e.ctrlKey) return
-      switch (e.code) {
+      switch (tour.studio.controls.key(e.code)) {
         case 'Escape':
         case 'KeyE':
           if (!e.repeat) returnItem()
@@ -301,9 +309,11 @@ export function Examine({ tour }: { tour: Explorer }) {
             前往《{related.title}》<ArrowUpRight size={14} />
           </a>
         )}
-        <small>
-          {optics ? '拖曳轉向 · 滾輪或雙指縮放 · 按 Esc 離開' : '拖曳旋轉 · 滾輪或雙指縮放 · 按 Esc 放回'}
-        </small>
+        {tips ?? (
+          <small>
+            {optics ? '拖曳轉向 · 滾輪或雙指縮放 · 按 Esc 離開' : '拖曳旋轉 · 滾輪或雙指縮放 · 按 Esc 放回'}
+          </small>
+        )}
       </footer>
     </section>
   )

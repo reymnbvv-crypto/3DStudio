@@ -2,7 +2,7 @@
  * 網站輸出的畫布原圖只有 PNG / JPEG，縮圖為 WebP 或 PNG。
  * 先讀圖頭確認長寬與格式，避免在匯入時將多張大圖解碼到記憶體。
  */
-function dimensions(data: ArrayBuffer, mime: string) {
+export function dimensions(data: ArrayBuffer, mime: string) {
   const view = new DataView(data)
   const bytes = new Uint8Array(data)
   const word = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4))

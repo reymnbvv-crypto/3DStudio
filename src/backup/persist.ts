@@ -2,6 +2,8 @@ import { openLibrary, libraryChanged, type Bookmark } from '../photo/library'
 import type { Photo, PhotoRecord } from '../photo/options'
 import { store, localKey, reloadLocal } from '../store'
 import { journalKey, type Journal } from '../explore/journal'
+import { parseSlot, slotKey, slotPrefix, type ManualSave } from '../explore/slots'
+import { readWatchPrefs, watchPrefsKey } from '../works/lighthouse/watchPrefsData'
 import { combineCollection, isWorkId, readCollection } from '../gallery/personal'
 import { type Archive, type LibraryData, type Report, pack, parseJournal } from './format'
 
@@ -42,22 +44,27 @@ async function snapshot(): Promise<LibraryData> {
 function journals() {
   const prefix = journalKey('')
   const entries: [string, Journal][] = []
+  const slots: ManualSave[] = []
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
+    if (key?.startsWith(slotPrefix))
+      slots.push(parseSlot(JSON.parse(localStorage.getItem(key) ?? 'null'), key))
     if (!key?.startsWith(prefix)) continue
     const id = key.slice(prefix.length)
     if (isWorkId(id)) entries.push([id, parseJournal(JSON.parse(localStorage.getItem(key) ?? 'null'))])
   }
-  return Object.fromEntries(entries)
+  return { journals: Object.fromEntries(entries), slots }
 }
 export async function exportBackup(report: Report, signal: AbortSignal) {
   const library = await snapshot()
   const local = store()
+  const prefs = localStorage.getItem(watchPrefsKey)
   const archive: Archive = {
     created: Date.now(),
     collection: readCollection(local, true),
     settings: local.settings,
-    journals: journals(),
+    ...(prefs ? { watchPrefs: readWatchPrefs(JSON.parse(prefs)) } : {}),
+    ...journals(),
     ...library,
   }
   return { archive, blob: await pack(archive, report, signal) }
@@ -68,12 +75,13 @@ export interface Restored {
   bookmarks: number
   covers: number
   journals: number
+  slots: number
   lists: number
   notes: number
 }
 export async function mergeBackup(data: Archive, settings: boolean): Promise<Restored> {
   const db = await openLibrary()
-  const result: Restored = { photos: 0, bookmarks: 0, covers: 0, journals: 0, lists: 0, notes: 0 }
+  const result: Restored = { photos: 0, bookmarks: 0, covers: 0, journals: 0, slots: 0, lists: 0, notes: 0 }
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(shelves, 'readwrite')
     const photos = tx.objectStore('photos'),
@@ -147,6 +155,13 @@ export async function mergeBackup(data: Archive, settings: boolean): Promise<Res
               putLocal(key, journal)
               result.journals++
             }
+            for (const slot of data.slots ?? []) {
+              const key = slotKey(slot.workId, slot.number)
+              if (localStorage.getItem(key) !== null) continue
+              putLocal(key, slot)
+              result.slots++
+            }
+            if (settings && data.watchPrefs) putLocal(watchPrefsKey, data.watchPrefs)
             putLocal(localKey, { ...combined, settings: settings ? data.settings : local.settings })
           })
       })

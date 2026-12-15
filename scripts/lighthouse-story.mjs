@@ -22,6 +22,8 @@ export async function firstWatch(page, stills = false) {
   const wait = async (text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 6400 })
   async function start() {
     await page.evaluate(async () => {
+      const { setWatchPrefs } = await import('/src/works/lighthouse/watchPrefs.ts')
+      setWatchPrefs({ pointerLock: false, studioKeys: true })
       const { Studio } = await import('/src/engine/studio.ts')
       const { configure } = await import('/src/store.ts')
       const { isSave } = await import('/src/works/lighthouse/life.ts')
@@ -100,7 +102,9 @@ export async function firstWatch(page, stills = false) {
       }
       location.hash = '#/work/lighthouse/walk'
     })
-    await button('打開值班手記').waitFor()
+    const existing = await page.evaluate(() => !!localStorage.getItem('3dstudio:walk:lighthouse'))
+    await button(existing ? '繼續遊戲' : '開始新遊戲').click({ timeout: 90000 })
+    await page.locator('.watch-hud').waitFor()
     await step()
   }
   const place = (a) => page.evaluate((a) => window.watch.place(a), a)
@@ -140,7 +144,8 @@ export async function firstWatch(page, stills = false) {
       s.endPhoto()
       s.setMode('walk')
     })
-    await button('打開值班手記').waitFor()
+    await button('繼續遊戲').click()
+    await page.locator('.watch-hud').waitFor()
     assert.deepEqual(await step(), prev)
   }
   const rest = async (time, preset) => {
@@ -259,9 +264,11 @@ export async function firstWatch(page, stills = false) {
   await modes()
   await savedAgain('船窗第一下')
   const first = await state()
-  await button('暫停動畫').click()
+  await key('Escape')
+  await button('繼續遊戲').waitFor()
   assert.deepEqual(await step(3), first)
-  await button('播放動畫').click()
+  await button('繼續遊戲').click()
+  await page.locator('.watch-hud').waitFor()
   await use('tides')
   await button('翻面').waitFor()
   assert.equal((await step(14)).minutes, first.minutes)

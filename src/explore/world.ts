@@ -145,8 +145,16 @@ export interface GameEvent {
   value: boolean | number
 }
 export interface WalkGame {
+  /** 作品可以提供自己的遊戲選單，仍使用共用的步行場景與攝影工具。 */
+  Shell?: ComponentType<{ tour: Explorer; openDebug: () => void }>
+  accessibility?: {
+    readonly captions: boolean
+    readonly reduced: boolean
+    set: (key: 'captions' | 'reduced', value: boolean) => void
+  }
   accepts: (save: GameSave) => boolean
-  enter: (tour: Explorer, save?: GameSave) => void
+  fresh?: () => GameSave
+  enter: (tour: Explorer, save?: GameSave, replacing?: boolean) => void
   leave: () => void
   save: () => GameSave
   assist?: (input: Motion, dt: number) => void
