@@ -73,6 +73,19 @@ try {
         if (!ok)
           throw Error(note + '。位置 ' + JSON.stringify(p) + '，所在 ' + e.zone + '，焦點 ' + e.label)
       }
+      const checkPanes = (name, exposed) => {
+        const panes = s.stage.scene
+          .getObjectByName(name)
+          .children.filter((o) => o.material?.isMeshStandardMaterial && o.material.transparent)
+        assert(panes.length > 0, name + ' 缺少玻璃')
+        for (const pane of panes)
+          assert(
+            (pane.material.customProgramCacheKey() === 'islandRain') === exposed,
+            name + ' 雨滴設定錯誤',
+          )
+      }
+      checkPanes('工具間・杉木搭接板與鋅皮頂', true)
+      checkPanes('工具間・正等著換玻璃的窗框', false)
       const checked = new Set()
       s.stage.scene.traverse((o) => {
         if (!o.geometry || checked.has(o.geometry)) return

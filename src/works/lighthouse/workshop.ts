@@ -331,7 +331,7 @@ export function workshop(parts: Sections, m: Craft) {
     [0.22, 0.329],
     [0.22, 0.885],
   ])
-    mesh(frame, new T.PlaneGeometry(0.417, 0.489), m.pane, x, y, 0)
+    mesh(frame, new T.PlaneGeometry(0.417, 0.489), m.indoorPane, x, y, 0)
   const stool = group(g, 0.921, 0, -0.357)
   for (let j = 0; j < 3; j++) {
     const a = (j * tau) / 3

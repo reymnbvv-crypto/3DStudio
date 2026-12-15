@@ -144,6 +144,8 @@ export function materials(ctx: Context) {
     wet,
     tint,
     pane,
+    // 在 rainGlass 為外窗加上雨珠前，保留室內玻璃的透明度和反光。
+    indoorPane: pane.clone(),
     glow,
     soot,
     stone: coat('ashlar', '#ffffff', 0.94),
