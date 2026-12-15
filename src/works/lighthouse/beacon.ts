@@ -147,9 +147,15 @@ function pedestal(p: T.Object3D, m: Craft) {
   housing.rotation.y = -0.413
   panel(housing, m.iron, green, 0.497, 0.644, 0.276, 0, 0, 0, 0.44)
   panel(housing, m.iron, '#60847a', 0.458, 0.591, 0.066, 0, 0, 0.152, 0.45)
+  const halfSpan = 0.134
+  const pivotY = -0.08
+  const pivotZ = 0.253
   for (const k of [-1, 1]) {
     beam(g, m.black, 0.033, [-0.539 + k * 0.173, 0.022, 1.046], [-0.539 + k * 0.173, 0.739, 1.046])
-    cyl(housing, m.brass, 0.034, 0.061, k * 0.134, -0.039, 0.234, 10).rotation.x = PI / 2
+    const x = k * halfSpan
+    cyl(housing, m.brass, 0.044, 0.014, x, pivotY, 0.19, 16).rotation.x = PI / 2
+    beam(housing, m.bronze, 0.03, [x, pivotY, 0.19], [x, pivotY, pivotZ], 0.035, 16)
+    cyl(housing, m.brass, 0.034, 0.055, x, pivotY, pivotZ, 20).rotation.z = PI / 2
     for (const j of [-1, 1]) ball(housing, m.brass, 0.017, 0.202 * k, 0.254 * j, 0.194, 8)
   }
   lettering(housing, ['MAIN LIGHT', 'ON  /  OFF'], [0.333, 0.139], [0, 0.158, 0.188], '#eed7aa', '#323c39')
@@ -175,14 +181,20 @@ function pedestal(p: T.Object3D, m: Craft) {
   }
   beam(dial, m.red, 0.009, [0, 0, 0.048], [0.044, 0.071, 0.048], 0.003, 6)
   joinParts(g)
-  const handle = group(p, -0.601, 0.909, 1.29)
-  const toggle = group(handle)
-  toggle.rotation.y = -0.413
-  for (const k of [-1, 1]) {
-    beam(toggle, m.bronze, 0.014, [0.13 * k, 0, -0.029], [0.13 * k, 0, 0.138], 0.016, 9)
+  // 合併固定零件後保留面板座標系，讓拉桿只繞兩個軸座共用的局部 X 軸轉動。
+  g.add(housing)
+  const axle = beam(housing, m.brass, 0.021, [-0.17, pivotY, pivotZ], [0.17, pivotY, pivotZ], 0.021, 16)
+  axle.name = '塔燈主開關・轉軸'
+  const toggle = group(housing, 0, pivotY, pivotZ)
+  toggle.name = '塔燈主開關・拉桿'
+  const length = 0.153
+  for (const x of [-halfSpan, halfSpan]) {
+    beam(toggle, m.bronze, 0.014, [x, 0, 0], [x, 0, length], 0.016, 12)
   }
-  beam(toggle, m.red, 0.033, [-0.171, 0, 0.153], [0.171, 0, 0.153], 0.033, 12)
-  return { g, toggle: joinParts(toggle) }
+  joinParts(toggle)
+  const grip = beam(toggle, m.red, 0.033, [-0.171, 0, length], [0.171, 0, length], 0.033, 16)
+  grip.name = '塔燈主開關・握把'
+  return { g, toggle, grip }
 }
 
 export function beacon(
@@ -197,8 +209,9 @@ export function beacon(
   const { x, z } = tower
   const base = group(scene, x, summit, z)
   base.name = '燈器・旋轉菲涅耳稜鏡'
-  const { g, toggle } = pedestal(base, m)
-  const lever: XYZ = [x - 0.679, summit + 0.923, z + 1.334]
+  const { g, toggle, grip } = pedestal(base, m)
+  const target = new T.Vector3()
+  const lever = (): XYZ => grip.getWorldPosition(target).toArray()
   const rotor = group(base)
   const lenses = group(rotor)
   const core = mat('#fcddaa', 0.17, 0.12, { emissive: '#ffe29a', emissiveIntensity: 0 })
@@ -212,7 +225,7 @@ export function beacon(
   crystal.forceSinglePass = true
   optic(lenses, m, crystal, core)
   const center: XYZ = [x, summit + height, z]
-  for (const part of [lenses, g, toggle]) parts.limit(part, center, 29)
+  for (const part of [lenses, g]) parts.limit(part, center, 29)
   const distant = group(base)
   cyl(distant, m.bronze, 0.684, 0.991, 0, 0.482, 0, 10)
   cyl(distant, crystal, 0.812, 1.706, 0, height, 0, 12)
@@ -251,7 +264,7 @@ export function beacon(
     id: 'beacon',
     label: () => (sim.life.beacon ? '關閉塔燈' : '開啟塔燈'),
     at: lever,
-    width: 0.628,
+    width: 0.26,
     reach: 2.697,
     cue: 'switch',
   })

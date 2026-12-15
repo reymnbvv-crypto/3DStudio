@@ -1,6 +1,25 @@
 import { Vector3 } from 'three'
 import { beamUniforms, updateBeams } from '../src/engine/beams.ts'
 
+// 以固定銅軸作基準。握把即使中心正確，兩端仍可能隨開關方向歪斜。
+function checkLever(scene, art, on) {
+  const axle = scene.getObjectByName('塔燈主開關・轉軸')
+  const lever = scene.getObjectByName('塔燈主開關・拉桿')
+  const grip = scene.getObjectByName('塔燈主開關・握把')
+  const pivot = axle.getWorldPosition(new Vector3())
+  const center = grip.getWorldPosition(new Vector3())
+  // beam 使用圓柱的局部 Y 軸連接兩端。
+  const axis = axle.localToWorld(new Vector3(0, 1, 0)).sub(pivot)
+  const bar = grip.localToWorld(new Vector3(0, 1, 0)).sub(center)
+  if (lever.getWorldPosition(new Vector3()).distanceTo(pivot) > 1e-6) throw Error('拉桿偏離轉軸')
+  if (axis.distanceTo(bar) > 1e-6 || Math.abs(axis.dot(center.clone().sub(pivot))) > 1e-6)
+    throw Error('握把與轉軸不平行或未置中')
+  if (on ? center.y <= pivot.y : center.y >= pivot.y) throw Error('握把位置與開關狀態不符')
+  const { at } = art.world.encounters.find((e) => e.id === 'beacon')
+  if (center.distanceTo(new Vector3(...(typeof at === 'function' ? at() : at))) > 1e-6)
+    throw Error('塔燈互動點偏離握把')
+}
+
 // 從後製實際收到的矩陣反推散射體兩端。只檢查中心點會漏掉反向旋轉的光束。
 export function checkBeacon({ scene, camera, art }) {
   const initial = art.state()
@@ -33,8 +52,10 @@ export function checkBeacon({ scene, camera, art }) {
   check(16, 16 * speed)
   toggle.run()
   check(19)
+  checkLever(scene, art, false)
   toggle.run()
   check(19, 16 * speed)
+  checkLever(scene, art, true)
   check(20, 17 * speed)
   art.restore(initial)
 }
