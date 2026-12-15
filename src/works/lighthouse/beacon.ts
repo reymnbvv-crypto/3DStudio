@@ -200,6 +200,7 @@ export function beacon(
   const { g, toggle } = pedestal(base, m)
   const lever: XYZ = [x - 0.679, summit + 0.923, z + 1.334]
   const rotor = group(base)
+  const lenses = group(rotor)
   const core = mat('#fcddaa', 0.17, 0.12, { emissive: '#ffe29a', emissiveIntensity: 0 })
   const crystal = mat('#8fcaab', 0.12, 0.54, {
     transparent: true,
@@ -209,27 +210,28 @@ export function beacon(
     side: T.DoubleSide,
   })
   crystal.forceSinglePass = true
-  optic(rotor, m, crystal, core)
+  optic(lenses, m, crystal, core)
   const center: XYZ = [x, summit + height, z]
-  for (const part of [rotor, g, toggle]) parts.limit(part, center, 29)
+  for (const part of [lenses, g, toggle]) parts.limit(part, center, 29)
   const distant = group(base)
   cyl(distant, m.bronze, 0.684, 0.991, 0, 0.482, 0, 10)
   cyl(distant, crystal, 0.812, 1.706, 0, height, 0, 12)
   cyl(distant, core, 0.349, 1.013, 0, height, 0, 10)
   joinParts(distant)
   parts.limit(distant, center, 29, true)
+  // 只讓近景透鏡受距離裁切。雙束光保留各自的局部朝向，隨同一轉盤繞燈芯掃動。
+  const focus = group(rotor, 0, height, 0)
   const light = new T.PointLight(0xffbf69, 0, 8, 1.7)
-  light.position.set(0, height, 0)
-  base.add(light)
+  focus.add(light)
   const rays = [-1, 1].map((k) => {
     const cone = scatter(scene, [0, 0, 0], [0, 0, 103 * k], 2.755, '#ffe2ad', 0.86)
-    base.add(cone.node)
-    const glow = aura(base, '#ffb151', 0, height, 0, 6.2)
-    const glint = aura(base, '#ffdd86', 0, height, 0, 3.5)
+    focus.add(cone.node)
+    const glow = aura(focus, '#ffb151', 0, 0, k * 0.837, 6.2)
+    const glint = aura(focus, '#ffdd86', 0, 0, k * 3.526, 3.5)
     glint.name = '掃過外窗的燈器反光'
     return { cone, glow, glint, k }
   })
-  let angle = 0
+  let lastTime = 0
   actions.push({
     id: 'beacon',
     label: '白塔主燈',
@@ -238,9 +240,9 @@ export function beacon(
     run() {
       keeper.use(lever)
       const l = sim.life
-      l.rotor = angle
+      l.rotor = rotor.rotation.y
       l.beacon = !l.beacon
-      l.beaconAt = l.elapsed
+      l.beaconAt = sim.player ? l.elapsed : lastTime
       sim.record('beacon', l.beacon)
     },
   })
@@ -272,7 +274,8 @@ export function beacon(
   const haze = aura(base, '#ffd374', 0, height, 0, 10)
   return function update(t: number, day: number, camera: T.PerspectiveCamera) {
     const { beacon, beaconAt, rotor: rest, reduced } = sim.life
-    angle = rest + (beacon ? (t - beaconAt) * 0.436 : 0)
+    lastTime = t
+    const angle = rest + (beacon ? (t - beaconAt) * 0.436 : 0)
     rotor.rotation.y = angle
     toggle.rotation.x = beacon ? -0.994 : 1.014
     core.emissiveIntensity = beacon ? (reduced ? 2.215 : 6.892) : 0
@@ -283,7 +286,8 @@ export function beacon(
     const distance = delta.length()
     delta.normalize()
     const lit = beacon ? smooth(7.5, 22, distance) * (1 - 0.83 * day) : 0
-    const facing = Math.abs(delta.x * sin(angle) + delta.z * cos(angle)) ** 6
+    const alignment = delta.x * sin(angle) + delta.z * cos(angle)
+    const facing = Math.abs(alignment) ** 6
     reflection.visible = haze.visible = lit > 0
     reflection.material.opacity = lit * (reduced ? 0.365 : 0.419 + 0.343 * facing)
     const k = 3.64 / Math.max(0.015, Math.hypot(delta.x, delta.z))
@@ -291,23 +295,17 @@ export function beacon(
     haze.material.opacity = lit * (reduced ? 0.257 : 0.399 + 0.491 * facing)
     haze.scale.setScalar(5.97 + smooth(16, 126, distance) * (5.98 + 3.23 * facing))
     for (const { cone, glow, glint, k } of rays) {
-      const dx = k * sin(angle),
-        dz = k * cos(angle)
-      cone.node.position.set(dx * 51.5, height, dz * 51.5)
-      cone.node.rotation.y = angle
       cone.intensity = beacon ? (reduced ? 0.066 : 0.21) * (1 - 0.73 * day) : 0
       glow.visible = beacon
-      const toward = Math.max(0, dx * delta.x + dz * delta.z)
+      const toward = Math.max(0, k * alignment)
       glint.visible = beacon && distance > 7.8
       glint.material.opacity =
         smooth(7.8, 25, distance) *
         (1 - day * 0.712) *
         (reduced ? 0.43 : 0.93) *
         (0.54 + 0.46 * toward ** 5)
-      glint.position.set(dx * 3.526, height, dz * 3.526)
       glint.scale.setScalar(3.433 + smooth(20, 115, distance) * (2.791 + 2.533 * toward ** 5))
       glow.material.opacity = (reduced ? 0.295 : 0.654) * (0.43 + 0.54 * toward ** 6)
-      glow.position.set(dx * 0.837, height, dz * 0.837)
       glow.scale.setScalar(Math.min(7.86, 2.763 + distance * 0.063))
     }
   }

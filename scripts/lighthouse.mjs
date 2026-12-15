@@ -55,6 +55,8 @@ try {
         () => {},
       )
       s.suspended = true
+      const { checkBeacon } = await import('/scripts/lighthouse-beacon.mjs')
+      checkBeacon(s.stage)
       s.setMode('walk')
       const { camera, art } = s.stage
       const e = s.explorer,
